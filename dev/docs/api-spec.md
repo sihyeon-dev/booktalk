@@ -1,0 +1,552 @@
+# 북톡 API 명세서
+
+> 기능·권한의 기준은 [prd.md](prd.md)이고, 화면은 [wireframe.md](wireframe.md), 테이블은 [db-design.md](db-design.md), 예외·JWT·인터셉터 적용 방식은 [개발_적용_가이드.md](개발_적용_가이드.md)를 따릅니다. 이 문서는 그 내용을 **프론트(React)와 백엔드(Spring)가 주고받는 약속**으로 옮긴 것입니다.
+> 표시: 확정되지 않은 값은 `(미확정)`, 제가 정한 설계 선택은 `(제안)`입니다. 백엔드·프론트를 만들면서 확정하고 "변경 이력"에 남깁니다.
+> 우선순위 칸의 `핵심 / 중요 / 후순위`는 prd.md 8장 구현 우선순위입니다.
+
+## 1. 공통 규칙 (제안)
+
+### 1.1 기본
+
+| 항목 | 규칙 |
+|---|---|
+| 주소 | 백엔드 `http://localhost:8080`, 모든 REST 경로는 `/api`로 시작. 프론트(Vite)는 `http://localhost:5173` |
+| 형식 | 요청·응답 본문은 JSON(`Content-Type: application/json; charset=UTF-8`). 파일 업로드만 `multipart/form-data` |
+| 이름 | JSON 필드는 `camelCase`. 상태·종류 값은 DB와 같은 영문 대문자(`OPEN`, `DONE` 등, db-design.md) |
+| 시각 | ISO-8601, 한국 시간 기준 오프셋 없이 `2026-11-26T14:03:00`. 날짜만 필요하면 `2026-11-26` |
+| 경로 | 자원은 복수 명사(`/rooms`, `/posts`). 내 것은 `/me`(`/members/me`, `/shelves/me`) |
+| 상태 코드 | 조회 `200`, 생성 `201`, 본문 없는 성공(삭제·취소) `204`, 오류는 1.4 |
+
+### 1.2 인증 (JWT)
+
+- 로그인하면 `accessToken`을 받고, 이후 요청 헤더에 `Authorization: Bearer {accessToken}`을 붙입니다. 세션은 쓰지 않습니다(개발_적용_가이드.md 8장).
+- 표의 **권한** 칸: `누구나`(토큰 없어도 됨, 있으면 회원 기준 값이 더해짐) / `회원`(USER·ADMIN) / `관리자`(ADMIN) / `본인`(회원 + 서비스에서 소유자 확인).
+- `누구나` API에 토큰을 붙이면 응답에 회원 기준 값(예: `joined`, `liked`, `mine`)이 채워집니다. 토큰이 없으면 이 값은 `false`입니다. 그래서 프론트는 로그인 뒤 **같은 API를 다시 부르기만** 하면 현재 화면이 회원 기준으로 바뀝니다(prd.md 3장).
+- **토큰 방식(2026-11-26, 제안)**: 액세스 토큰 하나만 쓰고 재발급(refresh) 토큰은 두지 않습니다. 유효기간 **12시간**(`expiresIn: 43200`), 서명은 HS256(키는 `.env.local`의 `JWT_SECRET`), 토큰에는 `memberId`와 `role`만 넣습니다. 프론트는 토큰을 `localStorage`에 보관합니다.
+  - 이유: 정지·탈퇴가 범위 밖이라 발급한 토큰을 강제로 끊을 일이 거의 없고, 재발급 토큰을 넣으면 저장 테이블·재발급 API·프론트 재시도 처리가 함께 늘어납니다. `localStorage`에 두면 새로고침해도 로그인이 유지됩니다.
+  - 단점: XSS로 토큰이 털리면 만료(최대 12시간)까지 막을 수 없습니다. 그래서 React에서 `dangerouslySetInnerHTML`을 쓰지 않습니다(게시글·채팅은 글자로만 표시).
+  - 버린 안: 액세스(짧게) + 재발급 토큰(`HttpOnly` 쿠키). 가장 안전하지만 쿠키를 다른 오리진(5173 ↔ 8080)으로 보내는 설정과 재발급 흐름이 추가돼 이 규모에서 비용이 큽니다. 메모리에만 보관하는 안은 새로고침마다 로그아웃돼 버렸습니다.
+- 만료되면 `401 LOGIN_REQUIRED`를 받고 프론트가 토큰을 지운 뒤 로그인 안내를 띄웁니다.
+- 로그아웃은 서버 호출 없이 프론트가 토큰을 지웁니다(토큰 방식이라 서버에 지울 세션이 없음).
+
+### 1.3 목록과 페이지
+
+화면마다 넘기는 방식이 달라서 응답 모양도 두 가지입니다(prd.md 5장).
+
+| 방식 | 쓰는 곳 | 요청 | 응답 |
+|---|---|---|---|
+| **무한 스크롤** (Spring `Slice`) | 대화방 목록, 책 검색, 서재 탐색 | `page`(0부터), `size`(기본 20) | `{ "items": [...], "page": 0, "size": 20, "hasNext": true }` |
+| **페이지 번호** (Spring `Page`) | 커뮤니티 목록, 마이페이지 활동 내역, 관리자 표, 방명록 | `page`(0부터), `size`(15·30·50) | `{ "items": [...], "page": 0, "size": 15, "totalElements": 132, "totalPages": 9 }` |
+| **이전 메시지 이어 불러오기** (커서) | 대화방 메시지 | `before`(이 id보다 오래된 것), `size`(기본 30) | `{ "items": [...], "hasNext": true }` (오래된 순서로 정렬해 돌려줌) |
+
+메시지는 새 메시지가 계속 붙어 페이지 번호가 밀리므로 메시지 id를 기준(커서)으로 이어 불러옵니다.
+
+### 1.4 오류 응답
+
+모든 오류는 전역 예외 처리기(`@RestControllerAdvice`)가 같은 모양으로 돌려줍니다(개발_적용_가이드.md 5장).
+
+```json
+{
+  "status": 409,
+  "code": "DUPLICATE_EMAIL",
+  "message": "이미 가입된 이메일입니다.",
+  "timestamp": "2026-11-26T14:03:00"
+}
+```
+
+입력값 검증 실패(`400 INVALID_INPUT`)는 어느 칸이 틀렸는지 `errors`를 더합니다.
+
+```json
+{
+  "status": 400,
+  "code": "INVALID_INPUT",
+  "message": "입력값을 확인해 주세요.",
+  "timestamp": "2026-11-26T14:03:00",
+  "errors": [{ "field": "nickname", "message": "닉네임은 2~20자입니다." }]
+}
+```
+
+| 상태 | 코드 | 언제 |
+|---|---|---|
+| 400 | `INVALID_INPUT` | 필수값 누락, 길이·형식 위반 |
+| 400 | `INVALID_MAX_MEMBERS` | 최대 인원을 현재 참여자 수보다 작게 변경 |
+| 400 | `ISBN13_REQUIRED` | ISBN13이 없는 책을 담기·개설·추천글에 사용 |
+| 400 | `SELF_LIKE` | 본인 서재에 좋아요 |
+| 400 | `ITEM_LOCKED` | 아직 얻지 못한 아이템을 놓으려 함 |
+| 400 | `SLOT_NOT_ALLOWED` | 아이템 종류와 맞지 않는 자리, 지금 단계에 없는 자리, 이미 다른 아이템이 놓인 자리 |
+| 401 | `LOGIN_REQUIRED` | 토큰 없음·만료·위조로 회원 API 호출 |
+| 401 | `LOGIN_FAILED` | 이메일 또는 비밀번호가 틀림(어느 쪽이 틀렸는지 알려 주지 않음) |
+| 403 | `FORBIDDEN` | 권한 없음(일반 회원이 관리자 API, 방장 아닌 사람이 방 설정, 남의 글 수정) |
+| 403 | `PRIVATE_SHELF` | 주인·관리자가 아닌 사람이 비공개 서재 조회 |
+| 403 | `NOT_PARTICIPANT` | 참여하지 않은 대화방의 메시지 조회·전송 |
+| 404 | `NOT_FOUND` | 책·방·글·댓글·서재가 없음(소프트 삭제된 글 포함) |
+| 409 | `DUPLICATE_EMAIL`, `DUPLICATE_NICKNAME` | 가입·닉네임 변경 시 중복 |
+| 409 | `ROOM_FULL` | 정원이 찬 방에 입장 |
+| 409 | `ROOM_CLOSED` | 종료·폐쇄된 방에 입장(처음 입장)·메시지 전송·설정 변경 |
+| 409 | `ALREADY_IN_LIBRARY` | 같은 판본을 이미 서재에 담음 |
+| 409 | `ALREADY_LIKED` | 이미 추천·좋아요함 |
+| 409 | `ALREADY_REPORTED` | 같은 대상을 이미 신고함 |
+| 429 | `TOO_MANY_REQUESTS` | 책 검색 호출 제한 초과(횟수는 미확정) |
+| 502 | `BOOK_API_ERROR` | 카카오 도서 API 호출 실패 |
+| 502 | `AI_API_ERROR` | 재독 가이드 AI 호출 실패 |
+| 500 | `INTERNAL_ERROR` | 예상하지 못한 서버 오류(원인은 로그에만 남김) |
+
+### 1.5 책을 보낼 때는 ISBN13만 보냅니다 (제안)
+
+대화방 개설, 서재 담기, 책추천 글 작성처럼 책을 고르는 요청은 **`isbn13`만** 보냅니다. 서버는 그 ISBN으로 우리 DB(`edition`)를 먼저 찾고, 없으면 카카오에 `target=isbn`으로 다시 조회해 작품·판본을 저장합니다(db-design.md 7장 트랜잭션).
+이유: 프론트가 보낸 제목·저자를 그대로 믿으면 잘못된 책 정보가 DB에 들어갈 수 있고, 작품 구분값(`work_key`)을 서버 한 곳에서만 만들어야 같은 작품이 갈라지지 않기 때문입니다.
+
+## 2. 인증·회원 (`auth`, `member`)
+
+| 메서드 | 경로 | 권한 | 설명 | 우선순위 |
+|---|---|---|---|---|
+| GET | `/api/auth/check-email?email=` | 누구나 | 이메일 중복 확인 → `{ "available": true }` | 핵심 |
+| GET | `/api/auth/check-nickname?nickname=` | 누구나 | 닉네임 중복 확인 | 핵심 |
+| POST | `/api/auth/signup` | 누구나 | 회원가입. 서재도 함께 생성 | 핵심 |
+| POST | `/api/auth/login` | 누구나 | 로그인, 토큰 발급 | 핵심 |
+| GET | `/api/members/me` | 회원 | 내 정보(오른쪽 내 정보 영역, 마이페이지) | 핵심 |
+| PATCH | `/api/members/me` | 회원 | 닉네임 변경 | 후순위 |
+| PATCH | `/api/members/me/password` | 회원 | 비밀번호 변경 | 후순위 |
+| GET | `/api/members/me/posts?page=&size=` | 회원 | 내가 쓴 글(페이지 번호) | 후순위 |
+| GET | `/api/members/me/comments?page=&size=` | 회원 | 내 댓글(페이지 번호) | 후순위 |
+
+"참여한 대화방"은 별도 API 없이 `GET /api/rooms?scope=MINE`을 씁니다(prd.md 4.1).
+
+**회원가입** `POST /api/auth/signup` → `201`
+
+```json
+// 요청
+{ "email": "reader@example.com", "nickname": "책벌레", "password": "********", "passwordConfirm": "********" }
+// 응답
+{ "memberId": 1, "email": "reader@example.com", "nickname": "책벌레" }
+```
+
+- 가입해도 토큰을 주지 않습니다. 프론트는 홈으로 이동해 "로그인해 주세요" 안내를 띄웁니다(prd.md 5장).
+- **입력 규칙(2026-11-26, 제안)**: 이메일은 이메일 형식·100자 이하. 비밀번호는 8~20자, 영문과 숫자를 각각 1자 이상 포함(특수문자는 허용, 필수 아님). 닉네임은 2~12자, 한글·영문·숫자만(공백·특수문자 불가). 어기면 `400 INVALID_INPUT`과 `errors`. 닉네임 12자는 대화방 말풍선·카드에서 한 줄에 들어가는 길이로 잡았습니다(DB 칼럼은 20자로 여유).
+
+**로그인** `POST /api/auth/login` → `200`
+
+```json
+// 요청
+{ "email": "reader@example.com", "password": "********" }
+// 응답
+{ "accessToken": "eyJhbGciOi...", "tokenType": "Bearer", "expiresIn": 43200,
+  "member": { "memberId": 1, "nickname": "책벌레", "role": "USER" } }
+```
+
+`role`이 `ADMIN`이면 프론트가 내 정보 영역에 "관리자 페이지" 버튼을 보여 줍니다. `expiresIn`은 초 단위(12시간, 1.2).
+
+**비밀번호 변경** `PATCH /api/members/me/password` → `204`: `{ "currentPassword", "newPassword", "newPasswordConfirm" }`. 현재 비밀번호가 틀리면 `400 INVALID_INPUT`.
+
+## 3. 책 (`book`)
+
+| 메서드 | 경로 | 권한 | 설명 | 우선순위 |
+|---|---|---|---|---|
+| GET | `/api/books/search?query=&target=&sort=&page=&size=` | 누구나 | 카카오 도서 검색 중계(무한 스크롤). 호출 제한 인터셉터 적용 | 핵심 |
+| GET | `/api/books/{isbn13}` | 누구나 | 책 상세. DB에 있으면 DB에서, 없으면 카카오에서 | 핵심 |
+| GET | `/api/works/{workId}/rooms?page=&size=` | 누구나 | 이 작품의 대화방 카드(진행 중인 방) | 핵심 |
+| GET | `/api/works/{workId}/posts?page=&size=` | 누구나 | 이 작품의 추천글 | 중요 |
+| GET | `/api/works/most-talked?size=10` | 누구나 | "책" 메뉴 첫 화면: 지금 대화가 많은 책 | 중요 |
+| GET | `/api/works/most-read?size=10` | 누구나 | "책" 메뉴 첫 화면: 북톡에서 많이 읽은 책 | 중요 |
+
+- 검색 요청 값은 카카오와 같습니다: `target` = `title`/`isbn`/`publisher`/`person`(생략하면 전체), `sort` = `accuracy`(기본)/`latest`, `size` 최대 50. `page`는 우리 규칙대로 0부터 받고 서버가 카카오의 1부터로 바꿉니다.
+- 같은 검색은 서버에서 짧게 캐시합니다(prd.md 4.2).
+
+**검색 결과의 한 항목**
+
+```json
+{
+  "isbn13": "9788932917245",
+  "title": "어린 왕자",
+  "authors": ["앙투안 드 생텍쥐페리"],
+  "translators": ["김화영"],
+  "publisher": "문학동네",
+  "publishedDate": "2007-10-25",
+  "thumbnailUrl": "https://search1.kakaocdn.net/...",
+  "description": "앞부분 요약 250자 안팎...",
+  "selectable": true,
+  "inMyShelf": false
+}
+```
+
+- `isbn13`이 없는 책은 `null`이고 `selectable: false`입니다. 프론트는 "담을 수 없는 책"으로 표시합니다(prd.md 4.4 책 추가 팝업).
+- `inMyShelf`는 토큰이 있을 때만 계산합니다(이미 담은 판본 표시).
+
+**책 상세** `GET /api/books/{isbn13}`
+
+```json
+{
+  "isbn13": "9788932917245", "title": "어린 왕자", "authors": ["앙투안 드 생텍쥐페리"],
+  "publisher": "문학동네", "publishedDate": "2007-10-25",
+  "thumbnailUrl": "https://...", "description": "...", "price": 9000, "salePrice": 8100,
+  "workId": 12,
+  "readerCount": 5,
+  "inMyShelf": false
+}
+```
+
+**"책" 메뉴 첫 화면 목록** `GET /api/works/most-talked`, `GET /api/works/most-read` → `200` (prd.md 4.2)
+
+```json
+[
+  { "workId": 12, "isbn13": "9788932917245", "title": "어린 왕자", "author": "앙투안 드 생텍쥐페리",
+    "thumbnailUrl": "https://...", "count": 128 }
+]
+```
+
+- 페이지 없이 배열 하나(최대 `size`, 기본 10, 상한 20)입니다. 우리 DB에 저장된 작품만 나오고 카카오는 부르지 않습니다. 비어 있으면 `[]`이고 프론트는 그 줄을 숨깁니다.
+- `count`: `most-talked`는 최근 24시간 일반 메시지 수(같으면 그 작품 방들의 최근 메시지 시각순), `most-read`는 한 번 이상 완독한 회원 수(같으면 `workId` 최신순). 0인 작품은 빼고 보냅니다.
+- `isbn13`·`thumbnailUrl`은 그 작품의 **대표 판본**입니다. 대표 판본은 가장 먼저 저장된 판본(`edition.id`가 가장 작은 것)으로 하고(제안), 카드를 누르면 이 `isbn13`으로 책 상세를 엽니다.
+- 같은 화면을 짧은 시간에 여러 번 불러도 되도록 결과를 서버 메모리에 1분 캐시합니다(제안).
+
+- 아직 우리 DB에 저장되지 않은 책은 `workId`가 `null`이고 `readerCount`는 0입니다. 이때 프론트는 대화방·추천글 목록을 부르지 않고 빈 상태("첫 대화방을 만들어 보세요")를 보여 줍니다.
+- `readerCount`는 그 작품을 한 번 이상 완독한 회원 수입니다(db-design.md 6장).
+
+## 4. 대화방 (`chat`)
+
+### 4.1 REST
+
+| 메서드 | 경로 | 권한 | 설명 | 우선순위 |
+|---|---|---|---|---|
+| GET | `/api/rooms?scope=&sort=&keyword=&page=&size=` | 누구나 (`MINE`은 회원) | 홈 대화방 목록(무한 스크롤) | 핵심 |
+| GET | `/api/rooms/{roomId}` | 누구나 | 대화방 카드 정보 1건(겉 정보) | 핵심 |
+| POST | `/api/rooms` | 회원 | 대화방 개설. 만든 사람은 바로 입장해 방장이 됨 | 핵심 |
+| POST | `/api/rooms/{roomId}/join` | 회원 | 입장(참여자 등록). 이미 참여 중이면 그대로 `200` | 핵심 |
+| POST | `/api/rooms/{roomId}/leave` | 회원(참여자) | 나가기. 방장이면 자동 위임, 남은 사람이 없으면 종료 | 핵심 |
+| GET | `/api/rooms/{roomId}/messages?before=&size=` | 회원(참여자·관리자) | 메시지 불러오기(커서) | 핵심 |
+| GET | `/api/rooms/{roomId}/participants` | 회원(참여자·관리자) | 참여자 목록(오른쪽 영역) | 중요 |
+| PATCH | `/api/rooms/{roomId}` | 방장 | 방 설정 변경(제목·태그·최대 인원) | 중요 |
+| POST | `/api/rooms/{roomId}/end` | 방장 | 방 종료 | 중요 |
+
+**목록 요청 값**
+
+| 값 | 선택지 | 기본 |
+|---|---|---|
+| `scope` | `EXPLORE`(대화방 탐색) / `MINE`(내 대화방) | `EXPLORE` |
+| `sort` | `EXPLORE`일 때 `POPULAR`(최근 24시간 메시지 수) / `LATEST`(개설순). `MINE`일 때 `RECENT_MESSAGE` / `JOINED` | `POPULAR` / `RECENT_MESSAGE` |
+| `keyword` | 방 제목·태그·책 제목 검색(지금 고른 범위 안에서). 검색 대상 칼럼은 (미확정) | 없음 |
+
+- `EXPLORE`는 `OPEN` 방만 보여 줍니다. `MINE`은 종료·폐쇄된 방도 포함하고 프론트가 흐리게 표시합니다(prd.md 4.3).
+- 비회원이 `scope=MINE`을 부르면 `401 LOGIN_REQUIRED`.
+- 홈 오른쪽 "내 대화방" 위젯은 `scope=MINE&size=3`(개수 미확정)으로 부릅니다.
+
+**대화방 카드** (목록의 한 항목, `GET /api/rooms/{roomId}`도 같은 모양)
+
+```json
+{
+  "roomId": 7,
+  "title": "어린 왕자 다시 읽는 사람",
+  "tags": ["재독", "고전"],
+  "status": "OPEN",
+  "book": { "workId": 12, "isbn13": "9788932917245", "title": "어린 왕자", "author": "앙투안 드 생텍쥐페리", "thumbnailUrl": "https://..." },
+  "participantCount": 4,
+  "maxMembers": 30,
+  "messageCount": 128,
+  "lastMessage": { "nickname": "책벌레", "content": "여우 장면이 제일 좋았어요", "createdAt": "2026-11-26T13:58:00" },
+  "createdAt": "2026-11-25T20:00:00",
+  "joined": false,
+  "owner": false
+}
+```
+
+- 최근 메시지는 시스템 메시지를 빼고 한 건만 보여 주며 비회원에게도 보입니다(prd.md 4.3).
+- `joined`(참여 중 표시), `owner`(방장 여부)는 토큰이 있을 때만 계산합니다.
+
+**대화방 개설** `POST /api/rooms` → `201`
+
+```json
+// 요청
+{ "isbn13": "9788932917245", "title": "어린 왕자 다시 읽는 사람", "tags": ["재독", "고전"], "maxMembers": 30 }
+// 응답: 대화방 카드와 같은 모양 (joined: true, owner: true)
+```
+
+- 태그는 최대 3개, `#` 없이 보냅니다. 최대 인원 기본값 30, 상한은 (미확정). 제목 길이 제한은 (미확정).
+
+**입장** `POST /api/rooms/{roomId}/join` → `200`: 대화방 카드를 돌려줍니다.
+- 정원이 찼으면 `409 ROOM_FULL`. 종료·폐쇄된 방은 **이미 참여했던 사람만** 들어가 지난 메시지를 읽을 수 있고, 처음 들어오려 하면 `409 ROOM_CLOSED`(제안).
+- 입장 후 프론트는 ① `GET /messages`로 최근 메시지를 불러오고 ② STOMP를 구독합니다(4.2).
+
+**메시지 한 건**
+
+```json
+{ "messageId": 5021, "type": "TALK", "sender": { "memberId": 1, "nickname": "책벌레" }, "content": "여우 장면이 제일 좋았어요", "createdAt": "2026-11-26T13:58:00" }
+```
+
+시스템 메시지는 `"type": "SYSTEM"`, `"sender": null`입니다(예: "책벌레 님이 방장이 되었습니다").
+
+**방 설정 변경** `PATCH /api/rooms/{roomId}` → `200`: `{ "title", "tags", "maxMembers" }` 중 바꿀 값만 보냅니다. 최대 인원이 현재 참여자 수보다 작으면 `400 INVALID_MAX_MEMBERS`, 방장이 아니면 `403 FORBIDDEN`.
+
+### 4.2 실시간 채팅 (WebSocket + STOMP)
+
+| 구분 | 주소 | 설명 |
+|---|---|---|
+| 연결 | `ws://localhost:8080/ws` | 연결(`CONNECT`) 헤더에 `Authorization: Bearer {accessToken}`. 토큰이 없거나 틀리면 연결 거부(`ChannelInterceptor`, 개발_적용_가이드.md 8장) |
+| 구독 | `/topic/rooms/{roomId}` | 그 방의 새 메시지(일반·시스템)를 받음. 참여자가 아니면 구독 거부 |
+| 보내기 | `/app/rooms/{roomId}/messages` | 본문 `{ "content": "..." }`. 서버가 저장한 뒤 위 구독 주소로 메시지 한 건(4.1 모양)을 보냄 |
+| 오류 | `/user/queue/errors` | 전송 실패 시 1.4 오류 모양으로 본인에게만 보냄(`ROOM_CLOSED`, `NOT_PARTICIPANT` 등) |
+
+- 입장·나가기·방장 위임·방 설정 변경·종료 같은 사건은 REST로 처리하고, 서버가 결과를 시스템 메시지로 같은 구독 주소에 보냅니다. 그래서 방 안의 모든 사람 화면이 함께 바뀝니다.
+- 참여자 수·방 상태가 바뀌는 사건은 메시지에 `"event": "JOIN" | "LEAVE" | "OWNER_CHANGED" | "ROOM_UPDATED" | "ROOM_ENDED" | "ROOM_CLOSED"`를 붙여, 프론트가 참여자 목록·방 정보를 다시 불러올지 판단합니다(제안).
+- 메시지 길이 상한은 DB 칼럼 기준 1,000자입니다.
+- SockJS 사용 여부는 (미확정).
+
+## 5. 서재 (`library`)
+
+### 5.1 내 서재
+
+| 메서드 | 경로 | 권한 | 설명 | 우선순위 |
+|---|---|---|---|---|
+| GET | `/api/shelves/me` | 회원 | 내 서재 정보(공개 여부, 요약 통계) | 중요 |
+| PATCH | `/api/shelves/me` | 회원 | 공개 설정·꾸미기 변경 `{ "isPublic": true, "theme": "..." }` | 중요 / 꾸미기는 후순위 |
+| GET | `/api/shelves/me/books` | 회원 | 책장의 책 전부(`sortOrder` 순, 페이지 없음) | 중요 |
+| POST | `/api/shelves/me/books` | 회원 | 책 담기(맨 끝에 꽂힘) | 중요 |
+| PATCH | `/api/shelves/me/books/{shelfBookId}` | 본인 | 읽기 상태·한줄평·표지 변경 | 중요 |
+| POST | `/api/shelves/me/books/{shelfBookId}/finish` | 본인 | 완독(+1회). 회독 수·최근 완독일·완독 이력. 응답에 단계·아이템 해금 결과(`unlocked`) | 중요 |
+| PUT | `/api/shelves/me/books/order` | 회원 | 책 순서 저장 `{ "shelfBookIds": [5, 2, 9, ...] }` | 중요 |
+| DELETE | `/api/shelves/me/books/{shelfBookId}` | 본인 | 서재에서 빼기(완독 이력도 삭제) | 중요 |
+| POST | `/api/shelves/me/books/{shelfBookId}/cover` | 본인 | 표지 이미지 업로드(`multipart/form-data`, `file`) | 후순위 |
+| GET | `/api/shelves/me/items` | 회원 | 아이템 전체(잠긴 것 포함)와 내가 얻은 것·놓은 자리 | 후순위 |
+| PUT | `/api/shelves/me/items/{itemId}/slot` | 회원 | 아이템 놓기·옮기기 `{ "slot": "DESK_LEFT" }`, 보관함으로 `{ "slot": null }` | 후순위 |
+
+**내 서재 정보** `GET /api/shelves/me`
+
+```json
+{
+  "shelfId": 3, "nickname": "책벌레", "isPublic": false, "theme": null,
+  "stats": { "bookCount": 24, "readCount": 17, "finishedThisMonth": 2, "likeCount": 6 },
+  "decor": {
+    "stage": "SMALL_SHELF",
+    "nextStage": { "stage": "LIBRARY", "readCountNeeded": 21 },
+    "placedItems": [{ "itemId": 4, "code": "DESK_LAMP", "slot": "DESK_LEFT" }]
+  }
+}
+```
+
+- `decor.stage`: 성장 단계 `DESK` / `SMALL_SHELF` / `LIBRARY`. 서버가 최고 읽은 권수(`max_read_count`)로 계산합니다(prd 4.4, 내려가지 않음). 마지막 단계면 `nextStage`는 `null`.
+- 다른 사람 서재 정보(`GET /api/shelves/{shelfId}`)에도 같은 `decor`가 붙습니다(읽기 전용).
+
+**아이템 목록** `GET /api/shelves/me/items`
+
+```json
+[
+  { "itemId": 4, "code": "DESK_LAMP", "name": "독서등", "slotType": "DESK", "minStage": "DESK",
+    "unlockType": "READ_COUNT", "unlockValue": 3, "unlocked": true, "slot": "DESK_LEFT" },
+  { "itemId": 7, "code": "ARMCHAIR", "name": "안락의자", "slotType": "FLOOR", "minStage": "SMALL_SHELF",
+    "unlockType": "READ_COUNT", "unlockValue": 16, "unlocked": false, "slot": null }
+]
+```
+
+- 잠긴 아이템도 보여 줘서 "몇 권 더 읽으면 열린다"를 알 수 있게 합니다. 아이템 코드·이름·기준값과 자리 이름은 prd.md 4.4 초안을 따릅니다(확정 전).
+- 아이템 놓기는 얻지 않았으면 `400 ITEM_LOCKED`, 자리가 맞지 않거나 이미 차 있으면 `400 SLOT_NOT_ALLOWED`. 응답은 바뀐 아이템 한 개.
+
+**완독 처리** `POST /api/shelves/me/books/{shelfBookId}/finish` → `200`
+
+```json
+{
+  "shelfBook": { "...": "서재 책 한 권(아래 모양)" },
+  "unlocked": {
+    "stage": "SMALL_SHELF",
+    "items": [{ "itemId": 7, "code": "ARMCHAIR", "name": "안락의자" }]
+  }
+}
+```
+
+- `unlocked.stage`는 이번 완독으로 단계가 올랐을 때만 값이 있고 아니면 `null`, `items`는 새로 열린 아이템(없으면 빈 배열)입니다. 프론트는 이것으로 "서재가 작은 책장으로 커졌습니다", "새 아이템을 얻었습니다"를 띄웁니다.
+- 읽기 상태를 `DONE`으로 바꾸는 `PATCH`와 `DONE`으로 담는 책 담기도 같은 해금 판정을 거치고 같은 `unlocked`를 응답에 붙입니다(제안).
+
+**책 담기** `POST /api/shelves/me/books` → `201`
+
+```json
+// 요청
+{ "isbn13": "9788932917245", "coverSource": "KAKAO", "readStatus": "BEFORE" }
+// 응답: 서재 책 한 권 (아래 모양)
+```
+
+- `coverSource`: `KAKAO`(카카오 표지) / `NONE`(기본 표지). `UPLOAD`는 담은 뒤 표지 업로드 API로 바꿉니다.
+- `readStatus`를 `DONE`으로 담으면 완독 1회로 기록합니다(제안).
+- 같은 판본이면 `409 ALREADY_IN_LIBRARY`, ISBN13이 없으면 `400 ISBN13_REQUIRED`.
+
+**서재 책 한 권**
+
+```json
+{
+  "shelfBookId": 5,
+  "book": { "workId": 12, "isbn13": "9788932917245", "title": "어린 왕자", "author": "앙투안 드 생텍쥐페리" },
+  "readStatus": "DONE", "readCount": 2, "lastFinishedDate": "2026-11-20",
+  "oneLineReview": "어른이 되어 다시 읽으니 다르다",
+  "spineColor": "#E8833A", "coverSource": "KAKAO", "coverUrl": "https://...",
+  "sortOrder": 3
+}
+```
+
+**표지 업로드**: jpg·png·webp, 2MB 이하(prd.md 4.4 가정). 응답은 바뀐 서재 책 한 권. 업로드 파일은 `/files/covers/...` 주소로 보여 줍니다.
+
+### 5.2 서재 탐색과 다른 사람의 서재
+
+| 메서드 | 경로 | 권한 | 설명 | 우선순위 |
+|---|---|---|---|---|
+| GET | `/api/shelves?sort=&page=&size=` | 누구나 | 서재 탐색 목록(공개 + 책 1권 이상, 무한 스크롤) | 중요 |
+| GET | `/api/shelves/{shelfId}` | 누구나 (비공개는 주인·관리자) | 서재 정보 | 중요 |
+| GET | `/api/shelves/{shelfId}/books` | 누구나 (비공개는 주인·관리자) | 그 서재의 책장(읽기 전용) | 중요 |
+| POST | `/api/shelves/{shelfId}/like` | 회원 | 좋아요(본인 서재는 `400 SELF_LIKE`) | 후순위 |
+| DELETE | `/api/shelves/{shelfId}/like` | 회원 | 좋아요 취소 | 후순위 |
+| GET | `/api/shelves/{shelfId}/guestbook?page=&size=` | 누구나 (비공개는 주인·관리자) | 방명록(페이지 번호) | 후순위 |
+| POST | `/api/shelves/{shelfId}/guestbook` | 회원 | 방명록 작성 `{ "content": "..." }`(300자) | 후순위 |
+| DELETE | `/api/guestbook/{guestbookId}` | 작성자·서재 주인·관리자 | 방명록 삭제 | 후순위 |
+
+- `sort`: `RECENT`(최근 갱신순, 기본) / `LIKES`(좋아요순). 홈 "구경해 볼 서재" 위젯은 `size=4`(개수 미확정)로 부릅니다.
+- 서재 탐색 카드: `{ "shelfId", "nickname", "bookCount", "likeCount", "spinePreview": [{ "title", "spineColor" }] }`. 책등 미리보기는 최근 담은 5권입니다.
+- 서재 정보에는 `liked`(내가 좋아요 했는지), `mine`(내 서재인지)이 붙습니다. 다른 사람 서재에서 "내 서재에 담기"는 5.1 책 담기 API를 그대로 씁니다.
+- 비공개 서재를 주인·관리자가 아닌 사람이 부르면 `403 PRIVATE_SHELF`(화면: "비공개 서재입니다").
+
+## 6. 독서 노트와 재독 가이드 (`note`)
+
+| 메서드 | 경로 | 권한 | 설명 | 우선순위 |
+|---|---|---|---|---|
+| GET | `/api/notes?workId=&page=&size=` | 회원 | 내 독서 노트. `workId`가 있으면 그 책만(책 패널), 없으면 전체(독서 노트 탭) | 중요 |
+| POST | `/api/notes` | 회원 | 노트 작성 | 중요 |
+| PATCH | `/api/notes/{noteId}` | 본인 | 노트 수정 | 중요 |
+| DELETE | `/api/notes/{noteId}` | 본인 | 노트 삭제 | 중요 |
+| GET | `/api/works/{workId}/reread-guide` | 회원 | 저장된 재독 가이드(없으면 `404 NOT_FOUND`) | 후순위 |
+| POST | `/api/works/{workId}/reread-guide` | 회원 | 생성·다시 생성(AI 호출, 같은 줄을 덮어씀) | 후순위 |
+
+**노트 작성** `POST /api/notes` → `201`
+
+```json
+{ "workId": 12, "page": "12~15", "quote": "가장 중요한 것은 눈에 보이지 않아", "thought": "...", "sourceRoomId": 7 }
+```
+
+- 대화방 빠른 메모로 저장할 때는 `sourceRoomId`를 함께 보냅니다(방의 작품이 `workId`).
+- 재독 가이드 응답 형식은 (미확정)입니다(db-design.md 8장). 초안: `{ "workId", "content", "createdAt" }`. AI 호출이 실패하면 `502 AI_API_ERROR`이고 화면은 "생성 실패" 상태입니다.
+
+## 7. 커뮤니티 (`post`)
+
+| 메서드 | 경로 | 권한 | 설명 | 우선순위 |
+|---|---|---|---|---|
+| GET | `/api/posts?view=&category=&searchType=&keyword=&page=&size=` | 누구나 | 게시글 목록(페이지 번호) | 핵심 |
+| GET | `/api/posts/weekly-popular?size=5` | 누구나 | 이번 주 인기글(오른쪽 영역) | 중요 |
+| GET | `/api/posts/{postId}` | 누구나 | 글 상세. 부를 때 조회 수 +1 | 핵심 |
+| POST | `/api/posts` | 회원 | 글 작성 | 핵심 |
+| PATCH | `/api/posts/{postId}` | 본인 | 글 수정 | 핵심 |
+| DELETE | `/api/posts/{postId}` | 본인 | 글 삭제(소프트 삭제). 관리자 삭제는 9장 | 핵심 |
+| POST | `/api/posts/{postId}/like` | 회원 | 추천(1인 1회, 취소 없음) | 핵심 |
+| GET | `/api/posts/{postId}/comments` | 누구나 | 댓글 목록(전부, 오래된 순) | 핵심 |
+| POST | `/api/posts/{postId}/comments` | 회원 | 댓글 작성 `{ "content": "..." }`(500자) | 핵심 |
+| PATCH | `/api/comments/{commentId}` | 본인 | 댓글 수정 | 핵심 |
+| DELETE | `/api/comments/{commentId}` | 본인 | 댓글 삭제(소프트 삭제). 관리자 삭제는 9장 | 핵심 |
+
+**목록 요청 값**
+
+| 값 | 선택지 | 기본 |
+|---|---|---|
+| `view` | `ALL`(전체글) / `POPULAR`(인기글: 추천 수, 같으면 최신) | `ALL` |
+| `category` | `GENERAL` / `RECOMMEND` (생략하면 전체) | 전체 |
+| `searchType` | `TITLE_CONTENT` / `TITLE` / `WRITER` | `TITLE_CONTENT` |
+| `size` | 15 / 30 / 50 | 15 |
+
+- 커뮤니티 "공지" 전환은 게시글 API가 아니라 8장 공지 API(`display=COMMUNITY`)를 씁니다. 목록 맨 위 고정 공지도 같은 API에서 가져옵니다.
+- 목록 한 항목: `{ "postId", "category", "title", "nickname", "commentCount", "likeCount", "viewCount", "createdAt" }`.
+- 조회 수를 새로고침마다 올릴지(중복 방지)는 (미확정).
+
+**글 작성** `POST /api/posts` → `201`
+
+```json
+{ "category": "RECOMMEND", "title": "겨울에 읽기 좋은 책", "content": "...", "isbn13": "9788932917245" }
+```
+
+- `RECOMMEND`면 `isbn13`이 필수이고, 서버가 작품·판본을 저장해 연결합니다(1.5).
+
+**글 상세**
+
+```json
+{
+  "postId": 31, "category": "RECOMMEND", "title": "겨울에 읽기 좋은 책", "content": "...",
+  "writer": { "memberId": 1, "nickname": "책벌레" },
+  "book": { "workId": 12, "isbn13": "9788932917245", "title": "어린 왕자", "thumbnailUrl": "https://..." },
+  "viewCount": 40, "likeCount": 5, "commentCount": 3,
+  "createdAt": "2026-11-26T10:00:00", "updatedAt": "2026-11-26T10:00:00",
+  "liked": false, "mine": false
+}
+```
+
+- `mine`이 `true`일 때만 프론트가 수정·삭제 버튼을 보여 줍니다(권한 검사는 서버가 다시 함).
+- "이 책의 대화방"은 `GET /api/works/{workId}/rooms`로 부릅니다.
+- 삭제된 댓글은 목록에 남고 `"deleted": true`, 내용은 비워서 보냅니다("삭제된 댓글입니다").
+
+## 8. 공지와 신고 (`notice`, `report`)
+
+| 메서드 | 경로 | 권한 | 설명 | 우선순위 |
+|---|---|---|---|---|
+| GET | `/api/notices?display=&page=&size=` | 누구나 | 공지 목록. `display` = `HOME`(홈 공지사항) / `COMMUNITY`(커뮤니티). `BOTH` 공지는 양쪽에 다 나옴 | 중요 |
+| GET | `/api/notices/{noticeId}` | 누구나 | 공지 상세 | 중요 |
+| POST | `/api/reports` | 회원 | 신고 접수 | 중요 |
+
+**신고** `POST /api/reports` → `201`
+
+```json
+{ "targetType": "POST", "targetId": 31, "reason": "ETC", "detail": "책과 관계없는 광고 링크" }
+```
+
+- `targetType`: `ROOM` / `POST` / `COMMENT`. `reason`: `SPAM` / `ABUSE` / `OBSCENE` / `OFF_TOPIC` / `ETC`(이때 `detail` 필수).
+- 같은 대상을 다시 신고하면 `409 ALREADY_REPORTED`(prd.md 4.8).
+
+## 9. 관리자 (`admin`)
+
+모든 경로가 `/api/admin`으로 시작하고 **관리자만** 부를 수 있습니다(일반 회원은 `403 FORBIDDEN`). 표는 모두 페이지 번호 방식입니다.
+
+| 메서드 | 경로 | 설명 | 우선순위 |
+|---|---|---|---|
+| GET | `/api/admin/reports?status=&targetType=&page=&size=` | 신고 목록(기본 `PENDING`). 대상 요약과 같은 대상 누적 건수 포함 | 중요 |
+| POST | `/api/admin/reports/{reportId}/resolve` | 처리: 대상 삭제·폐쇄 + 같은 대상 신고를 모두 `RESOLVED` | 중요 |
+| POST | `/api/admin/reports/{reportId}/reject` | 반려 | 중요 |
+| GET | `/api/admin/members?keyword=&page=&size=` | 회원 조회(닉네임·이메일 검색, 조회만) | 중요 |
+| GET | `/api/admin/posts?keyword=&page=&size=` | 게시글 관리 목록(삭제된 글 포함) | 중요 |
+| DELETE | `/api/admin/posts/{postId}` | 게시글 삭제(소프트 삭제) + 그 글의 대기 중 신고 `RESOLVED` | 중요 |
+| GET | `/api/admin/comments?keyword=&page=&size=` | 댓글 관리 목록 | 중요 |
+| DELETE | `/api/admin/comments/{commentId}` | 댓글 삭제(소프트 삭제) + 그 댓글의 대기 중 신고 `RESOLVED` | 중요 |
+| GET | `/api/admin/rooms?status=&keyword=&page=&size=` | 대화방 관리 목록(방장·참여자 수·상태) | 중요 |
+| POST | `/api/admin/rooms/{roomId}/close` | 대화방 폐쇄(`CLOSED`) | 중요 |
+| POST | `/api/admin/notices` | 공지 작성 `{ "title", "content", "display" }` | 후순위 |
+| PATCH | `/api/admin/notices/{noticeId}` | 공지 수정 | 후순위 |
+| DELETE | `/api/admin/notices/{noticeId}` | 공지 삭제 | 후순위 |
+
+- 관리자의 글·댓글 삭제는 7장의 본인 삭제 API와 나눠 위의 `/api/admin/**` API로 합니다. 글 상세 화면에서 관리자가 지울 때도 프론트는 이 API를 부릅니다. 이유: 관리자 행위(삭제·폐쇄·신고 처리)를 `admin` 서비스 한 곳에 모아, `post`·`chat`이 `report`를 부르지 않게 하려는 것입니다(순환 의존 방지, architecture.md 4.2).
+- 관리자가 글·댓글을 직접 지우거나 방을 폐쇄하면 그 대상의 대기 중 신고도 함께 `RESOLVED`가 됩니다(prd.md 4.8, 제안). 신고 처리(`resolve`)도 같은 삭제·폐쇄 동작을 씁니다.
+- 관리자 행위는 모두 로그에 남깁니다(개발_적용_가이드.md 7장).
+
+## 10. 권한 한눈에 보기 (Spring Security 설정용)
+
+| 구분 | 경로 |
+|---|---|
+| `permitAll` | `POST /api/auth/**`, `GET /api/auth/**`, `GET /api/books/**`, `GET /api/works/*/rooms`, `GET /api/works/*/posts`, `GET /api/works/most-talked`, `GET /api/works/most-read`, `GET /api/rooms`, `GET /api/rooms/*`, `GET /api/shelves`, `GET /api/shelves/{id}`, `GET /api/shelves/{id}/books`, `GET /api/shelves/{id}/guestbook`, `GET /api/posts/**`, `GET /api/notices/**`, `GET /files/**`, **`/ws/**`(WebSocket 연결 요청)** |
+| `hasRole('ADMIN')` | `/api/admin/**` |
+| `authenticated` | 나머지 `/api/**` 전부 |
+| STOMP `ChannelInterceptor` | `CONNECT`(토큰 검증, 익명 거부), `SUBSCRIBE`(참여자 확인) |
+
+- **`/ws/**`는 HTTP 단계에서 열어 둡니다.** 브라우저 WebSocket은 연결을 시작하는 HTTP 요청(업그레이드)에 `Authorization` 헤더를 붙일 수 없어서, 여기를 `authenticated`로 두면 회원도 연결 자체가 401로 실패합니다. 인증은 연결된 뒤 STOMP `CONNECT` 프레임의 헤더로 `ChannelInterceptor`가 합니다(4.2, 개발_적용_가이드.md 8장). 토큰을 URL 쿼리(`/ws?token=`)로 보내는 안은 토큰이 서버 접속 로그에 남아 버렸습니다.
+| 서비스에서 추가 확인 | 비공개 서재(주인·관리자), 내 글·댓글·노트(작성자), 방명록 삭제(작성자·서재 주인·관리자), 방 설정·종료(방장), 메시지 조회(참여자·관리자) |
+
+- `GET /api/shelves/me`처럼 `/api/shelves/{id}`와 겹치는 경로는 `me`를 먼저 등록해 `permitAll`에 걸리지 않게 합니다.
+- `GET /api/rooms?scope=MINE`은 경로가 `permitAll`이므로 서비스에서 로그인 여부를 확인해 `401`을 돌려줍니다.
+
+## 11. 미확정·확인할 점
+
+- 방 제목·게시글 제목 글자 수(db-design.md 8장과 같이 정함). 토큰 방식과 비밀번호·닉네임 규칙은 2026-11-26 제안으로 정함(1.2, 2장).
+- 대화방 최대 인원 상한, 목록 기본 `size`, 홈 위젯 개수.
+- 대화방 검색 대상 칼럼(방 제목·태그·책 제목 중 어디까지).
+- 종료·폐쇄된 방에 처음 들어오는 사람을 막을지(현재 제안: 막음).
+- 게시글 조회 수 중복 방지 여부.
+- SockJS 사용 여부, STOMP 사건 알림(`event`) 형식.
+- 재독 가이드 응답 형식.
+- 책 검색 호출 제한 횟수.
+- 서재 꾸미기: 아이템 목록·기준값, 자리 이름(`slot`), `theme` 값 형식, 3D 보기용 표지 이미지 프록시 필요 여부.
+
+## 변경 이력
+
+- 2026-11-26(5): "책" 메뉴 첫 화면 API 2개 추가(`GET /api/works/most-talked`, `GET /api/works/most-read`, 배열 응답, 대표 판본은 가장 먼저 저장된 판본, 1분 캐시 제안), 10장 `permitAll`에 추가.
+- 2026-11-26(4): 토큰 방식 제안(액세스 토큰만, 12시간, HS256, `localStorage`, 재발급 없음), 비밀번호·닉네임 입력 규칙 제안. 10장 권한표에 `/ws/**` `permitAll` 추가(브라우저 WebSocket은 업그레이드 요청에 헤더를 못 붙여 401로 연결이 실패하던 누락), STOMP 인증 행 분리.
+- 2026-11-26(3): 서재 성장 단계·꾸미기 아이템 반영(prd 4.4). 서재 정보에 `decor`(단계·다음 단계·놓인 아이템), 아이템 목록·놓기 API, 완독 처리 응답에 `unlocked`, 오류 코드 `ITEM_LOCKED`·`SLOT_NOT_ALLOWED` 추가.
+
+- 2026-11-26(2): 관리자의 게시글·댓글 삭제를 `DELETE /api/admin/posts/{postId}`, `DELETE /api/admin/comments/{commentId}`로 분리하고 7장 삭제 API는 본인만으로 변경(신고↔게시글 순환 의존 방지, architecture.md 4.2).
+
+- 2026-11-26: 최초 작성. prd.md·db-design.md·wireframe.md 기준으로 REST 엔드포인트 9개 영역과 STOMP 경로, 공통 응답·오류·페이지 규칙, Security 경로 권한표 정리. 책은 `isbn13`만 보내고 서버가 카카오로 다시 조회하는 방식 제안.

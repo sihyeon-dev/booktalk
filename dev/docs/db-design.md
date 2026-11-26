@@ -11,6 +11,7 @@
 - 상태·종류 값은 `VARCHAR(20)`에 영문 대문자로 저장합니다(JPA `@Enumerated(EnumType.STRING)`). 숫자(ORDINAL)로 저장하지 않는 이유는 enum 순서가 바뀌면 데이터가 꼬이기 때문입니다.
 - 시각은 `DATETIME(6)`, 날짜만 필요한 값은 `DATE`. 생성·수정 시각은 공통 부모 엔티티(`BaseTimeEntity`, JPA Auditing의 `@CreatedDate`·`@LastModifiedDate`)로 넣습니다.
 - **삭제 원칙**: 회원과 대화방은 지우지 않습니다(회원 탈퇴·삭제는 범위 밖, 대화방은 상태로 종료·폐쇄). 게시글·댓글은 `deleted_at`으로 표시만 하는 소프트 삭제입니다(신고 기록과 댓글 흐름을 남기기 위해). 서재 책·방명록·좋아요·추천은 실제로 지웁니다.
+- **실제 테이블은 `dev/db/01_schema.sql`로 만듭니다**(JPA는 `ddl-auto: validate`, dev-setup.md 4장). 이 문서를 바꾸면 SQL도 함께 고칩니다. 이름 규칙: 유니크 `uk_테이블_칼럼`, 인덱스 `idx_테이블_칼럼`, FK `fk_테이블_대상`. FK 칼럼에는 MySQL이 요구하는 인덱스가 있도록 이 문서에 없는 인덱스(`idx_edition_work`, `idx_shelf_book_edition`, `idx_post_member`)를 SQL에 이름을 붙여 넣었고, 공지 목록용 `idx_notice_display_created`도 더했습니다.
 - 목록에 바로 보여야 하는 숫자(좋아요 수, 추천 수, 댓글 수)는 해당 테이블에 집계 칼럼으로 두고, 변경과 같은 트랜잭션에서 함께 갱신합니다. 정렬에 쓰이기 때문입니다(매번 COUNT하면 목록이 느려짐).
 
 ## 2. 작품 구분값 정규화 규칙 (제안, prd.md 4.2의 미확정 항목)
@@ -35,6 +36,7 @@
 | 커뮤니티 | `post`, `comment`, `post_like` | 게시글, 댓글, 추천 | 핵심 |
 | 서재 | `bookshelf`, `shelf_book`, `reading_history` | 서재, 서재에 담은 책, 완독 이력 | 중요 |
 | 서재 상호작용 | `bookshelf_like`, `guestbook` | 서재 좋아요, 방명록 | 후순위 |
+| 서재 꾸미기 | `item`, `shelf_item` | 꾸미기 아이템 정의, 서재가 얻은 아이템과 놓은 자리 | 후순위 |
 | 기록 | `reading_note`, `reread_guide` | 독서 노트, 재독 가이드(AI) | 중요 / 후순위 |
 | 운영 | `notice`, `report` | 공지, 신고 | 중요 |
 
@@ -47,7 +49,7 @@
 | id | BIGINT | PK | |
 | email | VARCHAR(100) | NOT NULL, UNIQUE | 로그인 아이디, 변경 불가 |
 | password | VARCHAR(100) | NOT NULL | BCrypt 해시(60자) |
-| nickname | VARCHAR(20) | NOT NULL, UNIQUE | 길이 제한은 (미확정) |
+| nickname | VARCHAR(20) | NOT NULL, UNIQUE | 입력은 2~12자(api-spec.md 2장, 제안). 칼럼은 여유 있게 20 |
 | role | VARCHAR(20) | NOT NULL, 기본 `USER` | `USER` / `ADMIN` |
 | created_at, updated_at | DATETIME(6) | NOT NULL | |
 
@@ -144,7 +146,8 @@
 | is_public | BOOLEAN | NOT NULL, 기본 false | 기본 비공개 |
 | book_count | INT | NOT NULL, 기본 0 | 담은 책 수(탐색 카드, "책 1권 이상" 조건) |
 | like_count | INT | NOT NULL, 기본 0 | 좋아요순 정렬 |
-| theme | VARCHAR(50) | NULL | 책장 색상·배경·소품 설정(꾸미기, 후순위). 값 형식은 (미확정) |
+| theme | VARCHAR(50) | NULL | 꾸미기 단순 설정(책장 재질·벽·조명, 후순위). 아이템은 `shelf_item`. 값 형식은 (미확정) |
+| max_read_count | INT | NOT NULL, 기본 0 | 지금까지의 최고 읽은 권수. 성장 단계를 이 값으로 계산해 단계가 내려가지 않게 함(prd 4.4) |
 | updated_at | DATETIME(6) | NOT NULL | 최근 갱신순 정렬(책을 담거나 바꿀 때 갱신) |
 | created_at | DATETIME(6) | NOT NULL | |
 
@@ -181,6 +184,33 @@
 | created_at | DATETIME(6) | NOT NULL | |
 
 인덱스: `(shelf_book_id)`, `(finished_date)` 월별 통계. 서재에서 책을 빼면 이력도 함께 지웁니다.
+
+### item (꾸미기 아이템 정의, 후순위)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| code | VARCHAR(50) | NOT NULL, UNIQUE | 프론트가 그림·3D 모델을 찾는 키(예: `DESK_LAMP`) |
+| name | VARCHAR(50) | NOT NULL | 화면 이름(예: "독서등") |
+| slot_type | VARCHAR(20) | NOT NULL | 놓을 수 있는 자리 종류 `DESK` / `WINDOW` / `WALL` / `SHELF_TOP` / `FLOOR` / `CEILING`(초안, prd 4.4) |
+| unlock_type | VARCHAR(20) | NOT NULL, 기본 `READ_COUNT` | 해금 조건 종류. 1차는 `READ_COUNT`만 |
+| unlock_value | INT | NOT NULL | 해금 기준값(읽은 권수) |
+| min_stage | VARCHAR(20) | NOT NULL, 기본 `DESK` | 쓸 수 있는 최소 단계 `DESK` / `SMALL_SHELF` / `LIBRARY` |
+| sort_order | INT | NOT NULL | 보관함 표시 순서 |
+
+아이템 정의는 초기화 SQL(`dev/db/02_seed_items.sql`)로 넣고 관리 화면은 두지 않습니다(제안). 목록과 기준값은 (미확정).
+
+### shelf_item (서재가 얻은 아이템, 후순위)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| bookshelf_id | BIGINT | NOT NULL, FK → bookshelf | |
+| item_id | BIGINT | NOT NULL, FK → item | |
+| slot | VARCHAR(30) | NULL | 놓은 자리(예: `DESK_LEFT`). NULL이면 보관함 |
+| acquired_at | DATETIME(6) | NOT NULL | 얻은 시각 |
+
+유니크: `(bookshelf_id, item_id)` 같은 아이템은 한 번만 얻음, `(bookshelf_id, slot)` 한 자리에 하나(MySQL은 NULL끼리 겹쳐도 허용하므로 보관함은 여러 개 가능). 아이템의 `slot_type`과 자리가 맞는지는 서비스에서 확인합니다. 한 번 얻은 아이템은 읽은 권수가 줄어도 지우지 않습니다.
 
 ### bookshelf_like (서재 좋아요), guestbook (방명록)
 
@@ -317,6 +347,8 @@ erDiagram
     bookshelf ||--o{ shelf_book : "책장"
     bookshelf ||--o{ bookshelf_like : ""
     bookshelf ||--o{ guestbook : ""
+    bookshelf ||--o{ shelf_item : "얻은 아이템"
+    item ||--o{ shelf_item : ""
     shelf_book ||--o{ reading_history : "완독 이력"
 
     post ||--o{ comment : ""
@@ -336,9 +368,16 @@ erDiagram
 | 내 대화방 | `chat_participant`에서 내 줄 중 `left_at IS NULL`, `last_message_at` 또는 `joined_at` 정렬 |
 | 책 상세의 "읽은 회원 수" | 그 작품의 판본이 담긴 `shelf_book` 중 `read_count ≥ 1`인 서재 주인 수(중복 제거) |
 | 서재 "읽은 책" | `shelf_book.read_count ≥ 1` 개수 |
+| 책 메뉴 "지금 대화가 많은 책" | 최근 24시간 `TALK` 메시지를 `chat_room.work_id`별로 묶어 개수 내림차순 상위 10 (prd 4.2) |
+| 책 메뉴 "북톡에서 많이 읽은 책" | `read_count ≥ 1`인 `shelf_book`을 `edition.work_id`별로 묶어 서재 수(중복 제거) 내림차순 상위 10 |
+| 작품의 대표 판본 | 그 작품의 `edition` 중 `id`가 가장 작은 것(제안). 책 메뉴 카드의 표지·ISBN13 |
 | 이번 달 완독 | 그 서재의 `reading_history`에서 이번 달 `finished_date` 개수 |
+| 서재 성장 단계 | `bookshelf.max_read_count`를 서버 설정 경계값(기본 6, 21)과 비교: 5 이하 `DESK`, 6~20 `SMALL_SHELF`, 21 이상 `LIBRARY` |
+| 열린 아이템·놓인 아이템 | 그 서재의 `shelf_item` + `item` (놓인 것은 `slot IS NOT NULL`) |
 | 서재 탐색 목록 | `is_public = true AND book_count ≥ 1`, `updated_at` 또는 `like_count` 정렬 |
 | 신고 누적 건수 | 같은 `(target_type, target_id)`의 `report` 개수 |
+
+책 메뉴 두 목록은 전체 메시지·서재 책을 묶는 쿼리라 데이터가 많아지면 느려질 수 있습니다. 처음에는 쿼리 + 1분 캐시(api-spec.md 3장)로 하고, 느리면 작품별 집계 테이블을 검토합니다(제안). 새 인덱스는 추가하지 않았습니다(`chat_message`의 시각 조건은 기존 인덱스로 방별로 걸러짐).
 
 카드 숫자는 처음에는 쿼리로 계산하고, 느리면 `chat_room`에 집계 칼럼(`participant_count`, `message_count`)을 추가합니다(제안).
 
@@ -350,7 +389,7 @@ erDiagram
 |---|---|
 | 회원가입 | `member` 추가 + `bookshelf` 생성 |
 | 서재에 책 담기 | `work`·`edition` 없으면 추가 + `shelf_book` 추가 + `bookshelf.book_count`·`updated_at` |
-| 완독 처리 | `shelf_book`(상태·회독 수·최근 완독일) + `reading_history` 추가 |
+| 완독 처리 | `shelf_book`(상태·회독 수·최근 완독일) + `reading_history` 추가 + (읽은 권수가 늘면) `bookshelf.max_read_count` 갱신 + 새로 기준값에 닿은 `item`을 `shelf_item`에 추가(보관함) |
 | 대화방 개설 | `work`·`edition` 없으면 추가 + `chat_room` + `chat_room_tag` + `chat_participant`(방장) + 시스템 메시지 |
 | 대화방 나가기 | `chat_participant.left_at` + (방장이면) `chat_room.owner_id` 위임 + 시스템 메시지, 남은 사람이 없으면 `chat_room.status = ENDED` |
 | 메시지 보내기 | `chat_message` 추가 + `chat_room.last_message_at` |
@@ -363,10 +402,14 @@ erDiagram
 
 - 닉네임·방 제목·게시글 제목 등 글자 수 제한(현재 칼럼 길이는 최대치로 잡아 둠).
 - 서재 꾸미기 `theme`의 값 형식(후순위 기능이라 구현할 때 정함).
+- 아이템 목록·해금 기준값, 자리 종류(`slot_type`: `DESK`·`WINDOW`·`WALL`·`SHELF_TOP`·`FLOOR`·`CEILING`)와 자리(`slot`) 이름. 초안은 prd.md 4.4(확정 전).
 - 재독 가이드 AI 응답 저장 형식(텍스트 / JSON).
 - 카드 숫자를 쿼리로 계산할지, 집계 칼럼으로 둘지(성능을 보고 결정).
 - 작품 구분 규칙이 실제 카카오 데이터에서 잘 묶이는지(유명 도서 몇 권으로 검증 필요).
 
 ## 변경 이력
 
+- 2026-11-26(4): 6장에 책 메뉴 첫 화면 두 목록과 대표 판본 계산 방법 추가(테이블 변경 없음).
+- 2026-11-26(3): 스키마 SQL(`dev/db/01_schema.sql`, 21개 테이블·FK 35개)과 아이템 시드(`02_seed_items.sql`) 작성, 로컬 DB에 적용 확인. 제약·인덱스 이름 규칙과 SQL에만 더한 인덱스 4개 명시, 닉네임 입력 길이 연결.
+- 2026-11-26(2): 서재 성장 단계·꾸미기 아이템 반영(prd 4.4). `bookshelf.max_read_count` 추가, `item`·`shelf_item` 테이블 추가(후순위), 조회 방법·완독 처리 트랜잭션·ERD 갱신. 테이블 21개.
 - 2026-11-26: 최초 작성. prd.md 7장 초안을 테이블 19개로 구체화, 작품 구분값 정규화 규칙 제안, 공지를 게시글과 분리, 게시글·댓글 소프트 삭제, 집계 칼럼(좋아요·추천·댓글·책 수) 도입.
