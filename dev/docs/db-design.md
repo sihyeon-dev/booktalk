@@ -1,0 +1,372 @@
+# 북톡 DB 설계
+
+> 기능·권한의 기준은 [prd.md](prd.md)입니다. 이 문서는 prd.md 7장(데이터 모델 초안)을 실제 테이블로 옮긴 것이며, 화면은 [wireframe.md](wireframe.md), 트랜잭션·예외 처리 방식은 [개발_적용_가이드.md](개발_적용_가이드.md)를 따릅니다.
+> 표시: 확정되지 않은 값은 `(미확정)`, 제가 정한 설계 선택은 `(제안)`입니다. 개발하면서 확정하고 아래 "변경 이력"에 남깁니다.
+
+## 1. 공통 규칙 (제안)
+
+- DBMS는 MySQL 8, 엔진 InnoDB, 문자셋 `utf8mb4`(이모지·한글), 정렬 `utf8mb4_0900_ai_ci`.
+- 테이블·컬럼 이름은 영어 `snake_case`, JPA 엔티티는 `PascalCase`·`camelCase`로 매핑합니다.
+- 기본 키는 모두 `id BIGINT AUTO_INCREMENT`(JPA `@GeneratedValue(strategy = IDENTITY)`).
+- 상태·종류 값은 `VARCHAR(20)`에 영문 대문자로 저장합니다(JPA `@Enumerated(EnumType.STRING)`). 숫자(ORDINAL)로 저장하지 않는 이유는 enum 순서가 바뀌면 데이터가 꼬이기 때문입니다.
+- 시각은 `DATETIME(6)`, 날짜만 필요한 값은 `DATE`. 생성·수정 시각은 공통 부모 엔티티(`BaseTimeEntity`, JPA Auditing의 `@CreatedDate`·`@LastModifiedDate`)로 넣습니다.
+- **삭제 원칙**: 회원과 대화방은 지우지 않습니다(회원 탈퇴·삭제는 범위 밖, 대화방은 상태로 종료·폐쇄). 게시글·댓글은 `deleted_at`으로 표시만 하는 소프트 삭제입니다(신고 기록과 댓글 흐름을 남기기 위해). 서재 책·방명록·좋아요·추천은 실제로 지웁니다.
+- 목록에 바로 보여야 하는 숫자(좋아요 수, 추천 수, 댓글 수)는 해당 테이블에 집계 칼럼으로 두고, 변경과 같은 트랜잭션에서 함께 갱신합니다. 정렬에 쓰이기 때문입니다(매번 COUNT하면 목록이 느려짐).
+
+## 2. 작품 구분값 정규화 규칙 (제안, prd.md 4.2의 미확정 항목)
+
+같은 작품의 여러 판본을 하나로 묶는 `work.work_key`를 아래 순서로 만듭니다.
+
+1. 제목에서 괄호 `()`, `[]` 안의 문구를 지웁니다(예: "어린 왕자(초판본)" → "어린 왕자").
+2. 영문은 소문자로 바꿉니다.
+3. 한글·영문·숫자가 아닌 문자(공백, 특수문자)를 모두 지웁니다(예: "어린 왕자" → "어린왕자").
+4. 첫 번째 저자에도 2~3을 똑같이 적용합니다. 저자가 없으면 빈 문자열입니다.
+5. `정규화 제목 + "::" + 정규화 저자`가 `work_key`입니다(예: `어린왕자::생텍쥐페리`).
+
+권수 표시(1, 2, 상, 하)는 지우지 않으므로 여러 권짜리 책은 권마다 다른 작품이 됩니다. 저자 표기가 다르면(예: "생텍쥐페리" / "앙투안 드 생텍쥐페리") 다른 작품으로 나뉘는 한계가 있고, 관리자 보정 기능은 만들지 않습니다(prd.md 4.2).
+
+## 3. 테이블 목록
+
+| 영역 | 테이블 | 설명 | 구현 순서 (prd 8장) |
+|---|---|---|---|
+| 회원 | `member` | 회원 계정 | 핵심 |
+| 책 | `work`, `edition` | 작품, 판본(ISBN13) | 핵심 |
+| 대화방 | `chat_room`, `chat_room_tag`, `chat_participant`, `chat_message` | 방, 태그, 참여자, 메시지 | 핵심 |
+| 커뮤니티 | `post`, `comment`, `post_like` | 게시글, 댓글, 추천 | 핵심 |
+| 서재 | `bookshelf`, `shelf_book`, `reading_history` | 서재, 서재에 담은 책, 완독 이력 | 중요 |
+| 서재 상호작용 | `bookshelf_like`, `guestbook` | 서재 좋아요, 방명록 | 후순위 |
+| 기록 | `reading_note`, `reread_guide` | 독서 노트, 재독 가이드(AI) | 중요 / 후순위 |
+| 운영 | `notice`, `report` | 공지, 신고 | 중요 |
+
+## 4. 테이블 정의
+
+### member (회원)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| email | VARCHAR(100) | NOT NULL, UNIQUE | 로그인 아이디, 변경 불가 |
+| password | VARCHAR(100) | NOT NULL | BCrypt 해시(60자) |
+| nickname | VARCHAR(20) | NOT NULL, UNIQUE | 길이 제한은 (미확정) |
+| role | VARCHAR(20) | NOT NULL, 기본 `USER` | `USER` / `ADMIN` |
+| created_at, updated_at | DATETIME(6) | NOT NULL | |
+
+정지 여부 칼럼은 없습니다(정지 기능 제외, prd.md 3장).
+
+### work (작품)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| work_key | VARCHAR(300) | NOT NULL, UNIQUE | 2장 정규화 규칙 |
+| title | VARCHAR(255) | NOT NULL | 대표 제목(처음 저장된 판본의 제목) |
+| author | VARCHAR(255) | NULL | 대표 저자(첫 번째 저자) |
+| created_at | DATETIME(6) | NOT NULL | |
+
+### edition (판본)
+
+카카오 검색 결과를 대화방 개설·서재 담기·책추천 글 작성 시점에 저장합니다(prd.md 4.2).
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| work_id | BIGINT | NOT NULL, FK → work | |
+| isbn13 | CHAR(13) | NOT NULL, UNIQUE | 카카오 `isbn`에서 13자리만 |
+| title | VARCHAR(255) | NOT NULL | |
+| authors | VARCHAR(500) | NULL | 여러 명은 `, `로 이어 저장 |
+| translators | VARCHAR(500) | NULL | |
+| publisher | VARCHAR(100) | NULL | |
+| published_date | DATE | NULL | 카카오 `datetime` |
+| thumbnail_url | VARCHAR(500) | NULL | 카카오 `thumbnail` |
+| description | VARCHAR(1000) | NULL | 카카오 `contents`(250자 안팎) |
+| price | INT | NULL | 정가 |
+| sale_price | INT | NULL | 판매가 |
+| created_at | DATETIME(6) | NOT NULL | |
+
+### chat_room (대화방)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| work_id | BIGINT | NOT NULL, FK → work | 방이 속한 작품 |
+| edition_id | BIGINT | NOT NULL, FK → edition | 개설 때 고른 판본(카드 표지) |
+| creator_id | BIGINT | NOT NULL, FK → member | 개설자(바뀌지 않음) |
+| owner_id | BIGINT | NULL, FK → member | 현재 방장. 아무도 없이 종료되면 NULL |
+| title | VARCHAR(50) | NOT NULL | 글자 수 제한은 (미확정) |
+| max_members | INT | NOT NULL, 기본 30 | 현재 참여자 수 이상만 허용 |
+| status | VARCHAR(20) | NOT NULL, 기본 `OPEN` | `OPEN` / `ENDED`(방장 종료·전원 퇴장) / `CLOSED`(관리자 폐쇄) |
+| last_message_at | DATETIME(6) | NULL | 최근 일반 메시지 시각(내 대화방 정렬, 인기 동률 정렬) |
+| created_at, updated_at | DATETIME(6) | NOT NULL | |
+
+인덱스: `(status, created_at)` 최신순, `(work_id, status)` 책 상세의 대화방 목록, `(owner_id)`.
+
+### chat_room_tag (대화방 태그)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| room_id | BIGINT | NOT NULL, FK → chat_room | |
+| name | VARCHAR(20) | NOT NULL | `#` 없이 저장 |
+
+유니크: `(room_id, name)`. 방마다 최대 3개는 서비스에서 검사합니다. 인덱스 `(name)`은 태그 검색용입니다.
+
+### chat_participant (대화방 참여자)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| room_id | BIGINT | NOT NULL, FK → chat_room | |
+| member_id | BIGINT | NOT NULL, FK → member | |
+| joined_at | DATETIME(6) | NOT NULL | 마지막 입장 시각. 방장 위임 순서 기준 |
+| left_at | DATETIME(6) | NULL | 비어 있으면 참여 중 |
+
+유니크: `(room_id, member_id)`. 회원과 방 한 쌍에 한 줄만 두고, 나갔다가 다시 들어오면 같은 줄의 `joined_at`을 새로 쓰고 `left_at`을 비웁니다(제안). 인덱스: `(member_id, left_at)` 내 대화방, `(room_id, left_at, joined_at)` 참여자 수·방장 위임.
+
+### chat_message (채팅 메시지)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| room_id | BIGINT | NOT NULL, FK → chat_room | |
+| sender_id | BIGINT | NULL, FK → member | 시스템 메시지는 NULL |
+| type | VARCHAR(20) | NOT NULL | `TALK` / `SYSTEM` |
+| content | VARCHAR(1000) | NOT NULL | |
+| created_at | DATETIME(6) | NOT NULL | |
+
+인덱스: `(room_id, created_at)` 인기 정렬(최근 24시간 `TALK` 수)과 이전 메시지 불러오기, `(room_id, id)` id 기준 이어 불러오기.
+
+### bookshelf (서재)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| member_id | BIGINT | NOT NULL, UNIQUE, FK → member | 회원당 1개, 가입 때 생성 |
+| is_public | BOOLEAN | NOT NULL, 기본 false | 기본 비공개 |
+| book_count | INT | NOT NULL, 기본 0 | 담은 책 수(탐색 카드, "책 1권 이상" 조건) |
+| like_count | INT | NOT NULL, 기본 0 | 좋아요순 정렬 |
+| theme | VARCHAR(50) | NULL | 책장 색상·배경·소품 설정(꾸미기, 후순위). 값 형식은 (미확정) |
+| updated_at | DATETIME(6) | NOT NULL | 최근 갱신순 정렬(책을 담거나 바꿀 때 갱신) |
+| created_at | DATETIME(6) | NOT NULL | |
+
+인덱스: `(is_public, book_count, updated_at)` 서재 탐색, `(is_public, like_count)`.
+
+### shelf_book (서재에 담은 책)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| bookshelf_id | BIGINT | NOT NULL, FK → bookshelf | |
+| edition_id | BIGINT | NOT NULL, FK → edition | |
+| read_status | VARCHAR(20) | NOT NULL, 기본 `BEFORE` | `BEFORE` / `READING` / `DONE` |
+| read_count | INT | NOT NULL, 기본 0 | 회독 수. 1 이상이면 "읽은 책" |
+| last_finished_date | DATE | NULL | 최근 완독일 |
+| sort_order | INT | NOT NULL | 책장에 꽂힌 순서. 새 책은 맨 끝(최댓값+1) |
+| one_line_review | VARCHAR(100) | NULL | 한줄평 |
+| spine_color | VARCHAR(7) | NOT NULL | 책등 색 `#RRGGBB`, 담을 때 자동 배정 |
+| cover_source | VARCHAR(20) | NOT NULL | `KAKAO` / `UPLOAD` / `NONE` |
+| cover_url | VARCHAR(500) | NULL | 카카오 표지 URL 또는 업로드 파일 경로 |
+| created_at, updated_at | DATETIME(6) | NOT NULL | created_at = 담은 시각 |
+
+유니크: `(bookshelf_id, edition_id)` 같은 판본은 한 번만. 인덱스: `(bookshelf_id, sort_order)`.
+"칸 위치"는 줄·칸 좌표 대신 순서 하나로 둡니다. 책장 몇 단에 나눠 보일지는 화면 너비에 따라 프론트가 계산합니다(제안).
+
+### reading_history (완독 이력)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| shelf_book_id | BIGINT | NOT NULL, FK → shelf_book (ON DELETE CASCADE) | |
+| round | INT | NOT NULL | 몇 번째 완독인지 |
+| finished_date | DATE | NOT NULL | |
+| created_at | DATETIME(6) | NOT NULL | |
+
+인덱스: `(shelf_book_id)`, `(finished_date)` 월별 통계. 서재에서 책을 빼면 이력도 함께 지웁니다.
+
+### bookshelf_like (서재 좋아요), guestbook (방명록)
+
+| 테이블 | 컬럼 | 제약 |
+|---|---|---|
+| bookshelf_like | id, bookshelf_id(FK), member_id(FK), created_at | 유니크 `(bookshelf_id, member_id)`. 본인 서재는 서비스에서 막음 |
+| guestbook | id, bookshelf_id(FK), writer_id(FK → member), content VARCHAR(300), created_at | 인덱스 `(bookshelf_id, created_at)`. 삭제는 작성자·서재 주인·관리자 |
+
+### reading_note (독서 노트)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| member_id | BIGINT | NOT NULL, FK → member | |
+| work_id | BIGINT | NOT NULL, FK → work | 판본이 아니라 작품 단위(판본을 바꿔 다시 읽어도 노트가 이어짐) |
+| page | VARCHAR(20) | NULL | 쪽수(예: "12", "12~15") |
+| quote | VARCHAR(1000) | NULL | 구절 |
+| thought | TEXT | NOT NULL | 내 생각 |
+| source_room_id | BIGINT | NULL, FK → chat_room | 대화방 빠른 메모로 저장했을 때 그 방(제안) |
+| created_at, updated_at | DATETIME(6) | NOT NULL | |
+
+인덱스: `(member_id, work_id, created_at)`.
+
+### reread_guide (재독 가이드, 후순위)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| member_id | BIGINT | NOT NULL, FK → member | |
+| work_id | BIGINT | NOT NULL, FK → work | |
+| content | TEXT | NOT NULL | AI 응답(관점·읽는 법·질문). 형식은 (미확정) |
+| created_at | DATETIME(6) | NOT NULL | 마지막 생성 시각 |
+
+유니크: `(member_id, work_id)`. 다시 생성하면 같은 줄을 덮어씁니다(제안).
+
+### post (게시글)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| member_id | BIGINT | NOT NULL, FK → member | 작성자 |
+| category | VARCHAR(20) | NOT NULL | `GENERAL`(일반) / `RECOMMEND`(책추천) |
+| title | VARCHAR(100) | NOT NULL | |
+| content | TEXT | NOT NULL | |
+| work_id | BIGINT | NULL, FK → work | 책추천이면 필수(책 상세의 추천글 조회) |
+| edition_id | BIGINT | NULL, FK → edition | 책추천 글의 책 카드 표지 |
+| view_count | INT | NOT NULL, 기본 0 | |
+| like_count | INT | NOT NULL, 기본 0 | 추천 수(인기글 정렬) |
+| comment_count | INT | NOT NULL, 기본 0 | 목록의 [댓글 N] |
+| deleted_at | DATETIME(6) | NULL | 소프트 삭제(본인 삭제·관리자 삭제) |
+| created_at, updated_at | DATETIME(6) | NOT NULL | |
+
+인덱스: `(deleted_at, created_at)` 전체글, `(category, deleted_at, created_at)` 말머리, `(deleted_at, like_count)` 인기글, `(work_id)` 책 상세 추천글. 검색은 `LIKE`로 시작하고 느리면 FULLTEXT(ngram)를 검토합니다(제안).
+
+### comment (댓글)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| post_id | BIGINT | NOT NULL, FK → post | |
+| member_id | BIGINT | NOT NULL, FK → member | |
+| content | VARCHAR(500) | NOT NULL | |
+| deleted_at | DATETIME(6) | NULL | 지워지면 "삭제된 댓글입니다"로 표시 |
+| created_at, updated_at | DATETIME(6) | NOT NULL | |
+
+인덱스: `(post_id, created_at)`, `(member_id, created_at)` 마이페이지 내 댓글. 대댓글은 없습니다.
+
+### post_like (게시글 추천)
+
+id, post_id(FK), member_id(FK), created_at. 유니크 `(post_id, member_id)`로 1인 1회를 DB에서도 막습니다.
+
+### notice (공지)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| admin_id | BIGINT | NOT NULL, FK → member | 작성 관리자 |
+| title | VARCHAR(100) | NOT NULL | |
+| content | TEXT | NOT NULL | |
+| display | VARCHAR(20) | NOT NULL | `HOME` / `COMMUNITY` / `BOTH` |
+| created_at, updated_at | DATETIME(6) | NOT NULL | |
+
+공지는 게시글과 별도 테이블입니다. 커뮤니티 "공지" 전환과 목록 맨 위 고정은 이 테이블에서 `COMMUNITY`·`BOTH`를 읽습니다(prd.md 7장의 "게시글 공지 여부"는 없앰, 제안).
+
+### report (신고)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| reporter_id | BIGINT | NOT NULL, FK → member | |
+| target_type | VARCHAR(20) | NOT NULL | `ROOM` / `POST` / `COMMENT` |
+| target_id | BIGINT | NOT NULL | 대상 id(종류가 여럿이라 FK 없음) |
+| reason | VARCHAR(20) | NOT NULL | `SPAM` / `ABUSE` / `OBSCENE` / `OFF_TOPIC` / `ETC` |
+| detail | VARCHAR(500) | NULL | 기타면 필수(서비스에서 검사) |
+| status | VARCHAR(20) | NOT NULL, 기본 `PENDING` | `PENDING` / `RESOLVED`(삭제·폐쇄) / `REJECTED`(반려) |
+| processed_by | BIGINT | NULL, FK → member | 처리한 관리자 |
+| processed_at | DATETIME(6) | NULL | |
+| created_at | DATETIME(6) | NOT NULL | |
+
+유니크: `(reporter_id, target_type, target_id)` 중복 신고 방지. 인덱스: `(status, created_at)` 처리 대기 목록, `(target_type, target_id)` 같은 대상 신고 일괄 처리·누적 건수.
+
+## 5. ERD
+
+```mermaid
+erDiagram
+    member ||--|| bookshelf : "가입 때 생성"
+    member ||--o{ chat_room : "개설·방장"
+    member ||--o{ chat_participant : "참여"
+    member ||--o{ chat_message : "보냄"
+    member ||--o{ post : "작성"
+    member ||--o{ comment : "작성"
+    member ||--o{ post_like : "추천"
+    member ||--o{ bookshelf_like : "좋아요"
+    member ||--o{ guestbook : "작성"
+    member ||--o{ reading_note : "기록"
+    member ||--o{ reread_guide : "생성"
+    member ||--o{ notice : "작성(관리자)"
+    member ||--o{ report : "신고"
+
+    work ||--o{ edition : "판본"
+    work ||--o{ chat_room : "작품별 방"
+    work ||--o{ reading_note : ""
+    work ||--o{ reread_guide : ""
+    work |o--o{ post : "책추천"
+    edition ||--o{ shelf_book : "담김"
+    edition ||--o{ chat_room : "카드 표지"
+    edition |o--o{ post : "책 카드"
+
+    chat_room ||--o{ chat_room_tag : "태그(최대 3)"
+    chat_room ||--o{ chat_participant : ""
+    chat_room ||--o{ chat_message : ""
+    chat_room |o--o{ reading_note : "빠른 메모 출처"
+
+    bookshelf ||--o{ shelf_book : "책장"
+    bookshelf ||--o{ bookshelf_like : ""
+    bookshelf ||--o{ guestbook : ""
+    shelf_book ||--o{ reading_history : "완독 이력"
+
+    post ||--o{ comment : ""
+    post ||--o{ post_like : ""
+```
+
+`report`는 대상(`ROOM`·`POST`·`COMMENT`)을 `target_type` + `target_id`로 가리키므로 ERD에 선으로 잇지 않았습니다.
+
+## 6. 기능별 조회 방법 (화면 → 쿼리 대응)
+
+| 화면 값 | 계산 방법 |
+|---|---|
+| 대화방 카드의 참여자 수 | `chat_participant`에서 `left_at IS NULL` 개수 |
+| 대화방 카드의 메시지 수 | `chat_message`에서 `type = 'TALK'` 개수 |
+| 대화방 카드의 최근 메시지 | 그 방의 최신 `TALK` 메시지 1건 |
+| 인기 정렬 | 최근 24시간 `TALK` 메시지 수 내림차순, 같으면 `last_message_at` 내림차순 |
+| 내 대화방 | `chat_participant`에서 내 줄 중 `left_at IS NULL`, `last_message_at` 또는 `joined_at` 정렬 |
+| 책 상세의 "읽은 회원 수" | 그 작품의 판본이 담긴 `shelf_book` 중 `read_count ≥ 1`인 서재 주인 수(중복 제거) |
+| 서재 "읽은 책" | `shelf_book.read_count ≥ 1` 개수 |
+| 이번 달 완독 | 그 서재의 `reading_history`에서 이번 달 `finished_date` 개수 |
+| 서재 탐색 목록 | `is_public = true AND book_count ≥ 1`, `updated_at` 또는 `like_count` 정렬 |
+| 신고 누적 건수 | 같은 `(target_type, target_id)`의 `report` 개수 |
+
+카드 숫자는 처음에는 쿼리로 계산하고, 느리면 `chat_room`에 집계 칼럼(`participant_count`, `message_count`)을 추가합니다(제안).
+
+## 7. 함께 바뀌어야 하는 값 (트랜잭션 묶음)
+
+[개발_적용_가이드.md](개발_적용_가이드.md) 6장의 트랜잭션 표를 이 테이블 기준으로 적으면 아래와 같습니다.
+
+| 동작 | 함께 바뀌는 테이블 |
+|---|---|
+| 회원가입 | `member` 추가 + `bookshelf` 생성 |
+| 서재에 책 담기 | `work`·`edition` 없으면 추가 + `shelf_book` 추가 + `bookshelf.book_count`·`updated_at` |
+| 완독 처리 | `shelf_book`(상태·회독 수·최근 완독일) + `reading_history` 추가 |
+| 대화방 개설 | `work`·`edition` 없으면 추가 + `chat_room` + `chat_room_tag` + `chat_participant`(방장) + 시스템 메시지 |
+| 대화방 나가기 | `chat_participant.left_at` + (방장이면) `chat_room.owner_id` 위임 + 시스템 메시지, 남은 사람이 없으면 `chat_room.status = ENDED` |
+| 메시지 보내기 | `chat_message` 추가 + `chat_room.last_message_at` |
+| 게시글 추천 | `post_like` 추가 + `post.like_count` |
+| 댓글 작성·삭제 | `comment` + `post.comment_count` |
+| 서재 좋아요 | `bookshelf_like` + `bookshelf.like_count` |
+| 신고 처리 | 대상 삭제(`deleted_at`)·폐쇄(`status = CLOSED`) + 같은 대상의 `report`를 모두 `RESOLVED` |
+
+## 8. 미확정·확인할 점
+
+- 닉네임·방 제목·게시글 제목 등 글자 수 제한(현재 칼럼 길이는 최대치로 잡아 둠).
+- 서재 꾸미기 `theme`의 값 형식(후순위 기능이라 구현할 때 정함).
+- 재독 가이드 AI 응답 저장 형식(텍스트 / JSON).
+- 카드 숫자를 쿼리로 계산할지, 집계 칼럼으로 둘지(성능을 보고 결정).
+- 작품 구분 규칙이 실제 카카오 데이터에서 잘 묶이는지(유명 도서 몇 권으로 검증 필요).
+
+## 변경 이력
+
+- 2026-11-26: 최초 작성. prd.md 7장 초안을 테이블 19개로 구체화, 작품 구분값 정규화 규칙 제안, 공지를 게시글과 분리, 게시글·댓글 소프트 삭제, 집계 칼럼(좋아요·추천·댓글·책 수) 도입.
