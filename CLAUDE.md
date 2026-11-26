@@ -9,12 +9,14 @@
 |---|---|---|
 | Spring·React 코드 작성, 실행, 빌드, 버그 수정, 개발 설계(3계층, 필터·인터셉터, JWT 등 적용) | [dev/](dev/) | [dev/CLAUDE.md](dev/CLAUDE.md) |
 | 기획서·결과보고서(Word), 제출 요건·마감, 노션 정리, 회의록, 녹취록·강의자료 확인 | [school/](school/) | [school/CLAUDE.md](school/CLAUDE.md) |
+| git 커밋 메시지 작성, 브랜치 만들기, Pull Request | 루트 | [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md) |
 
 ## 폴더 구조
 
 ```
 backendPrd/
 ├─ CLAUDE.md          이 파일 (라우터)
+├─ COMMIT_CONVENTION.md  커밋·브랜치 규칙 (.gitmessage는 커밋 템플릿)
 ├─ dev/               개발 전용: frontend/(React)·backend/(Spring)는 아직 없음(새로 시작 예정), docs/(prd, 개발 적용 가이드), .env.local
 └─ school/            학교 전용: 요건/, 개발기록/, 노션/, 녹음본/, 제출물/<N>주차/, 샘플양식/
 ```
@@ -25,4 +27,5 @@ backendPrd/
 - **한 작업은 한 폴더에서 합니다.** 개발 작업 중에 노션·Word를 건드리지 않고, 학교 작업 중에 코드를 고치지 않습니다.
 - **연결은 dev → school 한 방향**입니다. school 작업에 개발 상황이 필요하면 `dev/`의 코드와 git log를 **읽기만** 합니다. 개발 중 설계·고민·기술 선택은 **`school/개발기록/`에 직접 기록**하고(이 폴더만 dev 세션이 쓰는 예외), school이 그것을 읽어 노션·보고서로 가공합니다.
 - 제품 정의(기능, 권한, 화면, 데이터 모델)의 기준 문서는 `dev/docs/prd.md`입니다. school 쪽 문서는 이를 경로로 참조하고 복사하지 않습니다.
+- **커밋은 [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md)를 따릅니다.** 형식은 `<타입>(<범위>): <한국어 제목>`이고, `dev/`와 `school/` 변경은 커밋을 나눕니다. 커밋·푸시는 사용자가 요청할 때만 합니다.
 - 두 폴더에 걸친 새 문서를 만들면 해당 폴더 `CLAUDE.md`의 라우팅 표에 한 줄을 추가합니다.
