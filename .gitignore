@@ -27,3 +27,7 @@ target/
 .gradle/
 out/
 *.log
+
+# 실행 중 생기는 파일 (업로드 표지, Logback 로그)
+uploads/
+logs/
