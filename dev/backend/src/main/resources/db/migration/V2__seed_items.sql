@@ -1,11 +1,9 @@
--- 서재 꾸미기 아이템 15개 (prd.md 4.4 초안, 확정 전). 01_schema.sql 다음에 실행
--- 목록·기준값이 바뀌면 prd.md 4.4와 이 파일을 함께 고칩니다.
+-- 서재 꾸미기 아이템 15개 (prd.md 4.4 초안, 확정 전). Flyway가 V1 다음에 적용
+-- 목록·기준값이 바뀌면 이 파일을 고치지 말고 새 V 파일로 UPDATE·INSERT하고 prd.md 4.4를 함께 고칩니다.
 -- slot_type: DESK / WINDOW / WALL / SHELF_TOP / FLOOR / CEILING
 -- min_stage: DESK / SMALL_SHELF / LIBRARY
 
 SET NAMES utf8mb4;
-
-DELETE FROM item;
 
 INSERT INTO item (code, name, slot_type, unlock_type, unlock_value, min_stage, sort_order) VALUES
   ('MUG',            '머그잔',          'DESK',      'READ_COUNT',  1, 'DESK',         1),

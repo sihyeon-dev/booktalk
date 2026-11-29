@@ -1,18 +1,8 @@
 -- 북톡 스키마 (테이블 21개). 기준 문서: dev/docs/db-design.md 4장
--- 주의: 실행하면 모든 테이블을 지우고 다시 만듭니다(데이터 삭제). 개발용입니다.
--- 실행: mysql --login-path=booktalk booktalk -e "source dev/db/01_schema.sql"
--- 칼럼을 바꾸면 db-design.md, 이 파일, 엔티티를 함께 고칩니다(dev-setup.md 4장).
+-- Flyway가 앱 시작 시 한 번 적용합니다. 적용된 파일은 고치지 않습니다(체크섬 오류).
+-- 칼럼을 바꾸려면 이 파일 대신 새 파일(V3__설명.sql 등)을 추가하고, db-design.md와 엔티티를 함께 고칩니다(dev-setup.md 4장).
 
 SET NAMES utf8mb4;
-SET FOREIGN_KEY_CHECKS = 0;
-
-DROP TABLE IF EXISTS report, notice, post_like, comment, post,
-  reread_guide, reading_note, guestbook, bookshelf_like,
-  shelf_item, item, reading_history, shelf_book, bookshelf,
-  chat_message, chat_participant, chat_room_tag, chat_room,
-  edition, work, member;
-
-SET FOREIGN_KEY_CHECKS = 1;
 
 -- ========== 회원 ==========
 CREATE TABLE member (
