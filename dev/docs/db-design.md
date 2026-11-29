@@ -11,7 +11,7 @@
 - 상태·종류 값은 `VARCHAR(20)`에 영문 대문자로 저장합니다(JPA `@Enumerated(EnumType.STRING)`). 숫자(ORDINAL)로 저장하지 않는 이유는 enum 순서가 바뀌면 데이터가 꼬이기 때문입니다.
 - 시각은 `DATETIME(6)`, 날짜만 필요한 값은 `DATE`. 생성·수정 시각은 공통 부모 엔티티(`BaseTimeEntity`, JPA Auditing의 `@CreatedDate`·`@LastModifiedDate`)로 넣습니다.
 - **삭제 원칙**: 회원과 대화방은 지우지 않습니다(회원 탈퇴·삭제는 범위 밖, 대화방은 상태로 종료·폐쇄). 게시글·댓글은 `deleted_at`으로 표시만 하는 소프트 삭제입니다(신고 기록과 댓글 흐름을 남기기 위해). 서재 책·방명록·좋아요·추천은 실제로 지웁니다.
-- **실제 테이블은 `dev/db/01_schema.sql`로 만듭니다**(JPA는 `ddl-auto: validate`, dev-setup.md 4장). 이 문서를 바꾸면 SQL도 함께 고칩니다. 이름 규칙: 유니크 `uk_테이블_칼럼`, 인덱스 `idx_테이블_칼럼`, FK `fk_테이블_대상`. FK 칼럼에는 MySQL이 요구하는 인덱스가 있도록 이 문서에 없는 인덱스(`idx_edition_work`, `idx_shelf_book_edition`, `idx_post_member`)를 SQL에 이름을 붙여 넣었고, 공지 목록용 `idx_notice_display_created`도 더했습니다.
+- **실제 테이블은 Flyway 마이그레이션 `dev/backend/src/main/resources/db/migration/V1__init_schema.sql`로 만듭니다**(JPA는 `ddl-auto: validate`, dev-setup.md 4장). 이 문서를 바꾸면 새 V 파일을 추가합니다(적용된 파일은 고치지 않음). 이름 규칙: 유니크 `uk_테이블_칼럼`, 인덱스 `idx_테이블_칼럼`, FK `fk_테이블_대상`. FK 칼럼에는 MySQL이 요구하는 인덱스가 있도록 이 문서에 없는 인덱스(`idx_edition_work`, `idx_shelf_book_edition`, `idx_post_member`)를 SQL에 이름을 붙여 넣었고, 공지 목록용 `idx_notice_display_created`도 더했습니다.
 - 목록에 바로 보여야 하는 숫자(좋아요 수, 추천 수, 댓글 수)는 해당 테이블에 집계 칼럼으로 두고, 변경과 같은 트랜잭션에서 함께 갱신합니다. 정렬에 쓰이기 때문입니다(매번 COUNT하면 목록이 느려짐).
 
 ## 2. 작품 구분값 정규화 규칙 (제안, prd.md 4.2의 미확정 항목)
@@ -198,7 +198,7 @@
 | min_stage | VARCHAR(20) | NOT NULL, 기본 `DESK` | 쓸 수 있는 최소 단계 `DESK` / `SMALL_SHELF` / `LIBRARY` |
 | sort_order | INT | NOT NULL | 보관함 표시 순서 |
 
-아이템 정의는 초기화 SQL(`dev/db/02_seed_items.sql`)로 넣고 관리 화면은 두지 않습니다(제안). 목록과 기준값은 (미확정).
+아이템 정의는 Flyway 시드(`V2__seed_items.sql`)로 넣고 관리 화면은 두지 않습니다(제안). 목록과 기준값은 (미확정).
 
 ### shelf_item (서재가 얻은 아이템, 후순위)
 
@@ -409,6 +409,7 @@ erDiagram
 
 ## 변경 이력
 
+- 2026-11-29: 스키마·시드 SQL을 Flyway 마이그레이션(`V1__init_schema.sql`, `V2__seed_items.sql`)으로 옮김. 테이블 변경은 새 V 파일로 함(테이블 변경 없음).
 - 2026-11-26(4): 6장에 책 메뉴 첫 화면 두 목록과 대표 판본 계산 방법 추가(테이블 변경 없음).
 - 2026-11-26(3): 스키마 SQL(`dev/db/01_schema.sql`, 21개 테이블·FK 35개)과 아이템 시드(`02_seed_items.sql`) 작성, 로컬 DB에 적용 확인. 제약·인덱스 이름 규칙과 SQL에만 더한 인덱스 4개 명시, 닉네임 입력 길이 연결.
 - 2026-11-26(2): 서재 성장 단계·꾸미기 아이템 반영(prd 4.4). `bookshelf.max_read_count` 추가, `item`·`shelf_item` 테이블 추가(후순위), 조회 방법·완독 처리 트랜잭션·ERD 갱신. 테이블 21개.

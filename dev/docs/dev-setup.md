@@ -8,8 +8,8 @@
 | 구분 | 선택 | 이유 |
 |---|---|---|
 | Java | **25 (LTS)** | 개발 PC에 이미 설치된 LTS 버전. 따로 JDK를 받지 않아도 됨 |
-| Spring Boot | **4.x 최신 안정판** (start.spring.io 기본값, 패치 번호는 만들 때 기록) | 3.5는 공개 지원이 2026-06에 끝남. 4.x는 Java 25를 정식 지원 |
-| 빌드 | **Gradle (Groovy DSL) + Gradle Wrapper** | Wrapper(`gradlew`)를 저장소에 넣으면 두 사람 모두 Gradle 설치 없이 같은 버전으로 빌드 |
+| Spring Boot | **4.2.0** (2026-11-29 start.spring.io 기본값) | 3.5는 공개 지원이 2026-06에 끝남. 4.x는 Java 25를 정식 지원 |
+| 빌드 | **Gradle 9.9.2 (Groovy DSL) + Gradle Wrapper** | Wrapper(`gradlew`)를 저장소에 넣으면 두 사람 모두 Gradle 설치 없이 같은 버전으로 빌드 |
 | DB | MySQL 8.0 (로컬 `MySQL80` 서비스, 3306) | 이미 설치·계정 준비 완료(`dev/db/00_init_db_and_user.sql`) |
 | Node.js | 24 (LTS) | 개발 PC에 설치된 버전 |
 | 프론트 | React 19 + Vite (`npm create vite@latest`, 템플릿 `react`) | architecture.md 5장 |
@@ -17,9 +17,9 @@
 - 버린 안: Spring Boot 3.5 + Java 21. 자료는 더 많지만 공개 지원이 끝났고 JDK 21을 따로 설치해야 함. Boot 4에서 막히는 부분(Jackson 3, Security 7 설정 방식)이 생기면 이 문서에 적고 같이 해결합니다.
 - 두 사람의 Java·Node 버전이 다르면 빌드 결과가 달라질 수 있으니 팀원도 같은 버전을 씁니다.
 
-## 2. 백엔드 프로젝트 생성값 (제안)
+## 2. 백엔드 프로젝트 생성값 (2026-11-29 생성)
 
-start.spring.io에서 아래 값으로 만들고 `dev/backend/`에 둡니다.
+start.spring.io에서 아래 값으로 만들어 `dev/backend/`에 두었습니다. Boot 4부터 스타터가 기능별로 나뉘어 `spring-boot-starter-webmvc`, `spring-boot-starter-flyway`처럼 들어갑니다.
 
 | 항목 | 값 |
 |---|---|
@@ -38,7 +38,8 @@ start.spring.io에서 아래 값으로 만들고 `dev/backend/`에 둡니다.
 | Validation | `@Valid` 입력 검증 |
 | Lombok | 생성자·getter (setter는 쓰지 않음, 가이드 2장 ⑧) |
 | Spring Boot DevTools | 개발 중 자동 재시작 |
-| `io.jsonwebtoken:jjwt-api`·`jjwt-impl`·`jjwt-jackson` (0.12.x, 직접 추가) | JWT 발급·검증 |
+| Flyway Migration (`spring-boot-starter-flyway`, `flyway-mysql`) | 앱 시작 시 테이블 생성·변경 (4장) |
+| `io.jsonwebtoken:jjwt-api`·`jjwt-impl`·`jjwt-jackson` (0.12.x, JWT 작업 때 직접 추가) | JWT 발급·검증 |
 
 - 캐시(Spring Cache), 테스트(JUnit 5, `spring-boot-starter-test`)는 기본 포함·추가 설정 없이 씁니다.
 - 생성형 AI SDK는 서비스를 정한 뒤 추가합니다 (미확정).
@@ -58,7 +59,7 @@ start.spring.io에서 아래 값으로 만들고 `dev/backend/`에 둡니다.
 
 키 이름만 적은 [`.env.example`](../.env.example)을 저장소에 둡니다. 팀원은 이것을 복사해 `.env.local`을 만들고 값을 채웁니다.
 
-### 3.2 `backend/src/main/resources/application.yml` (제안)
+### 3.2 `backend/src/main/resources/application.yml`
 
 ```yaml
 spring:
@@ -68,9 +69,11 @@ spring:
     url: jdbc:mysql://localhost:3306/booktalk?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
     username: booktalk_dev
     password: ${DB_PASSWORD}
+  flyway:
+    locations: classpath:db/migration   # 4장
   jpa:
     hibernate:
-      ddl-auto: validate          # 테이블은 SQL로 만들고, JPA는 엔티티와 맞는지만 확인 (4장)
+      ddl-auto: validate          # 테이블은 Flyway가 만들고, JPA는 엔티티와 맞는지만 확인 (4장)
     open-in-view: false           # 가이드 6장
     properties:
       hibernate:
@@ -96,24 +99,25 @@ booktalk:
 - 실행 위치가 `dev/backend/`가 아니면 `.env.local`을 못 찾습니다. IntelliJ 실행 구성의 Working directory를 `dev/backend`로 둡니다.
 - **시간대**: API 명세가 시각을 "한국 시간, 오프셋 없이"로 정했으므로(api-spec.md 1.1) 엔티티 시각은 `LocalDateTime`, DB 연결·Hibernate·Jackson을 모두 `Asia/Seoul`로 맞춥니다.
 
-## 4. DB 스키마와 초기 데이터 (2026-11-26, 제안)
+## 4. DB 스키마와 초기 데이터 (2026-11-29 Flyway로 변경)
 
-**테이블은 SQL 파일로 만들고, JPA는 `ddl-auto: validate`로 엔티티가 테이블과 맞는지만 확인합니다.**
+**테이블은 Flyway 마이그레이션 SQL로 만들고, JPA는 `ddl-auto: validate`로 엔티티가 테이블과 맞는지만 확인합니다.** 앱이 시작될 때 Flyway가 아직 적용되지 않은 V 파일만 번호 순서대로 실행하고 `flyway_schema_history` 표에 기록합니다. 그다음 JPA가 검증합니다.
 
 | 파일 | 내용 | 실행 |
 |---|---|---|
-| `dev/db/00_init_db_and_user.sql` | `booktalk` DB, `booktalk_dev` 계정 | root로 1회 (완료) |
-| `dev/db/01_schema.sql` | 테이블 21개, 제약, 인덱스 (db-design.md 4장 그대로) | 스키마가 바뀔 때마다. **모든 테이블을 지우고 다시 만듦** |
-| `dev/db/02_seed_items.sql` | 꾸미기 아이템 15개 (prd.md 4.4 초안) | `01` 다음 |
+| `dev/db/00_init_db_and_user.sql` | `booktalk` DB(utf8mb4), `booktalk_dev` 계정 | 각 PC에서 root로 1회 |
+| `backend/src/main/resources/db/migration/V1__init_schema.sql` | 테이블 21개, 제약, 인덱스 (db-design.md 4장 그대로) | 앱 시작 시 Flyway가 자동 |
+| `backend/src/main/resources/db/migration/V2__seed_items.sql` | 꾸미기 아이템 15개 (prd.md 4.4 초안) | 앱 시작 시 Flyway가 자동 |
+| `dev/db/01_drop_all_tables.sql` | 테이블과 Flyway 기록을 모두 삭제 | DB를 처음 상태로 되돌릴 때만. **데이터가 지워짐** |
 | `dev/db/03_make_admin.sql` | 가입한 회원 한 명을 관리자로 바꿈 | 회원가입 API로 가입한 뒤 |
 
-```powershell
-& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" --login-path=booktalk booktalk -e "source dev/db/01_schema.sql"
-```
-
-- 고른 이유: db-design.md가 그대로 스키마의 기준이 되고, 두 사람의 DB가 같은 SQL로 만들어집니다. 유니크·인덱스 이름도 문서와 같게 유지됩니다.
-- 버린 안: `ddl-auto: update`. 칼럼을 바꿀 때 SQL을 안 고쳐도 되지만, 엔티티에서 빠뜨린 인덱스·유니크가 조용히 사라지고 두 사람의 DB가 서로 달라집니다. 칼럼 삭제·이름 변경은 반영하지도 않습니다.
-- 대가: 칼럼을 바꾸면 **`01_schema.sql`과 db-design.md와 엔티티를 함께** 고쳐야 합니다. 바꾼 사람은 팀원에게 `01`을 다시 실행하라고 알립니다(데이터가 지워짐).
+- **스키마를 바꿀 때**: 적용된 V 파일은 고치지 않고 `V3__add_xxx.sql`처럼 **다음 번호의 새 파일**을 추가합니다. db-design.md와 엔티티도 함께 고칩니다. 팀원은 `git pull` 후 앱만 실행하면 같은 구조가 됩니다(데이터 유지).
+- 적용된 파일을 고치면 다음 시작 때 체크섬 오류로 앱이 멈춥니다. 두 사람 DB가 몰래 달라지는 것을 막는 장치이므로 파일을 되돌리고 새 V 파일로 고칩니다.
+- 두 사람이 같은 번호를 동시에 만들면 병합 때 충돌하므로, 새 V 파일을 만들기 전에 `git pull`로 마지막 번호를 확인합니다.
+- `baseline-on-migrate`는 켜지 않습니다. 이미 테이블이 있는 DB에서 V1을 건너뛰어 버려 PC마다 구조가 달라질 수 있기 때문입니다. 예전 방식으로 만든 테이블이 있으면 `01_drop_all_tables.sql`로 비우고 앱을 시작합니다.
+- `flyway clean`(전체 삭제 명령)은 Spring Boot가 기본으로 막아 두므로 초기화는 위 SQL로 합니다.
+- 고른 이유: 2명이 각자 PC에서 개발하므로 "스키마가 바뀔 때마다 두 DB를 맞추는 일"이 반복됩니다. Flyway는 이를 데이터 삭제 없이 자동으로 하고, SQL이 그대로 기준이라 db-design.md의 제약·인덱스 이름도 유지됩니다(개발기록 2026-11-29).
+- 버린 안: `ddl-auto: update`(빠뜨린 인덱스·유니크가 조용히 사라지고 칼럼 삭제·이름 변경은 반영 안 됨), SQL 파일 손 실행(바꿀 때마다 전부 지우고 다시 만들어 상대 데이터가 사라짐, 누가 언제 실행했는지 모름), Docker Compose(MySQL 설치 자체를 맞추는 도구라 스키마 변경 문제는 따로 남음. 팀원 PC에 MySQL 설치가 어려우면 그때 추가), 공용 원격 DB(한 사람의 변경이 상대 작업을 바로 깨뜨림).
 - 관리자 계정을 만드는 API는 없습니다(prd.md 3장). 회원가입 후 `03_make_admin.sql`로 권한만 바꿉니다. 비밀번호 해시를 SQL에 적지 않기 위해서입니다.
 - 시연용 계정(읽은 권수 3·12·26권, prd.md 4.4)은 실제 카카오 책 데이터가 필요하므로 서재 기능을 만든 뒤 API로 만듭니다 (미확정).
 
@@ -152,8 +156,8 @@ cd dev; npm create vite@latest frontend -- --template react
 
 | 순서 | 명령 (`dev/` 기준) | 확인 |
 |---|---|---|
-| 1 | MySQL 서비스 `MySQL80` 실행 중인지 확인 | |
-| 2 | `cd backend; ./gradlew bootRun` | `http://localhost:8080` |
+| 1 | MySQL 서비스 `MySQL80` 실행 중인지, `.env.local`에 키 4개가 있는지 확인 | |
+| 2 | `cd backend; ./gradlew bootRun` | `http://localhost:8080`. 처음 실행하면 Flyway가 테이블을 만듦 |
 | 3 | `cd frontend; npm install; npm run dev` | `http://localhost:5173` |
 
 ## 7. 저장소에 넣지 않는 것
@@ -162,11 +166,11 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 8. 미확정
 
-- Spring Boot 패치 버전(만들 때 기록).
 - 4.1의 매핑 방법(첫 엔티티에서 확인).
 - 시연용 계정 만드는 방법.
 - 배포 환경과 그에 따른 설정 프로필.
 
 ## 변경 이력
 
+- 2026-11-29: 백엔드 프로젝트 생성(Spring Boot 4.2.0, Gradle 9.9.2). 테이블 생성을 SQL 손 실행에서 Flyway 마이그레이션으로 변경(`01_schema`·`02_seed_items` → `V1`·`V2`, 초기화용 `01_drop_all_tables.sql` 추가). application.yml에 Flyway 설정 추가.
 - 2026-11-26: 최초 작성. Java 25·Spring Boot 4.x·Gradle Wrapper, 패키지 루트 `com.booktalk`, `.env.local`을 Spring 설정으로 직접 읽기, 스키마는 SQL + `ddl-auto: validate`, 관리자는 가입 후 SQL로 권한 변경, 프론트 라이브러리, 실행 방법(모두 제안).
