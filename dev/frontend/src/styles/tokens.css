@@ -1,0 +1,67 @@
+/* 북톡 — generated from tokens.json */
+:root, [data-theme="light"] {
+  --paper: #f4f5f7;
+  --surface: #ffffff;
+  --surface-sunken: #f1f3f5;
+  --line: #eceef1;
+  --line-strong: #878d97;
+  --ink: #1b1e24;
+  --ink-muted: #5a606b;
+  --ink-subtle: #666c77;
+  --cloth: #1f5fe0;
+  --cloth-hover: #1a4fc0;
+  --cloth-soft: #e8f0fe;
+  --on-cloth: #ffffff;
+  --live: #e8622c;
+  --live-text: #b2441a;
+  --live-soft: #fcebe2;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --scrim: rgba(28, 31, 38, 0.45);
+  --shelf: #cdbfa5;
+  --shelf-edge: #a8987a;
+  --spine-1: #2e4a6b;
+  --spine-2: #7a2e3a;
+  --spine-3: #2f5d50;
+  --spine-4: #c9a24a;
+  --spine-5: #d9cbb0;
+  --spine-6: #4b3f6b;
+  --spine-7: #a4512f;
+  --spine-8: #8fa7a0;
+  --on-spine-light: #ffffff;
+  --on-spine-dark: #1b1e24;
+  --shadow-pop: 0 12px 32px rgba(28, 31, 38, 0.18);
+  --shadow-book: 0 1px 2px rgba(27, 30, 36, 0.12), 0 8px 20px rgba(27, 30, 36, 0.14);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-xs: 2px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --page-width: 1280px;
+  --header-height: 64px;
+  --aside-width: 320px;
+  --narrow-breakpoint: 1024px;
+  --font-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-serif: "Hahmlet", "AppleMyungjo", "Batang", serif;
+}
+.title-xl { font-family: var(--font-serif); font-size: 30px; line-height: 38px; font-weight: 700; letter-spacing: -0.01em; }
+.display { font-family: var(--font-serif); font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -0.01em; }
+.section { font-family: var(--font-serif); font-size: 22px; line-height: 30px; font-weight: 700; }
+.title-lg { font-family: var(--font-serif); font-size: 24px; line-height: 32px; font-weight: 600; }
+.book-title { font-family: var(--font-serif); font-size: 16px; line-height: 22px; font-weight: 600; }
+.logo { font-family: var(--font-serif); font-size: 22px; line-height: 28px; font-weight: 700; }
+.title { font-family: var(--font-sans); font-size: 18px; line-height: 26px; font-weight: 600; }
+.body-strong { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 600; }
+.body { font-family: var(--font-sans); font-size: 15px; line-height: 24px; font-weight: 400; }
+.small { font-family: var(--font-sans); font-size: 13px; line-height: 20px; font-weight: 400; }
+.label { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 600; }
+.caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; }

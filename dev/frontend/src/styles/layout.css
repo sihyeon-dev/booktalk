@@ -1,0 +1,124 @@
+/* 북톡 화면 틀과 components.css 보완 규칙.
+ * components.css는 디자인 시스템 아티팩트 사본이라 손대지 않고, 덧붙이는 규칙은 모두 여기에 둔다.
+ * 값은 tokens.css 변수만 쓴다. */
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  word-break: keep-all; /* 한글 본문 줄바꿈 (디자인 시스템 README "글꼴") */
+}
+
+/* ── 화면 틀: 헤더 고정 + 아래 영역이 남은 높이를 채움 ── */
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  flex: none;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+/* bt-header의 바탕·밑줄은 바깥 띠(.app-header)가 맡고, 안쪽은 page-width 가운데 정렬 */
+.app-header .bt-header {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  background: transparent;
+  border-bottom: 0;
+}
+
+/* ── 공통·내 서재 레이아웃: 왼쪽 메인(스크롤) + 오른쪽 고정 영역 ── */
+.app-body {
+  flex: 1;
+  min-height: 0; /* 없으면 메인이 아니라 페이지 전체가 스크롤됨 */
+  width: 100%;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 0 var(--space-5);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--aside-width);
+  gap: var(--space-5);
+}
+
+.app-main {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-5) 0 var(--space-6);
+}
+
+.app-aside {
+  min-height: 0;
+  overflow: hidden; /* 오른쪽 영역은 스크롤하지 않음 (prd 5장) */
+  padding: var(--space-5) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.app-aside-extra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ── 회원가입 레이아웃: 오른쪽 영역 없이 가운데 폼(400px) ── */
+.app-single {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-7) var(--space-5);
+}
+
+.app-single-inner {
+  width: 400px;
+  max-width: 100%;
+}
+
+/* bt-field 기본 너비(320px)를 폼·패널 너비에 맞춤 */
+.app-single .bt-field,
+.app-aside .bt-field {
+  width: auto;
+}
+
+/* bt-input의 flex: 1은 가로 줄(.bt-input-row)용이다. 세로로 쌓는 .bt-field 바로 아래에서는
+ * flex-basis 0 때문에 높이 44px가 무시되고 23px로 줄어들어 여기서 되돌린다. */
+.bt-field > .bt-input {
+  flex: none;
+}
+
+/* ── 화면 머리: 명조 큰 제목 + 설명 + 전환 칩 ── */
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+/* ── 로그인 영역 ── */
+.login-form {
+  margin: 0;
+}
+
+.login-me-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* ── 토스트: 화면 아래 가운데에 고정 ── */
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  transform: translateX(-50%);
+  z-index: 100;
+}
