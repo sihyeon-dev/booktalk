@@ -129,7 +129,7 @@ Hibernate의 MySQL 기본 타입이 SQL과 달라 `validate`가 실패할 수 �
 |---|---|---|
 | `VARCHAR(20)` 상태·종류 값 | `@Enumerated(EnumType.STRING)` | **확인됨(2026-11-30, `Member.role`)**: 추가 설정 없이 통과. `@JdbcTypeCode`는 붙이지 않음 |
 | `DATETIME(6)` 시각 | `LocalDateTime` | **확인됨(2026-11-30)**: 통과. `created_at`·`updated_at`은 `BaseCreatedEntity`·`BaseTimeEntity`를 상속(JPA Auditing이 채움) |
-| `BOOLEAN`(= `TINYINT(1)`) | `boolean` | **확인됨(2026-11-30, `Bookshelf.is_public`)**: 추가 설정 없이 통과. 자바 필드 이름은 `publicShelf`, 칼럼은 `@Column(name = "is_public")`로 맞춤(필드를 `isPublic`으로 두면 Lombok getter가 `isIsPublic`이 됨) |
+| `BOOLEAN`(= `TINYINT(1)`) | `boolean` | **확인됨(2026-11-30, `Bookshelf.is_public`)**: 추가 설정 없이 통과. 자바 필드 이름은 `publicShelf`, 칼럼은 `@Column(name = "is_public")`로 맞춤(자바 쪽 이름은 뜻이 드러나게 정한 것으로, 매핑과는 관계없음) |
 | `TEXT` | `String` | (미확인) `@Column(columnDefinition = "TEXT")` |
 | `CHAR(13)` | `String` | (미확인) `@Column(columnDefinition = "CHAR(13)")` |
 
