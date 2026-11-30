@@ -111,6 +111,8 @@
 | GET | `/api/members/me/posts?page=&size=` | 회원 | 내가 쓴 글(페이지 번호) | 후순위 |
 | GET | `/api/members/me/comments?page=&size=` | 회원 | 내 댓글(페이지 번호) | 후순위 |
 
+**중복 확인** `check-email`·`check-nickname` → `200 { "available": true }`(쓸 수 있으면 `true`). 값에는 가입과 같은 형식 규칙을 적용해, 형식이 틀리면 `available`이 아니라 `400 INVALID_INPUT`과 `errors`(`field`는 `email`·`nickname`)를 줍니다. 형식이 틀린 값에 "사용 가능"이라고 답하지 않기 위해서입니다. 한글 닉네임은 UTF-8로 인코딩해 보냅니다(브라우저 `encodeURIComponent`·axios `params`는 기본이 UTF-8). UTF-8로 풀리지 않는 값도 `400 INVALID_INPUT`입니다.
+
 "참여한 대화방"은 별도 API 없이 `GET /api/rooms?scope=MINE`을 씁니다(prd.md 4.1).
 
 **회원가입** `POST /api/auth/signup` → `201`
@@ -123,6 +125,7 @@
 ```
 
 - 가입해도 토큰을 주지 않습니다. 프론트는 홈으로 이동해 "로그인해 주세요" 안내를 띄웁니다(prd.md 5장).
+- 비밀번호 확인이 다르면 `errors`에 `{ "field": "passwordConfirm", "message": "비밀번호가 일치하지 않습니다." }`가 들어갑니다. 이미 있는 이메일·닉네임이면 `409 DUPLICATE_EMAIL`·`DUPLICATE_NICKNAME`(동시에 같은 값으로 가입해 DB 유니크 키에 걸린 경우도 같음).
 - **입력 규칙(2026-11-26, 제안)**: 이메일은 이메일 형식·100자 이하. 비밀번호는 8~20자, 영문과 숫자를 각각 1자 이상 포함(특수문자는 허용, 필수 아님). 닉네임은 2~12자, 한글·영문·숫자만(공백·특수문자 불가). 어기면 `400 INVALID_INPUT`과 `errors`. 닉네임 12자는 대화방 말풍선·카드에서 한 줄에 들어가는 길이로 잡았습니다(DB 칼럼은 20자로 여유).
 
 **로그인** `POST /api/auth/login` → `200`
@@ -137,7 +140,10 @@
 
 `role`이 `ADMIN`이면 프론트가 내 정보 영역에 "관리자 페이지" 버튼을 보여 줍니다. `expiresIn`은 초 단위(12시간, 1.2).
 
-**내 정보** `GET /api/members/me` → `200`: 최소 `{ "memberId": 1, "nickname": "책벌레", "role": "USER" }`(로그인 응답의 `member`와 같은 이름). 프론트는 새로고침 후 이 값으로 저장된 닉네임·권한을 맞추므로 이름을 바꾸지 않습니다(dev-setup.md 5.1). 나머지 필드(이메일, 가입일 등)는 ②에서 정합니다 (미확정).
+**내 정보** `GET /api/members/me` → `200`: `{ "memberId": 1, "nickname": "책벌레", "role": "USER" }`. 로그인 응답의 `member`와 **같은 DTO**를 씁니다(이름이 어긋나지 않게). 프론트는 새로고침 후 이 값으로 저장된 닉네임·권한을 맞추므로 이름을 바꾸지 않습니다(dev-setup.md 5.1).
+- `role`은 토큰이 아니라 **DB에서 읽습니다.** 관리자로 바꾼 직후에도 내 정보에는 `ADMIN`이 보입니다. 다만 관리자 API(`/api/admin/**`) 통과는 토큰의 `role`로 판정하므로 다시 로그인해야 합니다(`db/03_make_admin.sql` 안내와 같음).
+- 토큰은 맞지만 회원이 DB에 없으면(DB를 초기화한 뒤 남은 토큰 등) `404`가 아니라 **`401 LOGIN_REQUIRED`** 입니다. 프론트는 `401`에서만 토큰을 지우므로, `404`면 없는 회원으로 로그인된 상태가 남기 때문입니다.
+- 이메일·가입일은 넣지 않습니다. 쓰는 화면이 마이페이지(W-17, 후순위)뿐이라 그때 더합니다(2026-11-30 확정).
 
 **비밀번호 변경** `PATCH /api/members/me/password` → `204`: `{ "currentPassword", "newPassword", "newPasswordConfirm" }`. 현재 비밀번호가 틀리면 `400 INVALID_INPUT`.
 
@@ -546,6 +552,7 @@
 
 ## 변경 이력
 
+- 2026-11-30(3): 2장 회원 API 구현에 맞춰 내 정보 응답 필드 확정(`memberId`·`nickname`·`role`, 로그인 `member`와 같은 DTO), `role`은 DB 기준, 회원이 없으면 `401 LOGIN_REQUIRED`. 중복 확인에도 형식 규칙 적용(틀리면 `400`), 비밀번호 확인 불일치는 `passwordConfirm` 칸으로 알림.
 - 2026-11-30(2): 2장에 내 정보 `GET /api/members/me` 응답의 최소 필드(`memberId`, `nickname`, `role`) 추가(프론트 뼈대가 새로고침 후 이 이름으로 읽음).
 - 2026-11-30: 오류 코드 `405 METHOD_NOT_ALLOWED` 추가(지원하지 않는 메서드가 500으로 떨어지지 않게), `NOT_FOUND`에 없는 경로 포함.
 - 2026-11-26(5): "책" 메뉴 첫 화면 API 2개 추가(`GET /api/works/most-talked`, `GET /api/works/most-read`, 배열 응답, 대표 판본은 가장 먼저 저장된 판본, 1분 캐시 제안), 10장 `permitAll`에 추가.

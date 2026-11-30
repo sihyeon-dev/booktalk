@@ -129,7 +129,7 @@ Hibernate의 MySQL 기본 타입이 SQL과 달라 `validate`가 실패할 수 �
 |---|---|---|
 | `VARCHAR(20)` 상태·종류 값 | `@Enumerated(EnumType.STRING)` | **확인됨(2026-11-30, `Member.role`)**: 추가 설정 없이 통과. `@JdbcTypeCode`는 붙이지 않음 |
 | `DATETIME(6)` 시각 | `LocalDateTime` | **확인됨(2026-11-30)**: 통과. `created_at`·`updated_at`은 `BaseCreatedEntity`·`BaseTimeEntity`를 상속(JPA Auditing이 채움) |
-| `BOOLEAN`(= `TINYINT(1)`) | `boolean` | (미확인) `bit`를 기대할 수 있음 → `@JdbcTypeCode(SqlTypes.TINYINT)` 또는 `columnDefinition` |
+| `BOOLEAN`(= `TINYINT(1)`) | `boolean` | **확인됨(2026-11-30, `Bookshelf.is_public`)**: 추가 설정 없이 통과. 자바 필드 이름은 `publicShelf`, 칼럼은 `@Column(name = "is_public")`로 맞춤(필드를 `isPublic`으로 두면 Lombok getter가 `isIsPublic`이 됨) |
 | `TEXT` | `String` | (미확인) `@Column(columnDefinition = "TEXT")` |
 | `CHAR(13)` | `String` | (미확인) `@Column(columnDefinition = "CHAR(13)")` |
 
@@ -205,18 +205,23 @@ cd dev; npm create vite@latest frontend -- --template react
 | 2 | `cd backend; ./gradlew bootRun` | `http://localhost:8080`. 처음 실행하면 Flyway가 테이블을 만듦 |
 | 3 | `cd frontend; npm install; npm run dev` | `http://localhost:5173` |
 
+- **테스트(`./gradlew test`)는 이 PC의 로컬 DB(`booktalk`)를 그대로 씁니다**(테스트용 DB·프로필 없음). DB에 쓰는 테스트는 클래스에 `@Transactional`을 붙여 끝나면 롤백하고, 이메일·닉네임처럼 유니크한 값은 매번 새로 만듭니다(`AuthControllerTest`). 롤백돼도 `AUTO_INCREMENT` 번호는 올라갑니다.
+- **devtools 재시작 주의(2026-11-30)**: `bootRun` 중에 코드를 다시 컴파일하면 devtools가 앱을 자동으로 다시 띄우는데, 이렇게 다시 뜬 앱에서 `@RestControllerAdvice`가 적용되지 않고 Spring 기본 오류 JSON(`trace` 포함)이 나온 적이 있습니다. API 응답을 확인할 때는 서버를 끄고 새로 띄웁니다.
+- 8080이 이미 쓰이고 있으면(앞서 띄운 `bootRun`이 남아 있음) `./gradlew bootRun --args='--server.port=8081'`로 다른 포트에 띄울 수 있습니다. 이때 프론트 CORS·주소는 8080 기준이므로 프론트 연결 확인에는 쓰지 않습니다.
+
 ## 7. 저장소에 넣지 않는 것
 
 `.gitignore`에 등록되어 있습니다: `.env.local`(비밀 값), `backend/build/`·`.gradle/`, `frontend/node_modules/`·`dist/`, `uploads/`(업로드 표지), `logs/`(Logback 파일).
 
 ## 8. 미확정
 
-- 4.1의 매핑 방법(첫 엔티티에서 확인).
+- 4.1의 `TEXT`·`CHAR(13)` 매핑 방법(해당 엔티티를 만들 때 확인).
 - 시연용 계정 만드는 방법.
 - 배포 환경과 그에 따른 설정 프로필.
 
 ## 변경 이력
 
+- 2026-11-30(3): 4.1에 `BOOLEAN` 매핑 확인 결과 반영. 6장에 테스트가 로컬 DB를 쓰는 점(롤백·고유 값), devtools 자동 재시작 후 오류 형식이 달라진 사례, 8080이 쓰일 때 다른 포트로 띄우기 추가.
 - 2026-11-30(2): 프론트 프로젝트 생성(create-vite 9.4, React 19.3, Vite 8.4, oxlint). 5장에 실제 라이브러리 버전, 포트 고정·CORS 헤더 제약·`no-danger` 린트, `localStorage` 키 3개(5.1), 폴더 구조·화면 경로(5.2) 추가.
 - 2026-11-30: jjwt 0.12.6 추가. 4.1에 enum·`DATETIME(6)` 매핑 확인 결과 반영. 로그 파일은 실행 폴더의 `logs/`(`logback-spring.xml`).
 - 2026-11-29: 백엔드 프로젝트 생성(Spring Boot 4.2.0, Gradle 9.9.2). 테이블 생성을 SQL 손 실행에서 Flyway 마이그레이션으로 변경(`01_schema`·`02_seed_items` → `V1`·`V2`, 초기화용 `01_drop_all_tables.sql` 추가). application.yml에 Flyway 설정 추가.
