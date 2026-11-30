@@ -549,19 +549,42 @@
 | `searchType` | `TITLE_CONTENT` / `TITLE` / `WRITER` | `TITLE_CONTENT` |
 | `size` | 15 / 30 / 50 | 15 |
 
-- 커뮤니티 "공지" 전환은 게시글 API가 아니라 8장 공지 API(`display=COMMUNITY`)를 씁니다. 목록 맨 위 고정 공지도 같은 API에서 가져옵니다.
-- 목록 한 항목: `{ "postId", "category", "title", "nickname", "commentCount", "likeCount", "viewCount", "createdAt" }`.
-- 조회 수를 새로고침마다 올릴지(중복 방지)는 (미확정).
+| `keyword` | 앞뒤 공백을 빼고 100자 이하. 비우면 검색하지 않음 | 없음 |
+| `page` | 0~100000 | 0 |
 
-**글 작성** `POST /api/posts` → `201`
+- 검색은 부분 일치이고 영문 대소문자를 구분하지 않습니다. `%`·`_`는 특수 기호가 아니라 글자 그대로 찾습니다(2026-11-30).
+- 정렬: `ALL`은 최신순, `POPULAR`는 추천 수가 많은 순(같으면 최신순)입니다. 작성 시각까지 같으면 `postId`가 큰 글이 먼저입니다. 삭제한 글은 목록에 나오지 않습니다.
+- 위 범위를 벗어난 값(`size=20`, 없는 `view` 등)은 `400 INVALID_INPUT`입니다.
+- 커뮤니티 "공지" 전환은 게시글 API가 아니라 8장 공지 API(`display=COMMUNITY`)를 씁니다. 목록 맨 위 고정 공지도 같은 API에서 가져옵니다.
+- 목록 한 항목: `{ "postId", "category", "title", "nickname", "commentCount", "likeCount", "viewCount", "createdAt" }`. 응답은 페이지 번호 모양(1.3)이고, 범위를 넘는 `page`는 `items: []`입니다.
+- 조회 수를 새로고침마다 올릴지(중복 방지)는 (미확정). 지금은 상세를 부를 때마다 1씩 올립니다.
+
+**글 작성** `POST /api/posts` → `201 { "postId": 31 }`
 
 ```json
 { "category": "RECOMMEND", "title": "겨울에 읽기 좋은 책", "content": "...", "isbn13": "9788932917245" }
 ```
 
-- `RECOMMEND`면 `isbn13`이 필수이고, 서버가 작품·판본을 저장해 연결합니다(1.5).
+| 칸 | 규칙 (2026-11-30) |
+|---|---|
+| `category` | 필수. `GENERAL` / `RECOMMEND` |
+| `title` | 필수. 앞뒤 공백을 빼고 1~100자(DB 칼럼 길이) |
+| `content` | 필수(공백만 있으면 안 됨). 10,000자 이하. 입력한 그대로(앞뒤 공백·줄바꿈 포함) 저장. 상한은 `TEXT` 칼럼에 한글이 가득 차도 넘지 않는 길이로 잡음 |
+| `isbn13` | `RECOMMEND`면 필수. `GENERAL`이면 보내도 책을 연결하지 않음 |
 
-**글 상세**
+- `RECOMMEND`면 서버가 작품·판본을 찾거나 저장해 연결합니다(1.5). `isbn13`이 없으면 `400 ISBN13_REQUIRED`, 형식이 틀리면 말머리와 관계없이 `400 INVALID_INPUT`(`errors[].field = "isbn13"`), 카카오에도 없으면 `404 NOT_FOUND`, 카카오 호출 실패는 `502 BOOK_API_ERROR`입니다.
+
+**글 수정** `PATCH /api/posts/{postId}` → `200 { "postId": 31 }`
+
+- 요청은 작성과 같은 모양이며 **네 칸을 모두 보냅니다**(바꾼 칸만 보내는 방식이 아님). 글쓰기 화면이 모든 값을 가지고 있고, 말머리와 책은 함께 바뀌어야 하기 때문입니다.
+- 남의 글은 `403 FORBIDDEN`(관리자도 이 API로는 못 고침), 없거나 삭제한 글은 `404 NOT_FOUND`. 이 두 검사는 책을 찾기 전에 합니다.
+- `updatedAt`은 이 API로 고칠 때만 바뀝니다. 조회·추천·댓글로 숫자가 바뀌어도 그대로입니다.
+
+**글 삭제** `DELETE /api/posts/{postId}` → `204`. 남의 글은 `403`, 없거나 이미 삭제한 글은 `404`. 삭제한 글은 상세·댓글·추천이 모두 `404`가 됩니다.
+
+**추천** `POST /api/posts/{postId}/like` → `201 { "likeCount": 6, "liked": true }`. 이미 추천했으면 `409 ALREADY_LIKED`, 없거나 삭제한 글이면 `404`. 자기 글도 추천할 수 있습니다(서재 좋아요와 달리 본인 제외 규칙이 prd.md에 없음, 제안).
+
+**글 상세** `GET /api/posts/{postId}` → `200` (없거나 삭제한 글 `404`, 숫자가 아닌 `postId` `400`). `viewCount`는 이번 조회를 더한 값입니다.
 
 ```json
 {
@@ -574,9 +597,28 @@
 }
 ```
 
+- `GENERAL` 글은 `book`이 `null`입니다. `book`의 값은 글에 연결한 판본의 것이고, 표지가 없으면 `thumbnailUrl`은 `null`입니다.
 - `mine`이 `true`일 때만 프론트가 수정·삭제 버튼을 보여 줍니다(권한 검사는 서버가 다시 함).
 - "이 책의 대화방"은 `GET /api/works/{workId}/rooms`로 부릅니다.
 - 삭제된 댓글은 목록에 남고 `"deleted": true`, 내용은 비워서 보냅니다("삭제된 댓글입니다").
+
+**댓글** (2026-11-30)
+
+```json
+// GET /api/posts/{postId}/comments → 200: 페이지 없이 배열, 오래된 순(같으면 commentId 순)
+[
+  { "commentId": 5, "writer": { "memberId": 2, "nickname": "밤독서" }, "content": "저도 좋았어요",
+    "createdAt": "2026-11-26T10:05:00", "updatedAt": "2026-11-26T10:05:00", "deleted": false, "mine": false },
+  { "commentId": 6, "writer": null, "content": "",
+    "createdAt": "2026-11-26T10:07:00", "updatedAt": "2026-11-26T10:07:00", "deleted": true, "mine": false }
+]
+```
+
+- 작성 `POST /api/posts/{postId}/comments` `{ "content": "..." }` → `201`, 수정 `PATCH /api/comments/{commentId}` 같은 본문 → `200`. 둘 다 위 항목 한 건을 돌려줍니다.
+- `content`는 앞뒤 공백을 빼고 1~500자입니다. 어기면 `400 INVALID_INPUT`(`errors[].field = "content"`).
+- 삭제 `DELETE /api/comments/{commentId}` → `204`.
+- 남의 댓글 수정·삭제는 `403 FORBIDDEN`. 없는 댓글, 이미 삭제한 댓글, 삭제한 글의 댓글은 `404 NOT_FOUND`입니다. 삭제한 글에는 댓글을 읽거나 쓸 수 없습니다(`404`).
+- 삭제한 댓글은 작성자도 보내지 않습니다(`writer: null`). 글의 `commentCount`는 삭제하지 않은 댓글 수입니다.
 
 ## 8. 공지와 신고 (`notice`, `report`)
 
@@ -640,6 +682,7 @@
 - 홈 "내 대화방" 위젯 개수. (대화방 최대 인원 2~100, 목록 기본 `size` 20, 검색 대상, 종료된 방 입장 규칙은 2026-12-01 4.1에서 정함)
 - 게시글 조회 수 중복 방지 여부.
 - STOMP 하트비트 간격(4.2). SockJS 미사용과 사건 알림(`event`) 형식은 2026-12-01에 정함.
+- (확정, 2026-11-30) 게시글 제목은 1~100자, 본문 10,000자 이하, 댓글 500자 이하(7장).
 - 재독 가이드 응답 형식.
 - 책 검색 호출 제한 횟수: 2026-11-30 제안값으로 구현(3장). 실제 사용량을 보고 조정.
 - 서재 꾸미기: 아이템 목록·기준값, 자리 이름(`slot`), `theme` 값 형식, 3D 보기용 표지 이미지 프록시 필요 여부.
@@ -652,6 +695,7 @@
 - 2026-12-01(2): 4.1 대화방 목록·카드·개설·입장·나가기 구현에 맞춰 확정. 검색 대상(방 제목·태그·작품 제목), `page`·`size` 범위, 범위와 맞지 않는 정렬은 400, 같은 값일 때 id순, 개설 입력 규칙(제목 1~30자, 태그 3개·10자, 최대 인원 2~100)과 오류 칸, 종료된 방은 참여 중인 사람만 입장, 이미 참여 중이면 그대로 200, 나가기 규칙과 시스템 메시지 문구. 11장에서 정해진 항목 정리.
 - 2026-12-01: SockJS를 쓰지 않기로 확정(4.2, 순수 WebSocket + STOMP).
 - 2026-11-30(5, ⑤ 서재): 5.1 내 서재 구현에 맞춰 확정(공통 401·403·404, 책장 목록은 배열, 담기 기본값·표지 없는 판본, 변경·완독·순서·빼기 규칙, `unlocked`는 완독한 응답에만, `placedItems`·`unlocked.items`는 ⑧ 전까지 `[]`). 3장 `inMyShelf`·`readerCount`를 실제 값으로.
+- 2026-11-30(⑥ 커뮤니티): 7장을 구현 전에 확정. 목록 요청 범위(`keyword` 100자, `page` 0~100000)·검색 방식·정렬, 작성·수정 입력 규칙과 응답 `{ "postId" }`, 수정은 모든 칸 전송, 추천 응답 `201 { "likeCount", "liked" }`·자기 글 추천 허용(제안), 댓글 응답 모양(배열, 삭제 댓글은 `writer: null`)·상태 코드·오류.
 - 2026-11-30(4): 3장 책 검색·상세 구현에 맞춰 확정. 검색 입력 범위(`query` 1~100자, `page` 0~49, `size` 1~50, `target`·`sort` 허용값)와 오류 칸, 캐시 10분, 호출 제한 제안값(비회원 IP 1분 30·하루 500, 회원 1분 60·하루 1,000)과 `Retry-After`, 상세는 저장하지 않음, 상세 응답에 `translators` 추가, ISBN13 형식(검사 숫자)·오류 코드, `inMyShelf`·`readerCount`는 ⑤ 전까지 `false`·0. 1.5에 `getOrCreateEdition` 오류 코드.
 - 2026-11-30(3): 2장 회원 API 구현에 맞춰 내 정보 응답 필드 확정(`memberId`·`nickname`·`role`, 로그인 `member`와 같은 DTO), `role`은 DB 기준, 회원이 없으면 `401 LOGIN_REQUIRED`. 중복 확인에도 형식 규칙 적용(틀리면 `400`), 비밀번호 확인 불일치는 `passwordConfirm` 칸으로 알림, 입력 규칙의 실제 정규식(완성형 한글만, 비밀번호 공백 불가) 명시.
 - 2026-11-30(2): 2장에 내 정보 `GET /api/members/me` 응답의 최소 필드(`memberId`, `nickname`, `role`) 추가(프론트 뼈대가 새로고침 후 이 이름으로 읽음).
