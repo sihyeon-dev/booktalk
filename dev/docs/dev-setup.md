@@ -179,11 +179,11 @@ cd dev; npm create vite@latest frontend -- --template react
 | `main.jsx` | CSS를 `tokens.css` → `components.css` → `layout.css` 순서로 불러오고 라우터 시작 |
 | `router.jsx`, `AppRoot.jsx` | 화면 경로와 레이아웃 연결. `AppRoot`가 토스트·로그인 상태 Provider를 라우터 안쪽 맨 위에 둠 |
 | `routes.js` | 회원 전용 화면 경로(`/shelf`, `/mypage`, `/admin`) |
-| `api/` | `client.js`(axios 인스턴스, `ApiError`, 인터셉터), `tokenStorage.js`(5.1), `auth.js`(로그인·내 정보). 기능 묶음마다 `api/<도메인>.js`를 추가 |
-| `auth/` | `AuthProvider.jsx`(로그인 상태), `authContext.js`(`useAuth`, 안내 문구), `guards.jsx`(`RequireMember`, `RequireAdmin`) |
+| `api/` | `client.js`(axios 인스턴스, `ApiError`, 인터셉터), `tokenStorage.js`(5.1), `auth.js`(중복 확인·회원가입·로그인·내 정보). 기능 묶음마다 `api/<도메인>.js`를 추가 |
+| `auth/` | `AuthProvider.jsx`(로그인 상태), `authContext.js`(`useAuth`, 안내 문구), `guards.jsx`(`RequireMember`, `RequireAdmin`, 회원가입용 `RequireGuest`), `signupRules.js`(가입 입력 규칙, 백엔드 `SignupRules`와 같은 정규식·문구) |
 | `layouts/` | 레이아웃 3종: `CommonLayout`, `LibraryLayout`, `SignupLayout` (architecture.md 5장) |
 | `components/` | `Header`, `LoginPanel`, `AsideExtra`(화면별 오른쪽 영역 내용), `ToastProvider`, `PagePlaceholder` |
-| `pages/` | 화면. 지금은 뼈대 자리(`HomePage`, `ShelfPages`, `SimplePages`)이고 묶음마다 자기 파일로 채움 |
+| `pages/` | 화면. `SignupPage`(W-02) 완료, 나머지는 뼈대 자리(`HomePage`, `ShelfPages`, `SimplePages`)이고 묶음마다 자기 파일로 채움 |
 | `styles/` | `tokens.css`·`components.css`(디자인 시스템 사본, 손대지 않음), `layout.css`(북톡 화면 틀과 보완 규칙) (design-system.md 4장) |
 
 | 화면 경로 | 레이아웃 | 권한 |
@@ -192,7 +192,7 @@ cd dev; npm create vite@latest frontend -- --template react
 | `/mypage` | 공통 | 회원 (`RequireMember`) |
 | `/admin` | 공통 | 관리자 (`RequireAdmin`) |
 | `/shelf`(내 서재) | 내 서재 | 회원 (`RequireMember`) |
-| `/signup` | 회원가입 | 누구나 |
+| `/signup` | 회원가입 | 비회원 (`RequireGuest`, 회원이면 홈으로) |
 
 - 헤더 "서재" 메뉴는 회원이면 `/shelf`, 비회원이면 `/shelves`로 갑니다(prd.md 5장). `/shelf`와 `/shelves`는 앞부분이 달라(`shelf`/`shelv`) 둘 다 서재 메뉴로 표시하도록 따로 비교합니다.
 - 대화방·책 상세 등 세부 경로(`/rooms/:id`, `/books/:isbn13` 등)는 각 묶음에서 추가합니다.
@@ -221,6 +221,7 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 변경 이력
 
+- 2026-11-30(4): 5.2 폴더 구조에 회원가입 화면(`SignupPage`, `signupRules.js`, `RequireGuest`) 반영, `/signup`은 비회원만.
 - 2026-11-30(3): 4.1에 `BOOLEAN` 매핑 확인 결과 반영. 6장에 테스트가 로컬 DB를 쓰는 점(롤백·고유 값), devtools 자동 재시작 후 오류 형식이 달라진 사례, 8080이 쓰일 때 다른 포트로 띄우기 추가.
 - 2026-11-30(2): 프론트 프로젝트 생성(create-vite 9.4, React 19.3, Vite 8.4, oxlint). 5장에 실제 라이브러리 버전, 포트 고정·CORS 헤더 제약·`no-danger` 린트, `localStorage` 키 3개(5.1), 폴더 구조·화면 경로(5.2) 추가.
 - 2026-11-30: jjwt 0.12.6 추가. 4.1에 enum·`DATETIME(6)` 매핑 확인 결과 반영. 로그 파일은 실행 폴더의 `logs/`(`logback-spring.xml`).
