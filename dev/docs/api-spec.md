@@ -137,6 +137,8 @@
 
 `role`이 `ADMIN`이면 프론트가 내 정보 영역에 "관리자 페이지" 버튼을 보여 줍니다. `expiresIn`은 초 단위(12시간, 1.2).
 
+**내 정보** `GET /api/members/me` → `200`: 최소 `{ "memberId": 1, "nickname": "책벌레", "role": "USER" }`(로그인 응답의 `member`와 같은 이름). 프론트는 새로고침 후 이 값으로 저장된 닉네임·권한을 맞추므로 이름을 바꾸지 않습니다(dev-setup.md 5.1). 나머지 필드(이메일, 가입일 등)는 ②에서 정합니다 (미확정).
+
 **비밀번호 변경** `PATCH /api/members/me/password` → `204`: `{ "currentPassword", "newPassword", "newPasswordConfirm" }`. 현재 비밀번호가 틀리면 `400 INVALID_INPUT`.
 
 ## 3. 책 (`book`)
@@ -544,6 +546,7 @@
 
 ## 변경 이력
 
+- 2026-11-30(2): 2장에 내 정보 `GET /api/members/me` 응답의 최소 필드(`memberId`, `nickname`, `role`) 추가(프론트 뼈대가 새로고침 후 이 이름으로 읽음).
 - 2026-11-30: 오류 코드 `405 METHOD_NOT_ALLOWED` 추가(지원하지 않는 메서드가 500으로 떨어지지 않게), `NOT_FOUND`에 없는 경로 포함.
 - 2026-11-26(5): "책" 메뉴 첫 화면 API 2개 추가(`GET /api/works/most-talked`, `GET /api/works/most-read`, 배열 응답, 대표 판본은 가장 먼저 저장된 판본, 1분 캐시 제안), 10장 `permitAll`에 추가.
 - 2026-11-26(4): 토큰 방식 제안(액세스 토큰만, 12시간, HS256, `localStorage`, 재발급 없음), 비밀번호·닉네임 입력 규칙 제안. 10장 권한표에 `/ws/**` `permitAll` 추가(브라우저 WebSocket은 업그레이드 요청에 헤더를 못 붙여 401로 연결이 실패하던 누락), STOMP 인증 행 분리.

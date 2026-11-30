@@ -12,7 +12,7 @@
 | 빌드 | **Gradle 9.9.2 (Groovy DSL) + Gradle Wrapper** | Wrapper(`gradlew`)를 저장소에 넣으면 두 사람 모두 Gradle 설치 없이 같은 버전으로 빌드 |
 | DB | MySQL 8.0 (로컬 `MySQL80` 서비스, 3306) | 이미 설치·계정 준비 완료(`dev/db/00_init_db_and_user.sql`) |
 | Node.js | 24 (LTS) | 개발 PC에 설치된 버전 |
-| 프론트 | React 19 + Vite (`npm create vite@latest`, 템플릿 `react`) | architecture.md 5장 |
+| 프론트 | React 19.3 + Vite 8.4 (`npm create vite@latest`, 템플릿 `react`, 2026-11-30 생성) | architecture.md 5장, 이 문서 5장 |
 
 - 버린 안: Spring Boot 3.5 + Java 21. 자료는 더 많지만 공개 지원이 끝났고 JDK 21을 따로 설치해야 함. Boot 4에서 막히는 부분(Jackson 3, Security 7 설정 방식)이 생기면 이 문서에 적고 같이 해결합니다.
 - 두 사람의 Java·Node 버전이 다르면 빌드 결과가 달라질 수 있으니 팀원도 같은 버전을 씁니다.
@@ -135,23 +135,67 @@ Hibernate의 MySQL 기본 타입이 SQL과 달라 `validate`가 실패할 수 �
 
 막히는 시간이 길어지면 `ddl-auto: none`(검증 생략)으로 바꾸고 이 문서에 남깁니다.
 
-## 5. 프론트 프로젝트 (제안)
+## 5. 프론트 프로젝트 (2026-11-30 생성)
 
 ```powershell
 cd dev; npm create vite@latest frontend -- --template react
 ```
 
-| 라이브러리 | 쓰는 곳 |
-|---|---|
-| `react-router` | 화면 이동, 회원 전용 화면 가드 |
-| `axios` | API 호출. 요청 인터셉터로 `Authorization` 헤더, 응답 인터셉터로 `401` 처리 |
-| `@stomp/stompjs` | 대화방 실시간 채팅 |
-| `lucide-react` | 아이콘 (design-system.md 4장) |
-| 드래그 라이브러리 | 서재 책 순서 바꾸기. 서재 단계에서 정함 (미확정) |
+`create-vite` 9.4.0이 만든 React 템플릿(Vite 8.4, `@vitejs/plugin-react` 6.3, 린트는 ESLint 대신 `oxlint`)에서 시작해 예시 파일(`App.jsx`·`App.css`·`index.css`·`assets/`)을 지웠습니다.
 
-- 상태 관리 라이브러리는 쓰지 않고 로그인 상태만 React Context로 공유합니다. 전역으로 나눌 상태가 로그인 정보 하나뿐이기 때문입니다.
-- 토큰은 `localStorage`에 둡니다(api-spec.md 1.2).
-- API 주소는 `http://localhost:8080`을 코드의 기본값으로 둡니다. 비밀 값이 아니므로 프론트에 `.env`가 필요 없습니다.
+| 라이브러리 | 버전 | 쓰는 곳 |
+|---|---|---|
+| `react`, `react-dom` | 19.3.1 | 화면 |
+| `react-router` | 8.5.3 | 화면 이동(`createBrowserRouter`), 회원 전용 화면 가드. 한 패키지로 통합되어 `react-router-dom`은 넣지 않음 |
+| `axios` | 1.21.1 | API 호출. 요청 인터셉터로 `Authorization` 헤더, 응답 인터셉터로 오류 모양 통일·`401 LOGIN_REQUIRED` 처리 |
+| `@stomp/stompjs` | 7.5.0 | 대화방 실시간 채팅(④에서 사용) |
+| `lucide-react` | 1.84.0 | 아이콘 (design-system.md 4장) |
+| 드래그 라이브러리 | - | 서재 책 순서 바꾸기. 서재 단계에서 정함 (미확정) |
+
+- 상태 관리 라이브러리는 쓰지 않고 로그인 상태만 React Context로 공유합니다. 전역으로 나눌 상태가 로그인 정보 하나뿐이기 때문입니다. 토스트도 Context 하나(한 번에 하나만 띄움)로 둡니다.
+- API 주소는 `http://localhost:8080`을 코드의 기본값으로 둡니다(`src/api/client.js`). 비밀 값이 아니므로 프론트에 `.env`가 필요 없습니다. 서버 CORS가 5173을 허용하므로 Vite 프록시는 쓰지 않습니다(개발_적용_가이드.md 3장).
+- **포트 고정**: `vite.config.js`에 `port: 5173, strictPort: true`. 5173이 사용 중이면 Vite가 5174로 넘어가는데, 그러면 CORS에서 모든 요청이 막혀 원인을 찾기 어렵기 때문에 바로 실패하게 했습니다.
+- **CORS 헤더**: 서버가 허용하는 요청 헤더는 `Authorization`, `Content-Type`뿐입니다. axios에 다른 사용자 정의 헤더를 넣으면 사전 요청(OPTIONS)에서 막힙니다. 쿠키를 쓰지 않으므로 `withCredentials`도 기본값(false)입니다.
+- **린트**: `npm run lint`(oxlint). `react/no-danger`를 오류로 켜서 `dangerouslySetInnerHTML`을 쓰면 린트가 실패합니다(api-spec.md 1.2: 토큰을 `localStorage`에 두므로 XSS를 막기 위해).
+
+### 5.1 `localStorage`에 두는 값
+
+토큰은 `localStorage`에 둡니다(api-spec.md 1.2). 같은 곳에 로그인 응답의 회원 요약과 만료 시각도 둡니다(`src/api/tokenStorage.js`).
+
+| 키 | 값 | 이유 |
+|---|---|---|
+| `booktalk.accessToken` | 액세스 토큰 | 요청 헤더 `Authorization: Bearer` |
+| `booktalk.member` | `{ memberId, nickname, role }` (로그인 응답의 `member`) | 새로고침 직후 서버 응답을 기다리지 않고 로그인 영역·헤더·가드를 바로 그림. 화면이 비회원으로 깜빡였다가 회원으로 바뀌는 것을 막음 |
+| `booktalk.expiresAt` | 만료 시각(ms) = 로그인 시각 + `expiresIn` | 새로고침 때 만료된 토큰을 바로 버림. 화면을 연 채 12시간이 지나면 타이머로 비회원 전환 |
+
+- 앱을 열 때 저장된 토큰이 있으면 `GET /api/members/me`로 한 번 확인합니다. `401`이면 만료로 처리하고, 응답이 오면 닉네임·권한을 맞춥니다. 서버가 꺼져 있는 등 다른 오류면 저장된 정보로 계속 씁니다.
+- `role`을 고쳐 관리자 버튼이 보이게 해도 관리자 API는 서버가 막습니다(api-spec.md 10장). 저장값은 화면 표시용입니다.
+- 만료 타이머가 필요한 이유: `누구나` API는 만료 토큰을 비회원으로 처리해 `401`을 돌려주지 않으므로(개발기록 2026-11-30 BE 뼈대), 타이머가 없으면 화면만 회원으로 남습니다.
+
+### 5.2 폴더 구조 (`dev/frontend/src`)
+
+| 경로 | 내용 |
+|---|---|
+| `main.jsx` | CSS를 `tokens.css` → `components.css` → `layout.css` 순서로 불러오고 라우터 시작 |
+| `router.jsx`, `AppRoot.jsx` | 화면 경로와 레이아웃 연결. `AppRoot`가 토스트·로그인 상태 Provider를 라우터 안쪽 맨 위에 둠 |
+| `routes.js` | 회원 전용 화면 경로(`/shelf`, `/mypage`, `/admin`) |
+| `api/` | `client.js`(axios 인스턴스, `ApiError`, 인터셉터), `tokenStorage.js`(5.1), `auth.js`(로그인·내 정보). 기능 묶음마다 `api/<도메인>.js`를 추가 |
+| `auth/` | `AuthProvider.jsx`(로그인 상태), `authContext.js`(`useAuth`, 안내 문구), `guards.jsx`(`RequireMember`, `RequireAdmin`) |
+| `layouts/` | 레이아웃 3종: `CommonLayout`, `LibraryLayout`, `SignupLayout` (architecture.md 5장) |
+| `components/` | `Header`, `LoginPanel`, `AsideExtra`(화면별 오른쪽 영역 내용), `ToastProvider`, `PagePlaceholder` |
+| `pages/` | 화면. 지금은 뼈대 자리(`HomePage`, `ShelfPages`, `SimplePages`)이고 묶음마다 자기 파일로 채움 |
+| `styles/` | `tokens.css`·`components.css`(디자인 시스템 사본, 손대지 않음), `layout.css`(북톡 화면 틀과 보완 규칙) (design-system.md 4장) |
+
+| 화면 경로 | 레이아웃 | 권한 |
+|---|---|---|
+| `/` 대화방(홈), `/books`, `/community`, `/shelves`(서재 탐색) | 공통 | 누구나 |
+| `/mypage` | 공통 | 회원 (`RequireMember`) |
+| `/admin` | 공통 | 관리자 (`RequireAdmin`) |
+| `/shelf`(내 서재) | 내 서재 | 회원 (`RequireMember`) |
+| `/signup` | 회원가입 | 누구나 |
+
+- 헤더 "서재" 메뉴는 회원이면 `/shelf`, 비회원이면 `/shelves`로 갑니다(prd.md 5장). `/shelf`와 `/shelves`는 앞부분이 달라(`shelf`/`shelv`) 둘 다 서재 메뉴로 표시하도록 따로 비교합니다.
+- 대화방·책 상세 등 세부 경로(`/rooms/:id`, `/books/:isbn13` 등)는 각 묶음에서 추가합니다.
 
 ## 6. 실행 방법
 
@@ -173,6 +217,7 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 변경 이력
 
+- 2026-11-30(2): 프론트 프로젝트 생성(create-vite 9.4, React 19.3, Vite 8.4, oxlint). 5장에 실제 라이브러리 버전, 포트 고정·CORS 헤더 제약·`no-danger` 린트, `localStorage` 키 3개(5.1), 폴더 구조·화면 경로(5.2) 추가.
 - 2026-11-30: jjwt 0.12.6 추가. 4.1에 enum·`DATETIME(6)` 매핑 확인 결과 반영. 로그 파일은 실행 폴더의 `logs/`(`logback-spring.xml`).
 - 2026-11-29: 백엔드 프로젝트 생성(Spring Boot 4.2.0, Gradle 9.9.2). 테이블 생성을 SQL 손 실행에서 Flyway 마이그레이션으로 변경(`01_schema`·`02_seed_items` → `V1`·`V2`, 초기화용 `01_drop_all_tables.sql` 추가). application.yml에 Flyway 설정 추가.
 - 2026-11-26: 최초 작성. Java 25·Spring Boot 4.x·Gradle Wrapper, 패키지 루트 `com.booktalk`, `.env.local`을 Spring 설정으로 직접 읽기, 스키마는 SQL + `ddl-auto: validate`, 관리자는 가입 후 SQL로 권한 변경, 프론트 라이브러리, 실행 방법(모두 제안).

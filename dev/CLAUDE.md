@@ -7,7 +7,7 @@ Word·노션·녹취록·제출 규칙은 여기서 다루지 않습니다(필�
 
 | 경로 | 내용 |
 |---|---|
-| `frontend/` | React (아직 없음, 새로 시작 예정) |
+| `frontend/` | React 19 + Vite. `npm run dev`(5173)·`npm run build`·`npm run lint`. 라이브러리·폴더 구조는 `docs/dev-setup.md` 5장 |
 | `backend/` | Spring Boot 4.2 + Gradle Wrapper. 테이블은 Flyway 마이그레이션(`src/main/resources/db/migration/V*.sql`)이 앱 시작 시 만듦 |
 | `docs/` | 개발 설계 문서 |
 | `db/` | DB SQL: `00_init_db_and_user.sql`(DB·계정, root 1회), `01_drop_all_tables.sql`(테이블 전부 삭제, DB를 처음 상태로 되돌릴 때만), `03_make_admin.sql`(가입한 회원을 관리자로) |
