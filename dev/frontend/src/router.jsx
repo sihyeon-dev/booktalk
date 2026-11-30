@@ -4,10 +4,12 @@ import { RequireAdmin, RequireGuest, RequireMember } from './auth/guards'
 import { CommonLayout } from './layouts/CommonLayout'
 import { LibraryLayout } from './layouts/LibraryLayout'
 import { SignupLayout } from './layouts/SignupLayout'
+import { BookDetailPage } from './pages/BookDetailPage'
+import { BooksPage } from './pages/BooksPage'
 import { HomePage } from './pages/HomePage'
 import { MyShelfPage, ShelvesPage } from './pages/ShelfPages'
 import { SignupPage } from './pages/SignupPage'
-import { AdminPage, BooksPage, CommunityPage, MyPage, NotFoundPage } from './pages/SimplePages'
+import { AdminPage, CommunityPage, MyPage, NotFoundPage } from './pages/SimplePages'
 
 /**
  * 화면 경로. 레이아웃 3종(architecture.md 5장):
@@ -23,6 +25,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: 'books', element: <BooksPage /> },
+          { path: 'books/:isbn13', element: <BookDetailPage /> },
           { path: 'community', element: <CommunityPage /> },
           { path: 'shelves', element: <ShelvesPage /> },
           {

@@ -148,3 +148,205 @@ body {
   transform: translateX(-50%);
   z-index: 100;
 }
+
+/* ── 책 검색 W-20·W-03 ── */
+.book-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* 검색창 줄: 입력칸(44px)에 버튼 높이를 맞춘다 */
+.book-search .bt-btn {
+  height: 44px;
+}
+
+.book-search-target {
+  flex: none;
+  width: 104px;
+  cursor: pointer;
+}
+
+.book-search .bt-help {
+  margin: 0;
+}
+
+.book-examples {
+  justify-content: center;
+}
+
+.book-results-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.book-results-query {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.book-results-query b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.book-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* 한 줄: 받침(책등 색) 위 표지 + 글. 카드에는 그림자를 쓰지 않는다(design-system.md) */
+.book-item {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.book-item:hover {
+  border-color: var(--line-strong);
+}
+
+a.book-item:focus-visible {
+  outline: 2px solid var(--cloth);
+  outline-offset: 2px;
+}
+
+.book-item-mat {
+  width: 104px;
+  padding: var(--space-4) 0;
+}
+
+.book-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-4) var(--space-5);
+}
+
+.book-item-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 700;
+}
+
+.book-item-meta {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+/* 소개는 두 줄까지만 */
+.book-item-desc {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.book-item-body .bt-row {
+  margin-top: var(--space-1);
+}
+
+/* ISBN13이 없는 책: 상세로 갈 수 없어 흐리게 */
+.book-item-disabled .book-item-mat,
+.book-item-disabled .book-item-title {
+  opacity: 0.6;
+}
+
+/* ── 책 상세 W-04 ── */
+.book-back {
+  margin: 0 0 var(--space-4) calc(-1 * var(--space-3));
+}
+
+.book-head {
+  display: flex;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.book-head-mat {
+  width: 240px;
+  padding: var(--space-6) 0;
+}
+
+.book-head-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+}
+
+.book-head-people {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-muted);
+}
+
+.book-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.book-facts div {
+  display: contents;
+}
+
+.book-facts dt {
+  color: var(--ink-subtle);
+  font-weight: 500;
+}
+
+.book-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.book-head-actions {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.book-section {
+  margin-top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.book-intro {
+  margin: 0;
+  font-size: 15px;
+  line-height: 26px;
+  white-space: pre-line;
+}

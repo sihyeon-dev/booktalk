@@ -13,11 +13,6 @@ function SimplePage({ title, description }) {
   )
 }
 
-/** 책 메뉴 첫 화면 W-20·검색 W-03 */
-export function BooksPage() {
-  return <SimplePage title="책" description="책 검색은 ③ 책 작업에서 연결합니다." />
-}
-
 /** 커뮤니티 목록 W-08 */
 export function CommunityPage() {
   return <SimplePage title="커뮤니티" description="게시판은 ⑥ 커뮤니티 작업에서 연결합니다." />
