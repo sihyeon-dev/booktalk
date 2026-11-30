@@ -17,7 +17,7 @@
 backendPrd/
 ├─ CLAUDE.md          이 파일 (라우터)
 ├─ COMMIT_CONVENTION.md  커밋·브랜치 규칙 (.gitmessage는 커밋 템플릿)
-├─ dev/               개발 전용: frontend/(React)·backend/(Spring)는 아직 없음(새로 시작 예정), docs/(prd, 개발 적용 가이드), .env.local
+├─ dev/               개발 전용: backend/(Spring Boot), frontend/(React + Vite), db/(DB 준비 SQL), docs/(prd·설계 문서·plan), .env.local
 └─ school/            학교 전용: 요건/, 개발기록/, 노션/, 녹음본/, 제출물/<N>주차/, 샘플양식/
 ```
 
@@ -29,3 +29,4 @@ backendPrd/
 - 제품 정의(기능, 권한, 화면, 데이터 모델)의 기준 문서는 `dev/docs/prd.md`입니다. school 쪽 문서는 이를 경로로 참조하고 복사하지 않습니다.
 - **커밋은 [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md)를 따릅니다.** 형식은 `<타입>(<범위>): <한국어 제목>`이고, `dev/`와 `school/` 변경은 커밋을 나눕니다. 커밋·푸시는 사용자가 요청할 때만 합니다.
 - 두 폴더에 걸친 새 문서를 만들면 해당 폴더 `CLAUDE.md`의 라우팅 표에 한 줄을 추가합니다.
+- **CLAUDE.md 안내는 실제 구조와 항상 맞춥니다.** 폴더·문서를 만들거나 지우거나 옮기면, 그 작업 범위와 상관없이 같은 작업에서 루트·`dev/`·`school/`의 `CLAUDE.md`(폴더 구조, 라우팅 표)를 함께 고칩니다. 작업이 끝날 때 Stop 훅(`.claude/hooks/check-claude-md.mjs`)이 하위 폴더 누락, "아직 없음"으로 적힌 기존 폴더, 라우팅에 없는 `dev/docs` 문서, 끊어진 링크를 검사해 어긋나면 고치게 합니다. 직접 확인: `node .claude/hooks/check-claude-md.mjs --report`
