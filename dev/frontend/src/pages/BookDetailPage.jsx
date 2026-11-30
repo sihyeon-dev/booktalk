@@ -1,4 +1,4 @@
-import { ArrowLeft, BookPlus, MessageCirclePlus } from 'lucide-react'
+import { ArrowLeft, MessageCirclePlus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { fetchBook } from '../api/books'
@@ -10,13 +10,14 @@ import { useSliceList } from '../chat/useSliceList'
 import { BookCover } from '../components/BookCover'
 import { formatDate, formatPeople, formatPrice, spineColor } from '../components/bookFormat'
 import { PagePlaceholder } from '../components/PagePlaceholder'
+import { AddToShelfButton } from '../components/shelf/AddToShelfButton'
 import { useToast } from '../components/toastContext'
 
 /**
  * 책 상세 W-04 (prd.md 4.2·4.3, api-spec.md 3장). 누구나 볼 수 있고, 대화방 만들기·서재 담기는 회원만.
  * 상세를 열어도 책을 저장하지 않는다(저장은 책을 고른 시점, api-spec.md 1.5).
  * 대화방 만들기는 개설 팝업 W-05, 이 책의 대화방은 GET /api/works/{workId}/rooms(④).
- * 서재 담기는 ⑤, 추천글은 ⑦에서 연결한다.
+ * 서재 담기는 AddToShelfButton(⑤), 추천글은 ⑦에서 연결한다.
  */
 export function BookDetailPage() {
   const { isbn13 } = useParams()
@@ -40,6 +41,18 @@ export function BookDetailPage() {
   }, [isbn13, requestKey])
 
   const retry = useCallback(() => setReloadSeq((n) => n + 1), [])
+
+  /**
+   * 서재에 담은 뒤: "내 서재에 있음"으로 바꾸고, 새로 정해진 workId·읽은 회원 수는 화면을 비우지 않고 다시 받는다.
+   */
+  const markShelved = useCallback(() => {
+    const apply = (next) =>
+      setResult((prev) => (prev.key === requestKey && prev.book ? { ...prev, book: next(prev.book) } : prev))
+    apply((current) => ({ ...current, inMyShelf: true }))
+    fetchBook(isbn13)
+      .then((data) => apply(() => data))
+      .catch(() => {})
+  }, [isbn13, requestKey])
 
   // 검색 결과에서 왔으면 그 검색으로, 아니면 책 메뉴 첫 화면으로 돌아간다.
   const backTo = location.state?.fromSearch ? `/books${location.state.fromSearch}` : '/books'
@@ -94,7 +107,7 @@ export function BookDetailPage() {
   return (
     <>
       {back}
-      <BookHead book={book} />
+      <BookHead book={book} onShelved={markShelved} />
       <section className="book-section" aria-labelledby="book-intro">
         <h2 id="book-intro" className="bt-h2">
           책 소개
@@ -130,7 +143,7 @@ export function BookDetailPage() {
 }
 
 /** 책 상세 머리: 책등 색 받침 위 큰 표지 + 제목·사람·출판·가격·읽은 회원 수 + 동작 버튼 */
-function BookHead({ book }) {
+function BookHead({ book, onShelved }) {
   const { isMember, requireLogin } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -146,14 +159,6 @@ function BookHead({ book }) {
       return
     }
     setCreating(true)
-  }
-
-  function addToShelf() {
-    if (!isMember) {
-      requireLogin('내 서재에 담으려면 로그인해 주세요.')
-      return
-    }
-    showToast('내 서재에 담기는 곧 열립니다.') // ⑤ 서재에서 담기 API로 바꾼다
   }
 
   return (
@@ -199,14 +204,7 @@ function BookHead({ book }) {
             <MessageCirclePlus className="bt-icon" aria-hidden="true" />
             대화방 만들기
           </button>
-          {book.inMyShelf ? (
-            <span className="bt-badge bt-badge-cloth">내 서재에 있음</span>
-          ) : (
-            <button type="button" className="bt-btn" onClick={addToShelf}>
-              <BookPlus className="bt-icon" aria-hidden="true" />
-              내 서재에 담기
-            </button>
-          )}
+          <AddToShelfButton book={book} onShelved={onShelved} />
         </div>
       </div>
       {creating && (

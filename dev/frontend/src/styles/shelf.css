@@ -1,0 +1,338 @@
+/* 서재 화면(W-11 내 서재, W-12 책 추가 팝업) 규칙. components.css(디자인 시스템 사본)에 없는 것만 둔다.
+ * 값은 tokens.css 변수만 쓴다. */
+
+/* ── 화면 머리와 통계 ── */
+.shelf-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.shelf-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+}
+
+.shelf-stats div {
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.shelf-stats dt {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+.shelf-stats dd {
+  margin: var(--space-1) 0 0;
+  font-size: 13px;
+  line-height: 32px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-stats b {
+  margin-right: 2px;
+  font-size: 24px;
+  color: var(--ink);
+}
+
+.shelf-hint {
+  margin: 0 0 var(--space-3);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+/* ── 책장 ── */
+.shelf-case {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+/* 고른 책등이 위로 올라와도 윗단에 가리지 않게 최소 높이는 bt-shelf(196px)를 그대로 쓴다 */
+.shelf-row .bt-spine {
+  flex: none;
+}
+
+/* 긴 제목은 한 줄로 두고 줄임표. bt-spine-title은 줄바꿈을 막지 않아 세로쓰기 글이 옆 줄로 넘어가 책등 밖으로 삐져나온다. */
+.shelf-row .bt-spine-title {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.shelf-row .bt-spine.shelf-dragging {
+  opacity: 0.4;
+}
+
+/* 끼워 넣을 자리 표시 */
+.shelf-row .bt-spine.shelf-drop-before::before,
+.shelf-row .bt-spine.shelf-drop-after::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: var(--radius-xs);
+  background: var(--cloth);
+}
+
+.shelf-row .bt-spine.shelf-drop-before::before {
+  left: -3px;
+}
+
+.shelf-row .bt-spine.shelf-drop-after::after {
+  right: -3px;
+}
+
+/* ── 책 패널: 오른쪽 영역 높이를 넘으면 패널 안에서 스크롤 ── */
+.app-aside .shelf-panel {
+  min-height: 0;
+  overflow-y: auto;
+  gap: var(--space-4);
+}
+
+.shelf-panel > * {
+  flex: none;
+}
+
+.shelf-panel-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.shelf-panel-book {
+  flex: 1;
+  min-width: 0;
+}
+
+.shelf-panel-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.shelf-panel-meta {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-panel-link {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--cloth);
+}
+
+.shelf-panel-section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.shelf-panel-section h3 {
+  margin: 0;
+}
+
+/* bt-input(한 줄 44px)을 두 줄 입력칸으로 */
+.shelf-panel-section .shelf-review {
+  flex: none;
+  width: 100%;
+  height: auto;
+  padding: var(--space-2) var(--space-3);
+  line-height: 22px;
+  resize: none;
+}
+
+.shelf-review-foot {
+  align-self: stretch;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.shelf-panel-move {
+  align-self: stretch;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shelf-remove {
+  align-self: flex-start;
+}
+
+.shelf-remove-confirm {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+}
+
+.shelf-remove-confirm p {
+  margin: 0 0 var(--space-2);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* ── 책 추가 팝업: <dialog>의 기본 모양을 지우고 bt-modal을 담는다 ── */
+.shelf-dialog {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 48px);
+  overflow: visible;
+}
+
+.shelf-dialog::backdrop {
+  background: var(--scrim);
+}
+
+.shelf-dialog .bt-modal {
+  width: 520px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.shelf-dialog .bt-modal-head {
+  padding-bottom: 0;
+}
+
+.shelf-pick[hidden] {
+  display: none; /* bt-modal-body의 display: flex가 hidden을 덮지 않게 */
+}
+
+.shelf-search-btn {
+  height: 44px;
+}
+
+.shelf-results {
+  height: 360px;
+  overflow-y: auto;
+}
+
+.shelf-results ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.shelf-result {
+  width: 100%;
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.shelf-result:hover {
+  border-color: var(--cloth);
+}
+
+.shelf-result:disabled {
+  background: var(--surface-sunken);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
+.shelf-result:disabled .bt-cover {
+  opacity: 0.55;
+}
+
+.shelf-result-body,
+.shelf-picked-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.shelf-result-title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 700;
+}
+
+.shelf-result-meta {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+.shelf-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.shelf-fieldset legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.shelf-fieldset .bt-help {
+  margin: 0;
+}
+
+.shelf-covers {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.shelf-cover-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 128px;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.shelf-cover-option:has(input:checked) {
+  border-color: var(--cloth);
+  background: var(--cloth-soft);
+}
