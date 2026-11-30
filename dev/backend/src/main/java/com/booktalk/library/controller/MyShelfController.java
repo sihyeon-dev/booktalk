@@ -1,0 +1,81 @@
+package com.booktalk.library.controller;
+
+import com.booktalk.auth.jwt.LoginMember;
+import com.booktalk.library.dto.ShelfBookAddRequest;
+import com.booktalk.library.dto.ShelfBookFinishResponse;
+import com.booktalk.library.dto.ShelfBookOrderRequest;
+import com.booktalk.library.dto.ShelfBookResponse;
+import com.booktalk.library.dto.ShelfBookUpdateRequest;
+import com.booktalk.library.dto.ShelfResponse;
+import com.booktalk.library.service.LibraryService;
+import jakarta.validation.Valid;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 내 서재 API (api-spec.md 5.1). /api/shelves/me/** 는 Security에서 회원만 통과한다.
+ * "내 책인가"는 서비스에서 확인한다.
+ */
+@RestController
+@RequestMapping("/api/shelves/me")
+@RequiredArgsConstructor
+public class MyShelfController {
+
+    private final LibraryService libraryService;
+
+    @GetMapping
+    public ResponseEntity<ShelfResponse> myShelf(@AuthenticationPrincipal LoginMember loginMember) {
+        return ResponseEntity.ok(libraryService.getMyShelf(loginMember.memberId()));
+    }
+
+    @GetMapping("/books")
+    public ResponseEntity<List<ShelfBookResponse>> books(@AuthenticationPrincipal LoginMember loginMember) {
+        return ResponseEntity.ok(libraryService.getMyBooks(loginMember.memberId()));
+    }
+
+    @PostMapping("/books")
+    public ResponseEntity<ShelfBookResponse> add(@AuthenticationPrincipal LoginMember loginMember,
+                                                 @RequestBody @Valid ShelfBookAddRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(libraryService.addBook(loginMember.memberId(), request));
+    }
+
+    @PutMapping("/books/order")
+    public ResponseEntity<Void> saveOrder(@AuthenticationPrincipal LoginMember loginMember,
+                                          @RequestBody @Valid ShelfBookOrderRequest request) {
+        libraryService.saveOrder(loginMember.memberId(), request.shelfBookIds());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/books/{shelfBookId}")
+    public ResponseEntity<ShelfBookResponse> update(@AuthenticationPrincipal LoginMember loginMember,
+                                                    @PathVariable Long shelfBookId,
+                                                    @RequestBody @Valid ShelfBookUpdateRequest request) {
+        return ResponseEntity.ok(libraryService.updateBook(loginMember.memberId(), shelfBookId, request));
+    }
+
+    @PostMapping("/books/{shelfBookId}/finish")
+    public ResponseEntity<ShelfBookFinishResponse> finish(@AuthenticationPrincipal LoginMember loginMember,
+                                                          @PathVariable Long shelfBookId) {
+        return ResponseEntity.ok(libraryService.finishBook(loginMember.memberId(), shelfBookId));
+    }
+
+    @DeleteMapping("/books/{shelfBookId}")
+    public ResponseEntity<Void> remove(@AuthenticationPrincipal LoginMember loginMember,
+                                       @PathVariable Long shelfBookId) {
+        libraryService.removeBook(loginMember.memberId(), shelfBookId);
+        return ResponseEntity.noContent().build();
+    }
+}

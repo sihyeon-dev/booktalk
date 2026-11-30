@@ -60,4 +60,18 @@ public class Bookshelf extends BaseTimeEntity {
     public static Bookshelf createFor(Member member) {
         return new Bookshelf(member);
     }
+
+    /** 책을 담았을 때 담은 책 수를 맞춘다(db-design.md 7장). */
+    public void addBook() {
+        this.bookCount++;
+    }
+
+    public void removeBook() {
+        this.bookCount--;
+    }
+
+    /** 지금 읽은 권수가 최고 기록을 넘으면 갱신한다. 줄어도 내려가지 않는다. */
+    public void recordReadCount(int readCount) {
+        this.maxReadCount = Math.max(this.maxReadCount, readCount);
+    }
 }

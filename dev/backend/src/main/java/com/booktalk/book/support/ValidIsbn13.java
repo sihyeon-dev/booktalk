@@ -13,6 +13,8 @@ import java.lang.annotation.Target;
 /**
  * 경로·본문의 isbn13 검증(Isbn13 규칙). 틀리면 400 INVALID_INPUT + errors[isbn13].
  * 대화방 개설·서재 담기·추천글 요청 DTO에서도 같은 어노테이션을 쓴다(api-spec.md 1.5).
+ * 값이 없으면(null·빈 문자열) 여기서는 통과시킨다. 서비스의 BookService.getOrCreateEdition이
+ * 400 ISBN13_REQUIRED로 알리기 위해서다.
  */
 @Documented
 @Constraint(validatedBy = ValidIsbn13.Validator.class)
