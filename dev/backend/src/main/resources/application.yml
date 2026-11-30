@@ -18,6 +18,11 @@ spring:
         jdbc.time_zone: Asia/Seoul
   jackson:
     time-zone: Asia/Seoul
+  cache:
+    type: caffeine
+    cache-names: bookSearch, bookByIsbn   # 카카오 검색 결과, ISBN 조회 결과 (개발_적용_가이드.md 4장)
+    caffeine:
+      spec: maximumSize=2000,expireAfterWrite=10m
 
 booktalk:
   cors:
@@ -27,6 +32,15 @@ booktalk:
     access-token-validity-seconds: 43200   # 12시간 (api-spec.md 1.2)
   kakao:
     rest-api-key: ${KAKAO_REST_API_KEY}
+    base-url: https://dapi.kakao.com
+    connect-timeout: 3s
+    read-timeout: 5s
+  book:
+    search-limit:                         # 책 검색 호출 제한 (제안, 개발_적용_가이드.md 4장)
+      guest-per-minute: 30                # 비회원: IP 기준
+      guest-per-day: 500
+      member-per-minute: 60               # 회원: 계정 기준
+      member-per-day: 1000
   shelf:
     stage-thresholds: 6, 21               # 서재 성장 단계 경계값 (prd.md 4.4)
   upload:
