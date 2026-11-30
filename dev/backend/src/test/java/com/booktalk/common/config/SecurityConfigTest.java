@@ -14,7 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * 경로 권한표(api-spec.md 10장)와 401·403 오류 모양(api-spec.md 1.4) 확인.
- * 아직 컨트롤러가 없으므로 Security를 통과하면 404 NOT_FOUND가 나온다.
+ * 아직 컨트롤러가 없는 경로로 확인하므로 Security를 통과하면 404 NOT_FOUND가 나온다.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -35,7 +35,8 @@ class SecurityConfigTest {
 
     @Test
     void 회원_토큰이면_회원_경로를_통과한다() throws Exception {
-        mockMvc.perform(get("/api/members/me").header("Authorization", bearer(Role.USER)))
+        // 아직 만들지 않은 회원 경로로 본다. /api/members/me는 구현돼 DB의 회원 유무에 따라 결과가 달라진다.
+        mockMvc.perform(get("/api/members/me/posts").header("Authorization", bearer(Role.USER)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }

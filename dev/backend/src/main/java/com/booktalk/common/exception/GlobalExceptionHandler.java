@@ -2,6 +2,7 @@ package com.booktalk.common.exception;
 
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -50,11 +51,15 @@ public class GlobalExceptionHandler {
         return toResponse(ErrorResponse.invalidInput(errors));
     }
 
-    /** 본문이 JSON이 아니거나 타입이 틀림, 필수 쿼리 누락, 경로·쿼리 타입 불일치. */
+    /**
+     * 본문이 JSON이 아니거나 타입이 틀림, 필수 쿼리 누락, 경로·쿼리 타입 불일치,
+     * 쿼리 값이 UTF-8로 풀리지 않음(예: 한글 닉네임을 다른 인코딩으로 보낸 중복 확인 요청).
+     */
     @ExceptionHandler({
             HttpMessageNotReadableException.class,
             MissingServletRequestParameterException.class,
-            MethodArgumentTypeMismatchException.class
+            MethodArgumentTypeMismatchException.class,
+            InvalidParameterException.class
     })
     public ResponseEntity<ErrorResponse> handleBadRequest(Exception e) {
         return toResponse(ErrorResponse.invalidInput(List.of()));
