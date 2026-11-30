@@ -79,7 +79,8 @@
 | 403 | `FORBIDDEN` | 권한 없음(일반 회원이 관리자 API, 방장 아닌 사람이 방 설정, 남의 글 수정) |
 | 403 | `PRIVATE_SHELF` | 주인·관리자가 아닌 사람이 비공개 서재 조회 |
 | 403 | `NOT_PARTICIPANT` | 참여하지 않은 대화방의 메시지 조회·전송 |
-| 404 | `NOT_FOUND` | 책·방·글·댓글·서재가 없음(소프트 삭제된 글 포함) |
+| 404 | `NOT_FOUND` | 책·방·글·댓글·서재가 없음(소프트 삭제된 글 포함), 없는 경로 |
+| 405 | `METHOD_NOT_ALLOWED` | 경로는 있지만 지원하지 않는 메서드(예: `DELETE /api/auth/login`) |
 | 409 | `DUPLICATE_EMAIL`, `DUPLICATE_NICKNAME` | 가입·닉네임 변경 시 중복 |
 | 409 | `ROOM_FULL` | 정원이 찬 방에 입장 |
 | 409 | `ROOM_CLOSED` | 종료·폐쇄된 방에 입장(처음 입장)·메시지 전송·설정 변경 |
@@ -543,6 +544,7 @@
 
 ## 변경 이력
 
+- 2026-11-30: 오류 코드 `405 METHOD_NOT_ALLOWED` 추가(지원하지 않는 메서드가 500으로 떨어지지 않게), `NOT_FOUND`에 없는 경로 포함.
 - 2026-11-26(5): "책" 메뉴 첫 화면 API 2개 추가(`GET /api/works/most-talked`, `GET /api/works/most-read`, 배열 응답, 대표 판본은 가장 먼저 저장된 판본, 1분 캐시 제안), 10장 `permitAll`에 추가.
 - 2026-11-26(4): 토큰 방식 제안(액세스 토큰만, 12시간, HS256, `localStorage`, 재발급 없음), 비밀번호·닉네임 입력 규칙 제안. 10장 권한표에 `/ws/**` `permitAll` 추가(브라우저 WebSocket은 업그레이드 요청에 헤더를 못 붙여 401로 연결이 실패하던 누락), STOMP 인증 행 분리.
 - 2026-11-26(3): 서재 성장 단계·꾸미기 아이템 반영(prd 4.4). 서재 정보에 `decor`(단계·다음 단계·놓인 아이템), 아이템 목록·놓기 API, 완독 처리 응답에 `unlocked`, 오류 코드 `ITEM_LOCKED`·`SLOT_NOT_ALLOWED` 추가.

@@ -39,7 +39,7 @@ start.spring.io에서 아래 값으로 만들어 `dev/backend/`에 두었습니�
 | Lombok | 생성자·getter (setter는 쓰지 않음, 가이드 2장 ⑧) |
 | Spring Boot DevTools | 개발 중 자동 재시작 |
 | Flyway Migration (`spring-boot-starter-flyway`, `flyway-mysql`) | 앱 시작 시 테이블 생성·변경 (4장) |
-| `io.jsonwebtoken:jjwt-api`·`jjwt-impl`·`jjwt-jackson` (0.12.x, JWT 작업 때 직접 추가) | JWT 발급·검증 |
+| `io.jsonwebtoken:jjwt-api`·`jjwt-impl`·`jjwt-jackson` (0.12.6, 2026-11-30 추가) | JWT 발급·검증 |
 
 - 캐시(Spring Cache), 테스트(JUnit 5, `spring-boot-starter-test`)는 기본 포함·추가 설정 없이 씁니다.
 - 생성형 AI SDK는 서비스를 정한 뒤 추가합니다 (미확정).
@@ -121,16 +121,17 @@ booktalk:
 - 관리자 계정을 만드는 API는 없습니다(prd.md 3장). 회원가입 후 `03_make_admin.sql`로 권한만 바꿉니다. 비밀번호 해시를 SQL에 적지 않기 위해서입니다.
 - 시연용 계정(읽은 권수 3·12·26권, prd.md 4.4)은 실제 카카오 책 데이터가 필요하므로 서재 기능을 만든 뒤 API로 만듭니다 (미확정).
 
-### 4.1 `validate`에서 걸리기 쉬운 엔티티 매핑 (확인 필요)
+### 4.1 `validate`에서 걸리기 쉬운 엔티티 매핑
 
-Hibernate의 MySQL 기본 타입이 SQL과 달라 `validate`가 실패할 수 있는 곳입니다. 첫 엔티티를 만들 때 실제로 확인하고 이 표를 고칩니다.
+Hibernate의 MySQL 기본 타입이 SQL과 달라 `validate`가 실패할 수 있는 곳입니다. 엔티티를 만들 때 실제로 확인하고 이 표를 고칩니다.
 
-| SQL 타입 | 엔티티 | 맞추는 방법 (후보) |
+| SQL 타입 | 엔티티 | 맞추는 방법 |
 |---|---|---|
-| `VARCHAR(20)` 상태·종류 값 | `@Enumerated(EnumType.STRING)` | Hibernate가 MySQL `ENUM`을 기대할 수 있음 → `@JdbcTypeCode(SqlTypes.VARCHAR)` |
-| `BOOLEAN`(= `TINYINT(1)`) | `boolean` | `bit`를 기대할 수 있음 → `@JdbcTypeCode(SqlTypes.TINYINT)` 또는 `columnDefinition` |
-| `TEXT` | `String` | `@Column(columnDefinition = "TEXT")` |
-| `CHAR(13)` | `String` | `@Column(columnDefinition = "CHAR(13)")` |
+| `VARCHAR(20)` 상태·종류 값 | `@Enumerated(EnumType.STRING)` | **확인됨(2026-11-30, `Member.role`)**: 추가 설정 없이 통과. `@JdbcTypeCode`는 붙이지 않음 |
+| `DATETIME(6)` 시각 | `LocalDateTime` | **확인됨(2026-11-30)**: 통과. `created_at`·`updated_at`은 `BaseCreatedEntity`·`BaseTimeEntity`를 상속(JPA Auditing이 채움) |
+| `BOOLEAN`(= `TINYINT(1)`) | `boolean` | (미확인) `bit`를 기대할 수 있음 → `@JdbcTypeCode(SqlTypes.TINYINT)` 또는 `columnDefinition` |
+| `TEXT` | `String` | (미확인) `@Column(columnDefinition = "TEXT")` |
+| `CHAR(13)` | `String` | (미확인) `@Column(columnDefinition = "CHAR(13)")` |
 
 막히는 시간이 길어지면 `ddl-auto: none`(검증 생략)으로 바꾸고 이 문서에 남깁니다.
 
@@ -172,5 +173,6 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 변경 이력
 
+- 2026-11-30: jjwt 0.12.6 추가. 4.1에 enum·`DATETIME(6)` 매핑 확인 결과 반영. 로그 파일은 실행 폴더의 `logs/`(`logback-spring.xml`).
 - 2026-11-29: 백엔드 프로젝트 생성(Spring Boot 4.2.0, Gradle 9.9.2). 테이블 생성을 SQL 손 실행에서 Flyway 마이그레이션으로 변경(`01_schema`·`02_seed_items` → `V1`·`V2`, 초기화용 `01_drop_all_tables.sql` 추가). application.yml에 Flyway 설정 추가.
 - 2026-11-26: 최초 작성. Java 25·Spring Boot 4.x·Gradle Wrapper, 패키지 루트 `com.booktalk`, `.env.local`을 Spring 설정으로 직접 읽기, 스키마는 SQL + `ddl-auto: validate`, 관리자는 가입 후 SQL로 권한 변경, 프론트 라이브러리, 실행 방법(모두 제안).

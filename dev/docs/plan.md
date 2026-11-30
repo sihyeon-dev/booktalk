@@ -4,17 +4,17 @@
 > 작업을 끝내면 `- [ ]`를 `- [x]`로 바꾸고, 계획이 바뀌면 맨 아래 "변경 이력"에 남깁니다. 노션 진행상황(한 일의 기록)과 달리 이 문서는 **앞으로 할 일**을 봅니다.
 > 표시: `[BE]` 백엔드, `[FE]` 프론트, `(제안)` 확정 전 계획. 우선순위 표시 `핵심 / 중요 / 후순위`는 prd.md 8장입니다.
 
-## 0. 지금 상태 (2026-11-29)
+## 0. 지금 상태 (2026-11-30)
 
 | 항목 | 상태 |
 |---|---|
-| 현재 단계 | 2단계(11/26~28)가 밀려 11/29에 진행 중 (4장 버리는 기준: 커뮤니티를 4단계로 미룰지 확인) |
+| 현재 단계 | 2단계(11/26~28)가 밀려 11/30에 진행 중 (4장 버리는 기준: 커뮤니티를 4단계로 미룰지 확인) |
 | 설계 문서 | 완료 (prd, wireframe, design-system, db-design, api-spec, architecture, 가이드, dev-setup) |
 | DB | Flyway로 전환 완료(V1 스키마, V2 아이템). 이 PC에 적용 확인: 테이블 21개 + `flyway_schema_history`, FK 35개, 아이템 15개 |
-| 백엔드·프론트 프로젝트 | 백엔드 `dev/backend` 생성(`./gradlew test` 통과), 프론트 아직 없음 |
+| 백엔드·프론트 프로젝트 | 백엔드 `dev/backend` 공통 뼈대 완료(`./gradlew test` 12개 통과), 프론트 아직 없음 |
 | 진행 방식 | **역할 분담 없음(2026-11-26 결정).** 기능을 나눠 맡지 않고 아래 순서대로 한 흐름으로 진행. 사용 한도가 차면 다른 계정에서 이어서 함(5장) |
-| 지금 하던 일 | 없음 (① 프로젝트 생성 완료) |
-| 다음 할 일 | ① [BE] `BaseTimeEntity` + JPA Auditing |
+| 지금 하던 일 | 없음 (① BE 뼈대 완료) |
+| 다음 할 일 | ① [FE] Vite + React 프로젝트 (dev-setup.md 5장) |
 
 ## 1. 작업 순서와 의존 관계 (제안)
 
@@ -51,13 +51,13 @@ flowchart LR
 **① [BE] 공통 뼈대**
 - [x] 프로젝트 생성, Gradle Wrapper, `application.yml`, Flyway (dev-setup.md 2·3·4장)
 - [x] `.env.local`에 `DB_PASSWORD`, `JWT_SECRET` 추가 (각자 PC, 팀원 PC는 따로)
-- [ ] `BaseTimeEntity` + JPA Auditing
-- [ ] `BusinessException`·`ErrorCode`·`@RestControllerAdvice` (가이드 5장, api-spec 1.4)
-- [ ] 목록 응답 모양 `Slice`·`Page`·커서 (api-spec 1.3)
-- [ ] 요청 로그 필터, Logback 파일 설정 (가이드 3·7장)
-- [ ] Security: `STATELESS`, 경로 권한표, 401·403 처리기, CORS (api-spec 10장, 가이드 8장)
-- [ ] JWT 발급·검증, `OncePerRequestFilter` (api-spec 1.2)
-- [ ] 엔티티 매핑이 `validate`를 통과하는지 확인하고 dev-setup.md 4.1 갱신
+- [x] `BaseTimeEntity` + JPA Auditing
+- [x] `BusinessException`·`ErrorCode`·`@RestControllerAdvice` (가이드 5장, api-spec 1.4)
+- [x] 목록 응답 모양 `Slice`·`Page`·커서 (api-spec 1.3)
+- [x] 요청 로그 필터, Logback 파일 설정 (가이드 3·7장)
+- [x] Security: `STATELESS`, 경로 권한표, 401·403 처리기, CORS (api-spec 10장, 가이드 8장)
+- [x] JWT 발급·검증, `OncePerRequestFilter` (api-spec 1.2)
+- [x] 엔티티 매핑이 `validate`를 통과하는지 확인하고 dev-setup.md 4.1 갱신
 
 **① [FE] 공통 뼈대**
 - [ ] Vite + React 프로젝트, 라이브러리 설치 (dev-setup.md 5장)
@@ -159,6 +159,7 @@ flowchart LR
 
 ## 변경 이력
 
+- 2026-11-30: ① BE 뼈대 완료(시간 칼럼 기반 클래스, 예외·오류 응답, 목록 응답 3종, 요청 로그·Logback, Security·JWT·CORS, Member 엔티티로 `validate` 확인).
 - 2026-11-29: 테이블을 Flyway로 만들기로 결정(개발기록 2026-11-29). ① 첫 항목에 Flyway 포함.
 - 2026-11-26(2): 역할 분담을 하지 않기로 결정. 담당 표시를 지우고 한 흐름 순서(① BE → ① FE → ② … ⑧)로 바꿈. 0장에 "지금 하던 일·다음 할 일", 5장에 계정 전환 시 이어서 하기 규칙 추가.
 - 2026-11-26: 최초 작성. 작업 순서·의존 관계, prd 9장 5단계별 체크리스트(BE·FE), 완료 기준, 버리는 기준(11/28, 12/3, 12/6 점검, 12/6 기능 동결) 제안.
