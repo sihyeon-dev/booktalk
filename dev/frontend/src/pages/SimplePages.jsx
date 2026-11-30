@@ -33,11 +33,6 @@ export function AdminPage() {
   return <SimplePage title="관리자 페이지" description="신고 처리와 회원 조회는 ⑦ 관리자 작업에서 연결합니다." />
 }
 
-/** 회원가입 W-02 (단독 레이아웃) */
-export function SignupPage() {
-  return <SimplePage title="회원가입" description="가입 폼은 ② 회원 작업에서 연결합니다." />
-}
-
 export function NotFoundPage() {
   return <SimplePage title="없는 화면입니다" description="주소를 확인하거나 위 메뉴에서 화면을 골라 주세요." />
 }

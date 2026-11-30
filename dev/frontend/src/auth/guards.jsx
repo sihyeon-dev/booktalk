@@ -23,6 +23,13 @@ export function RequireMember({ children }) {
   return children
 }
 
+/** 회원가입 화면 가드. 로그인·회원가입은 비회원만 하므로(prd.md 3장 표) 회원이면 홈으로 보낸다. */
+export function RequireGuest({ children }) {
+  const { isMember } = useAuth()
+  if (isMember) return <Navigate to="/" replace />
+  return children
+}
+
 /** 관리자 페이지 가드. 일반 회원이면 홈으로 보내고 "권한이 없습니다"를 알린다. */
 export function RequireAdmin({ children }) {
   const { isMember, isAdmin } = useAuth()

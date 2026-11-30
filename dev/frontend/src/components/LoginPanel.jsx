@@ -17,22 +17,26 @@ export function LoginPanel() {
 function GuestPanel() {
   const { login, loginPrompt, clearLoginPrompt } = useAuth()
   const { pathname } = useLocation()
-  const [email, setEmail] = useState('')
+  // 강조는 안내를 띄운 화면에서만 보인다(다른 메뉴로 옮기면 사라짐).
+  const highlight = loginPrompt && loginPrompt.path === pathname ? loginPrompt : null
+
+  // 가입 직후에는 회원가입 화면에서 넘어오며 이 패널이 새로 그려지므로, 첫 값으로 가입한 이메일을 채운다.
+  const [email, setEmail] = useState(() => highlight?.email ?? '')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const emailRef = useRef(null)
+  const passwordRef = useRef(null)
   const id = useId()
   const errorId = `${id}-error`
 
-  // 강조는 안내를 띄운 화면에서만 보인다(다른 메뉴로 옮기면 사라짐).
-  const highlight = loginPrompt && loginPrompt.path === pathname ? loginPrompt : null
-
-  // 안내가 뜰 때마다 이메일 칸에 포커스를 준다.
+  // 안내가 뜰 때마다 포커스를 준다. 이메일이 미리 채워졌으면 비밀번호 칸으로.
   const highlightId = highlight?.id
+  const prefilled = Boolean(highlight?.email)
   useEffect(() => {
-    if (highlightId) emailRef.current?.focus()
-  }, [highlightId])
+    if (!highlightId) return
+    ;(prefilled ? passwordRef : emailRef).current?.focus()
+  }, [highlightId, prefilled])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -88,6 +92,7 @@ function GuestPanel() {
           비밀번호
         </label>
         <input
+          ref={passwordRef}
           className="bt-input"
           id={`${id}-password`}
           type="password"

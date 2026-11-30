@@ -14,4 +14,6 @@ export const LOGIN_MESSAGES = {
   required: '로그인이 필요합니다. 로그인해 주세요.',
   expired: '로그인이 만료되었습니다. 다시 로그인해 주세요.',
   memberOnlyPage: '로그인이 필요한 화면입니다. 로그인해 주세요.',
+  signupDone: '가입이 완료되었습니다. 로그인해 주세요.',
+  signin: '이메일과 비밀번호로 로그인해 주세요.',
 }

@@ -10,7 +10,8 @@ import { AuthContext, LOGIN_MESSAGES } from './authContext'
  * - session: { accessToken, member: { memberId, nickname, role }, expiresAt } 또는 null(비회원)
  * - authVersion: 로그인·로그아웃·만료로 회원 ↔ 비회원이 바뀔 때마다 1씩 오른다.
  *   레이아웃이 메인 영역에 key로 주어 현재 화면을 다시 불러온다(prd.md 3장: 로그인 후 화면 이동 없이 회원 기준으로 다시 불러오기).
- * - loginPrompt: { message, path, id } 로그인 영역 강조 요청. path 화면에서만 강조가 보인다.
+ * - loginPrompt: { message, path, id, email? } 로그인 영역 강조 요청. path 화면에서만 강조가 보인다.
+ *   email은 가입 직후 로그인 칸에 미리 채울 값이다.
  */
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(loadSession)
@@ -20,10 +21,18 @@ export function AuthProvider({ children }) {
   const [sessionEnd, setSessionEnd] = useState(null)
   const promptSeq = useRef(0)
 
-  /** 그 자리에서 로그인 안내 + 로그인 영역 강조. path를 주면 그 화면에서 띄운다(가드가 홈으로 보낼 때). */
-  const requireLogin = useCallback((message = LOGIN_MESSAGES.required, path) => {
+  /**
+   * 그 자리에서 로그인 안내 + 로그인 영역 강조. path를 주면 그 화면에서 띄운다(가드·회원가입이 홈으로 보낼 때).
+   * options.email을 주면 로그인 칸에 미리 채운다(가입 직후).
+   */
+  const requireLogin = useCallback((message = LOGIN_MESSAGES.required, path, options) => {
     promptSeq.current += 1
-    setLoginPrompt({ message, path: path ?? window.location.pathname, id: promptSeq.current })
+    setLoginPrompt({
+      message,
+      path: path ?? window.location.pathname,
+      id: promptSeq.current,
+      email: options?.email,
+    })
   }, [])
 
   const clearLoginPrompt = useCallback(() => setLoginPrompt(null), [])

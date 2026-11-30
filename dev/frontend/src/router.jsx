@@ -1,19 +1,13 @@
 import { createBrowserRouter } from 'react-router'
 import { AppRoot } from './AppRoot'
-import { RequireAdmin, RequireMember } from './auth/guards'
+import { RequireAdmin, RequireGuest, RequireMember } from './auth/guards'
 import { CommonLayout } from './layouts/CommonLayout'
 import { LibraryLayout } from './layouts/LibraryLayout'
 import { SignupLayout } from './layouts/SignupLayout'
 import { HomePage } from './pages/HomePage'
 import { MyShelfPage, ShelvesPage } from './pages/ShelfPages'
-import {
-  AdminPage,
-  BooksPage,
-  CommunityPage,
-  MyPage,
-  NotFoundPage,
-  SignupPage,
-} from './pages/SimplePages'
+import { SignupPage } from './pages/SignupPage'
+import { AdminPage, BooksPage, CommunityPage, MyPage, NotFoundPage } from './pages/SimplePages'
 
 /**
  * 화면 경로. 레이아웃 3종(architecture.md 5장):
@@ -60,7 +54,16 @@ export const router = createBrowserRouter([
       },
       {
         element: <SignupLayout />,
-        children: [{ path: 'signup', element: <SignupPage /> }],
+        children: [
+          {
+            path: 'signup',
+            element: (
+              <RequireGuest>
+                <SignupPage />
+              </RequireGuest>
+            ),
+          },
+        ],
       },
     ],
   },

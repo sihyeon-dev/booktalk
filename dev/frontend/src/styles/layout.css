@@ -114,6 +114,32 @@ body {
   flex-wrap: wrap;
 }
 
+/* ── 회원가입 폼 (W-02) ── */
+.signup-form {
+  width: auto; /* bt-panel 기본 너비(aside 320px) 대신 가운데 폼 너비(400px) */
+  gap: var(--space-4);
+}
+
+/* 입력칸(44px) 옆 중복 확인 버튼 높이를 맞춘다(bt-btn 기본 40px) */
+.signup-form .bt-input-row .bt-btn {
+  height: 44px;
+}
+
+.signup-form .bt-help {
+  margin: 0;
+}
+
+/* 패널 아래 링크 줄(bt-panel-links a)과 같은 모양의 버튼 */
+.signup-login-link {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* ── 토스트: 화면 아래 가운데에 고정 ── */
 .app-toast {
   position: fixed;
