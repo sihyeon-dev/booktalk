@@ -5,7 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 
 /**
- * 작품 구분값 정규화 (db-design.md 2장). 제목·저자는 2026-11-30에 카카오 책 검색으로 실제로 받은 값이다.
+ * 작품 구분값 정규화 (db-design.md 2장). 제목·저자는 대부분 2026-11-30에 카카오 책 검색으로 실제로 받은 값이고,
+ * 일부(전각 괄호, 대괄호, 일본어 제목, 영문 대소문자, 길이·괄호만 있는 제목)는 규칙 확인용으로 만든 값이다.
  * 같은 작품의 여러 판본(번역자·출판사·개정판·초판본·미니북)이 묶이고, 다른 작품은 묶이지 않는지 본다.
  */
 class WorkKeyNormalizerTest {
