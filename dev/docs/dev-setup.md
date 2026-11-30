@@ -40,8 +40,10 @@ start.spring.io에서 아래 값으로 만들어 `dev/backend/`에 두었습니�
 | Spring Boot DevTools | 개발 중 자동 재시작 |
 | Flyway Migration (`spring-boot-starter-flyway`, `flyway-mysql`) | 앱 시작 시 테이블 생성·변경 (4장) |
 | `io.jsonwebtoken:jjwt-api`·`jjwt-impl`·`jjwt-jackson` (0.12.6, 2026-11-30 추가) | JWT 발급·검증 |
+| `spring-boot-starter-cache` + `com.github.ben-manes.caffeine:caffeine` (버전은 Boot 관리, 2026-11-30 추가) | 카카오 검색 결과 캐시(10분, 최대 2,000건), 검색 호출 제한 카운터 (가이드 4장) |
 
-- 캐시(Spring Cache), 테스트(JUnit 5, `spring-boot-starter-test`)는 기본 포함·추가 설정 없이 씁니다.
+- 캐시는 처음에 Spring 기본(`ConcurrentMap`)으로 충분하다고 봤으나, 기본 캐시는 유지 시간·개수 제한이 없어 "짧게 캐시"를 할 수 없어 Caffeine을 더했습니다(2026-11-30). 설정은 `application.yml`의 `spring.cache`.
+- 테스트(JUnit 5, `spring-boot-starter-test`)는 기본 포함·추가 설정 없이 씁니다.
 - 생성형 AI SDK는 서비스를 정한 뒤 추가합니다 (미확정).
 
 ## 3. 설정 파일
@@ -131,7 +133,7 @@ Hibernate의 MySQL 기본 타입이 SQL과 달라 `validate`가 실패할 수 �
 | `DATETIME(6)` 시각 | `LocalDateTime` | **확인됨(2026-11-30)**: 통과. `created_at`·`updated_at`은 `BaseCreatedEntity`·`BaseTimeEntity`를 상속(JPA Auditing이 채움) |
 | `BOOLEAN`(= `TINYINT(1)`) | `boolean` | **확인됨(2026-11-30, `Bookshelf.is_public`)**: 추가 설정 없이 통과. 자바 필드 이름은 `publicShelf`, 칼럼은 `@Column(name = "is_public")`로 맞춤(자바 쪽 이름은 뜻이 드러나게 정한 것으로, 매핑과는 관계없음) |
 | `TEXT` | `String` | (미확인) `@Column(columnDefinition = "TEXT")` |
-| `CHAR(13)` | `String` | (미확인) `@Column(columnDefinition = "CHAR(13)")` |
+| `CHAR(13)` | `String` | **확인됨(2026-11-30, `Edition.isbn13`)**: `@Column(length = 13, columnDefinition = "CHAR(13)")`로 통과 |
 
 막히는 시간이 길어지면 `ddl-auto: none`(검증 생략)으로 바꾸고 이 문서에 남깁니다.
 
@@ -207,6 +209,10 @@ cd dev; npm create vite@latest frontend -- --template react
 
 - **테스트(`./gradlew test`)는 이 PC의 로컬 DB(`booktalk`)를 그대로 씁니다**(테스트용 DB·프로필 없음). DB에 쓰는 테스트는 클래스에 `@Transactional`을 붙여 끝나면 롤백하고, 이메일·닉네임처럼 유니크한 값은 매번 새로 만듭니다(`AuthControllerTest`). 롤백돼도 `AUTO_INCREMENT` 번호는 올라갑니다.
 - **devtools 재시작 주의(2026-11-30)**: `bootRun` 중에 코드를 다시 컴파일하면 devtools가 앱을 자동으로 다시 띄우는데, 이렇게 다시 뜬 앱에서 `@RestControllerAdvice`가 적용되지 않고 Spring 기본 오류 JSON(`trace` 포함)이 나온 적이 있습니다. API 응답을 확인할 때는 서버를 끄고 새로 띄웁니다.
+- **별도 트랜잭션(`REQUIRES_NEW`)으로 커밋하는 저장은 테스트 롤백으로 지워지지 않습니다**(예: `EditionWriter`의 작품·판본). 이런 테스트는 실제 책과 겹치지 않는 테스트 ISBN(`979119999…`, `BookFixtures`)을 쓰고 `@AfterEach`에서 직접 지웁니다(`BookServiceStorageTest`).
+- **실제 카카오 키로 판본 저장 확인**: 평소에는 건너뛰는 수동 테스트 `BookServiceLiveKakaoTest`를 환경변수로 켭니다. PowerShell에서 `$env:BOOKTALK_LIVE_KAKAO='true'; ./gradlew test --tests '*BookServiceLiveKakaoTest'`. 저장한 실제 책(어린 왕자 3판본, 데미안)은 지우지 않습니다.
+- **호출 제한(429) 확인**: 한도를 낮춰 띄웁니다. `./gradlew bootRun --args='--booktalk.book.search-limit.guest-per-minute=5'`. 빈 검색어처럼 400이 나는 검색도 횟수에 들어갑니다(인터셉터가 입력 검증보다 먼저 셈).
+- `bootRun`을 멈춘 뒤에도 자바 프로세스가 8080을 잡고 남을 수 있습니다. `Get-NetTCPConnection -LocalPort 8080 -State Listen`으로 확인하고 남았으면 그 PID를 종료합니다(2026-11-30).
 - 8080이 이미 쓰이고 있으면(앞서 띄운 `bootRun`이 남아 있음) `./gradlew bootRun --args='--server.port=8081'`로 다른 포트에 띄울 수 있습니다. 이때 프론트 CORS·주소는 8080 기준이므로 프론트 연결 확인에는 쓰지 않습니다.
 
 ## 7. 저장소에 넣지 않는 것
@@ -215,12 +221,13 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 8. 미확정
 
-- 4.1의 `TEXT`·`CHAR(13)` 매핑 방법(해당 엔티티를 만들 때 확인).
+- 4.1의 `TEXT` 매핑 방법(해당 엔티티를 만들 때 확인).
 - 시연용 계정 만드는 방법.
 - 배포 환경과 그에 따른 설정 프로필.
 
 ## 변경 이력
 
+- 2026-11-30(5): ③ 책 BE. Caffeine 캐시 의존성 추가(기본 캐시는 유지 시간이 없어서), 4.1 `CHAR(13)` 매핑 확인, 6장에 별도 트랜잭션 저장의 테스트 정리·실제 카카오 수동 테스트·429 확인 방법·남는 8080 프로세스 추가.
 - 2026-11-30(4): 5.2 폴더 구조에 회원가입 화면(`SignupPage`, `signupRules.js`, `RequireGuest`) 반영, `/signup`은 비회원만.
 - 2026-11-30(3): 4.1에 `BOOLEAN` 매핑 확인 결과 반영. 6장에 테스트가 로컬 DB를 쓰는 점(롤백·고유 값), devtools 자동 재시작 후 오류 형식이 달라진 사례, 8080이 쓰일 때 다른 포트로 띄우기 추가.
 - 2026-11-30(2): 프론트 프로젝트 생성(create-vite 9.4, React 19.3, Vite 8.4, oxlint). 5장에 실제 라이브러리 버전, 포트 고정·CORS 헤더 제약·`no-danger` 린트, `localStorage` 키 3개(5.1), 폴더 구조·화면 경로(5.2) 추가.

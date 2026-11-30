@@ -87,7 +87,7 @@
 | 409 | `ALREADY_IN_LIBRARY` | 같은 판본을 이미 서재에 담음 |
 | 409 | `ALREADY_LIKED` | 이미 추천·좋아요함 |
 | 409 | `ALREADY_REPORTED` | 같은 대상을 이미 신고함 |
-| 429 | `TOO_MANY_REQUESTS` | 책 검색 호출 제한 초과(횟수는 미확정) |
+| 429 | `TOO_MANY_REQUESTS` | 책 검색 호출 제한 초과(3장, 횟수는 제안). 응답 헤더 `Retry-After: 60` |
 | 502 | `BOOK_API_ERROR` | 카카오 도서 API 호출 실패 |
 | 502 | `AI_API_ERROR` | 재독 가이드 AI 호출 실패 |
 | 500 | `INTERNAL_ERROR` | 예상하지 못한 서버 오류(원인은 로그에만 남김) |
@@ -96,6 +96,8 @@
 
 대화방 개설, 서재 담기, 책추천 글 작성처럼 책을 고르는 요청은 **`isbn13`만** 보냅니다. 서버는 그 ISBN으로 우리 DB(`edition`)를 먼저 찾고, 없으면 카카오에 `target=isbn`으로 다시 조회해 작품·판본을 저장합니다(db-design.md 7장 트랜잭션).
 이유: 프론트가 보낸 제목·저자를 그대로 믿으면 잘못된 책 정보가 DB에 들어갈 수 있고, 작품 구분값(`work_key`)을 서버 한 곳에서만 만들어야 같은 작품이 갈라지지 않기 때문입니다.
+
+- 구현(2026-11-30): 서버는 `BookService.getOrCreateEdition(isbn13)` 하나로 처리합니다. 요청 DTO의 `isbn13`에는 `@ValidIsbn13`(13자리 숫자, 978·979로 시작, 검사 숫자)을 붙여 틀리면 `400 INVALID_INPUT`(`errors[].field = "isbn13"`), 값이 없으면 `400 ISBN13_REQUIRED`, 카카오에도 그 ISBN13이 없으면 `404 NOT_FOUND`, 카카오 호출 실패는 `502 BOOK_API_ERROR`입니다.
 
 ## 2. 인증·회원 (`auth`, `member`)
 
@@ -158,8 +160,10 @@
 | GET | `/api/works/most-talked?size=10` | 누구나 | "책" 메뉴 첫 화면: 지금 대화가 많은 책 | 중요 |
 | GET | `/api/works/most-read?size=10` | 누구나 | "책" 메뉴 첫 화면: 북톡에서 많이 읽은 책 | 중요 |
 
-- 검색 요청 값은 카카오와 같습니다: `target` = `title`/`isbn`/`publisher`/`person`(생략하면 전체), `sort` = `accuracy`(기본)/`latest`, `size` 최대 50. `page`는 우리 규칙대로 0부터 받고 서버가 카카오의 1부터로 바꿉니다.
-- 같은 검색은 서버에서 짧게 캐시합니다(prd.md 4.2).
+- 검색 요청 값은 카카오와 같습니다: `target` = `title`/`isbn`/`publisher`/`person`(생략하면 전체), `sort` = `accuracy`(기본)/`latest`, `size` 1~50(기본 20). `page`는 우리 규칙대로 0부터 받고(0~49, 카카오 최대 50페이지) 서버가 카카오의 1부터로 바꿉니다. `query`는 앞뒤 공백을 빼고 1~100자입니다. 이 범위를 벗어나면 `400 INVALID_INPUT`이고 `errors[].field`가 `query`·`target`·`sort`·`page`·`size` 중 하나입니다.
+- 응답은 무한 스크롤 모양(1.3)이고 `hasNext`는 카카오 `meta.is_end`의 반대입니다. 전체 개수는 보내지 않습니다.
+- 같은 검색(검색어·대상·정렬·페이지·크기가 모두 같음)은 서버 메모리에 **10분** 캐시합니다(제안, prd.md 4.2). ISBN13 조회(책 상세·판본 저장)도 10분 캐시하며 "없음" 결과도 캐시합니다. 실패는 캐시하지 않습니다.
+- **호출 제한(제안, 2026-11-30)**: 비회원은 접속 IP당 **1분 30회·하루 500회**, 회원은 계정당 **1분 60회·하루 1,000회**. 넘으면 `429 TOO_MANY_REQUESTS` + `Retry-After: 60`. 검색 API에만 걸리고 상세에는 걸리지 않습니다. 캐시로 응답한 검색과 400이 나는 검색도 횟수에 들어갑니다(인터셉터가 먼저 셈). 근거는 개발_적용_가이드.md 4장.
 
 **검색 결과의 한 항목**
 
@@ -178,14 +182,15 @@
 }
 ```
 
-- `isbn13`이 없는 책은 `null`이고 `selectable: false`입니다. 프론트는 "담을 수 없는 책"으로 표시합니다(prd.md 4.4 책 추가 팝업).
-- `inMyShelf`는 토큰이 있을 때만 계산합니다(이미 담은 판본 표시).
+- `isbn13`이 없는 책은 `null`이고 `selectable: false`입니다. 카카오가 ISBN이 아닌 13자리 코드(서점 내부 코드·상품 바코드·전자책 코드)만 준 책도 `null`입니다(db-design.md 4장 edition). 프론트는 "담을 수 없는 책"으로 표시합니다(prd.md 4.4 책 추가 팝업).
+- 값이 없는 칸(`publisher`, `publishedDate`, `thumbnailUrl`, `description`)은 `null`, 저자·번역자가 없으면 `[]`입니다.
+- `inMyShelf`는 토큰이 있을 때만 계산합니다(이미 담은 판본 표시). **⑤ 서재를 만들기 전까지는 항상 `false`입니다**(2026-11-30, 서재 책 테이블을 다루는 코드가 아직 없음).
 
 **책 상세** `GET /api/books/{isbn13}`
 
 ```json
 {
-  "isbn13": "9788932917245", "title": "어린 왕자", "authors": ["앙투안 드 생텍쥐페리"],
+  "isbn13": "9788932917245", "title": "어린 왕자", "authors": ["앙투안 드 생텍쥐페리"], "translators": ["김화영"],
   "publisher": "문학동네", "publishedDate": "2007-10-25",
   "thumbnailUrl": "https://...", "description": "...", "price": 9000, "salePrice": 8100,
   "workId": 12,
@@ -209,7 +214,10 @@
 - 같은 화면을 짧은 시간에 여러 번 불러도 되도록 결과를 서버 메모리에 1분 캐시합니다(제안).
 
 - 아직 우리 DB에 저장되지 않은 책은 `workId`가 `null`이고 `readerCount`는 0입니다. 이때 프론트는 대화방·추천글 목록을 부르지 않고 빈 상태("첫 대화방을 만들어 보세요")를 보여 줍니다.
-- `readerCount`는 그 작품을 한 번 이상 완독한 회원 수입니다(db-design.md 6장).
+- **책 상세는 저장하지 않습니다.** 저장은 책을 고른 시점(1.5)에만 합니다. 저장된 판본이면 DB 값으로 답하고 카카오를 부르지 않습니다.
+- 오류: `isbn13` 형식이 틀리면(13자리 숫자, 978·979, 검사 숫자) `400 INVALID_INPUT`(`errors[].field = "isbn13"`), DB에도 카카오에도 없으면 `404 NOT_FOUND`, 카카오 호출 실패는 `502 BOOK_API_ERROR`.
+- `translators`를 더했습니다(2026-11-30, 같은 작품의 번역본을 구분하는 값). 값이 없는 칸은 `null`, 판매하지 않는 책의 `salePrice`는 `null`입니다.
+- `readerCount`는 그 작품을 한 번 이상 완독한 회원 수입니다(db-design.md 6장). **⑤ 서재를 만들기 전까지는 `readerCount`는 0, `inMyShelf`는 `false`입니다**(2026-11-30).
 
 ## 4. 대화방 (`chat`)
 
@@ -547,11 +555,12 @@
 - 게시글 조회 수 중복 방지 여부.
 - SockJS 사용 여부, STOMP 사건 알림(`event`) 형식.
 - 재독 가이드 응답 형식.
-- 책 검색 호출 제한 횟수.
+- 책 검색 호출 제한 횟수: 2026-11-30 제안값으로 구현(3장). 실제 사용량을 보고 조정.
 - 서재 꾸미기: 아이템 목록·기준값, 자리 이름(`slot`), `theme` 값 형식, 3D 보기용 표지 이미지 프록시 필요 여부.
 
 ## 변경 이력
 
+- 2026-11-30(4): 3장 책 검색·상세 구현에 맞춰 확정. 검색 입력 범위(`query` 1~100자, `page` 0~49, `size` 1~50, `target`·`sort` 허용값)와 오류 칸, 캐시 10분, 호출 제한 제안값(비회원 IP 1분 30·하루 500, 회원 1분 60·하루 1,000)과 `Retry-After`, 상세는 저장하지 않음, 상세 응답에 `translators` 추가, ISBN13 형식(검사 숫자)·오류 코드, `inMyShelf`·`readerCount`는 ⑤ 전까지 `false`·0. 1.5에 `getOrCreateEdition` 오류 코드.
 - 2026-11-30(3): 2장 회원 API 구현에 맞춰 내 정보 응답 필드 확정(`memberId`·`nickname`·`role`, 로그인 `member`와 같은 DTO), `role`은 DB 기준, 회원이 없으면 `401 LOGIN_REQUIRED`. 중복 확인에도 형식 규칙 적용(틀리면 `400`), 비밀번호 확인 불일치는 `passwordConfirm` 칸으로 알림, 입력 규칙의 실제 정규식(완성형 한글만, 비밀번호 공백 불가) 명시.
 - 2026-11-30(2): 2장에 내 정보 `GET /api/members/me` 응답의 최소 필드(`memberId`, `nickname`, `role`) 추가(프론트 뼈대가 새로고침 후 이 이름으로 읽음).
 - 2026-11-30: 오류 코드 `405 METHOD_NOT_ALLOWED` 추가(지원하지 않는 메서드가 500으로 떨어지지 않게), `NOT_FOUND`에 없는 경로 포함.
