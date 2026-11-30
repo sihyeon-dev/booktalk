@@ -152,7 +152,7 @@ cd dev; npm create vite@latest frontend -- --template react
 | `axios` | 1.21.1 | API 호출. 요청 인터셉터로 `Authorization` 헤더, 응답 인터셉터로 오류 모양 통일·`401 LOGIN_REQUIRED` 처리 |
 | `@stomp/stompjs` | 7.5.0 | 대화방 실시간 채팅(④에서 사용) |
 | `lucide-react` | 1.84.0 | 아이콘 (design-system.md 4장) |
-| 드래그 라이브러리 | - | 서재 책 순서 바꾸기. 서재 단계에서 정함 (미확정) |
+| 드래그 라이브러리 | 쓰지 않음 (2026-11-30) | 서재 책 순서는 브라우저 기본 drag and drop과 책 패널의 "앞으로·뒤로" 버튼으로 바꿈. 옮기는 대상이 책장 목록 하나이고 데스크톱 기준이라 라이브러리(`dnd-kit` 등)를 더하지 않음. 터치 화면에서 끌어 놓기가 필요해지면 다시 검토 |
 
 - 상태 관리 라이브러리는 쓰지 않고 로그인 상태만 React Context로 공유합니다. 전역으로 나눌 상태가 로그인 정보 하나뿐이기 때문입니다. 토스트도 Context 하나(한 번에 하나만 띄움)로 둡니다.
 - API 주소는 `http://localhost:8080`을 코드의 기본값으로 둡니다(`src/api/client.js`). 비밀 값이 아니므로 프론트에 `.env`가 필요 없습니다. 서버 CORS가 5173을 허용하므로 Vite 프록시는 쓰지 않습니다(개발_적용_가이드.md 3장).
@@ -181,13 +181,13 @@ cd dev; npm create vite@latest frontend -- --template react
 | `main.jsx` | CSS를 `tokens.css` → `components.css` → `layout.css` 순서로 불러오고 라우터 시작 |
 | `router.jsx`, `AppRoot.jsx` | 화면 경로와 레이아웃 연결. `AppRoot`가 토스트·로그인 상태 Provider를 라우터 안쪽 맨 위에 둠 |
 | `routes.js` | 회원 전용 화면 경로(`/shelf`, `/mypage`, `/admin`, `/rooms`) |
-| `api/` | `client.js`(axios 인스턴스, `ApiError`, 인터셉터), `tokenStorage.js`(5.1), `auth.js`(중복 확인·회원가입·로그인·내 정보), `books.js`(책 검색·상세), `rooms.js`(대화방 REST). 기능 묶음마다 `api/<도메인>.js`를 추가 |
+| `api/` | `client.js`(axios 인스턴스, `ApiError`, 인터셉터), `tokenStorage.js`(5.1), `auth.js`(중복 확인·회원가입·로그인·내 정보), `books.js`(책 검색·상세), `rooms.js`(대화방 REST), `shelves.js`(내 서재). 기능 묶음마다 `api/<도메인>.js`를 추가 |
 | `auth/` | `AuthProvider.jsx`(로그인 상태), `authContext.js`(`useAuth`, 안내 문구), `guards.jsx`(`RequireMember`, `RequireAdmin`, 회원가입용 `RequireGuest`), `signupRules.js`(가입 입력 규칙, 백엔드 `SignupRules`와 같은 정규식·문구) |
 | `layouts/` | 레이아웃 3종: `CommonLayout`, `LibraryLayout`, `SignupLayout` (architecture.md 5장) |
 | `chat/` | 대화방 부품: `useRoomSocket.js`(STOMP 연결·구독·재연결·보내기), `RoomCard.jsx`(대화방 카드), `RoomFormModal.jsx`(개설 W-05·방 설정 팝업), `useSliceList.js`(무한 스크롤 목록 상태·맨 아래 감지), `roomRules.js`(입력 규칙·시각 표시, 서버와 같은 값) |
-| `components/` | `Modal`(팝업: 고정 덮개·Esc·초점), `Header`, `LoginPanel`, `AsideExtra`(화면별 오른쪽 영역 내용), `ToastProvider`, `PagePlaceholder`, `BookCover`(카카오 표지, 없거나 못 불러오면 기본 표지), `bookFormat.js`(책등 색 번호·저자/날짜/가격 문구) |
-| `pages/` | 화면. `SignupPage`(W-02), `BooksPage`(W-20 검색 전·W-03 검색 결과), `BookDetailPage`(W-04, 이 책의 대화방·개설 팝업), `HomePage`(W-01·W-19), `ChatRoomPage`(W-06) 완료, 나머지는 뼈대 자리(`ShelfPages`, `SimplePages`)이고 묶음마다 자기 파일로 채움 |
-| `styles/` | `tokens.css`·`components.css`(디자인 시스템 사본, 손대지 않음), `layout.css`(북톡 화면 틀과 보완 규칙) (design-system.md 4장) |
+| `components/` | `Modal`(팝업: 고정 덮개·Esc·초점), `Header`, `LoginPanel`, `AsideExtra`(화면별 오른쪽 영역 내용), `ToastProvider`, `PagePlaceholder`, `BookCover`(카카오 표지, 없거나 못 불러오면 기본 표지), `bookFormat.js`(책등 색 번호·저자/날짜/가격 문구). `components/shelf/`: 책장 `Bookcase`, 책 패널 `BookPanel`, 책 추가 팝업 `AddBookModal`, 책 상세의 `AddToShelfButton`, 내 서재 상태 `useMyShelf.js`, 상태 문구·단 나누기·순서 계산 `shelfFormat.js` |
+| `pages/` | 화면. `SignupPage`(W-02), `BooksPage`(W-20 검색 전·W-03 검색 결과), `BookDetailPage`(W-04, 이 책의 대화방·개설 팝업), `HomePage`(W-01·W-19), `ChatRoomPage`(W-06), `ShelfPages`의 내 서재(W-11) 완료, 나머지는 뼈대 자리(`ShelfPages`의 서재 탐색, `SimplePages`)이고 묶음마다 자기 파일로 채움 |
+| `styles/` | `tokens.css`·`components.css`(디자인 시스템 사본, 손대지 않음), `layout.css`(북톡 화면 틀과 보완 규칙), `shelf.css`(서재 화면 규칙, 서재 화면·팝업이 불러옴) (design-system.md 4장) |
 
 | 화면 경로 | 레이아웃 | 권한 |
 |---|---|---|
@@ -231,6 +231,7 @@ cd dev; npm create vite@latest frontend -- --template react
 ## 변경 이력
 
 - 2026-12-01: ④ 대화방 FE 반영. `chat/` 폴더, `api/rooms.js`, `Modal`, 화면 경로 `/rooms/:roomId`(회원), 홈 목록 조건 주소.
+- 2026-11-30(⑤ 서재): 5장에 드래그 라이브러리를 쓰지 않기로 한 이유, 5.2에 서재 파일 추가.
 - 2026-11-30(5): ③ 책 BE. Caffeine 캐시 의존성 추가(기본 캐시는 유지 시간이 없어서), 4.1 `CHAR(13)` 매핑 확인, 6장에 별도 트랜잭션 저장의 테스트 정리·실제 카카오 수동 테스트·429 확인 방법·남는 8080 프로세스 추가.
 - 2026-11-30(4): 5.2 폴더 구조에 회원가입 화면(`SignupPage`, `signupRules.js`, `RequireGuest`) 반영, `/signup`은 비회원만.
 - 2026-11-30(4): 5.2에 ③ 책 FE 파일(`api/books.js`, `BookCover`, `bookFormat.js`, `BooksPage`, `BookDetailPage`)과 `/books/:isbn13` 경로, 검색 조건을 주소에 두는 이유 추가.
