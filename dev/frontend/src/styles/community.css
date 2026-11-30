@@ -1,0 +1,547 @@
+/* 커뮤니티 화면(W-08·W-09·W-10) 보완 규칙. components.css(디자인 시스템 사본)에 없는 글 목록 표·댓글·글 본문.
+ * 값은 tokens.css 변수만 쓴다(design-system.md 4장). */
+
+/* ── 목록 W-08 ── */
+.community-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.community-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+.community-select {
+  flex: none;
+  width: 132px;
+  cursor: pointer;
+}
+
+.community-search {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+}
+
+.community-search .bt-btn {
+  height: 44px;
+}
+
+.post-list[aria-busy='true'] {
+  opacity: 0.55;
+}
+
+.post-table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.post-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.post-table th {
+  box-sizing: border-box; /* 열 너비에 안쪽 여백을 포함해, 좁은 화면에서도 제목 열이 남게 한다 */
+  padding: var(--space-3) var(--space-2);
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink-subtle);
+  border-bottom: 1px solid var(--line);
+}
+
+.post-table td {
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.post-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.post-table th:first-child,
+.post-table td:first-child {
+  padding-left: var(--space-4);
+}
+
+.post-table th:last-child,
+.post-table td:last-child {
+  padding-right: var(--space-4);
+}
+
+.post-col-category {
+  width: 84px;
+}
+
+.post-col-writer {
+  width: 108px;
+}
+
+.post-col-date {
+  width: 88px; /* "2025.11.26" */
+}
+
+.post-col-count {
+  width: 52px;
+}
+
+.post-table th.post-col-count:last-child {
+  width: 60px;
+}
+
+.post-cell-title a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.post-cell-title a:hover .post-title-text {
+  text-decoration: underline;
+}
+
+.post-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.post-comment-count {
+  flex: none;
+  color: var(--cloth);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.post-cell-writer {
+  color: var(--ink-muted);
+}
+
+.post-cell-num {
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.post-row-current {
+  background: var(--cloth-soft);
+}
+
+.post-row-current .post-cell-title a {
+  font-weight: 700;
+}
+
+.post-pages {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+
+/* ── 상세 W-09 ── */
+.post-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.post-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.post-title {
+  overflow-wrap: anywhere;
+}
+
+.post-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.post-meta b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.post-owner-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.post-owner-actions a {
+  text-decoration: none;
+}
+
+.post-book {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  color: inherit;
+  text-decoration: none;
+}
+
+.post-book:hover {
+  border-color: var(--line-strong);
+}
+
+.post-book:focus-visible {
+  outline: 2px solid var(--cloth);
+  outline-offset: 2px;
+}
+
+.post-book-mat {
+  width: 104px;
+  padding: var(--space-4) 0;
+}
+
+.post-book-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+.post-book-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ink-subtle);
+}
+
+.post-book-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 700;
+}
+
+.post-book-more {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--cloth);
+}
+
+.post-content {
+  font-size: 15px;
+  line-height: 26px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 78px;
+}
+
+.post-actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.post-liked,
+.post-liked:hover {
+  background: var(--cloth-soft);
+  border-color: var(--cloth);
+  color: var(--cloth);
+}
+
+.post-more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-7);
+}
+
+.aside-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+.bt-panel > a.bt-btn {
+  text-decoration: none;
+}
+
+/* ── 댓글 ── */
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.comments-count {
+  color: var(--cloth);
+}
+
+.comments-empty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+.comment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.comment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.comment:last-child {
+  border-bottom: 0;
+}
+
+.comment-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: 32px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.comment-writer {
+  font-weight: 600;
+}
+
+.comment-time {
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.comment-actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.comment-content {
+  margin: 0;
+  font-size: 15px;
+  line-height: 24px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comment-deleted p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-subtle);
+}
+
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* bt-input(한 줄, 44px)을 여러 줄 입력으로 */
+.bt-input.comment-input,
+.bt-input.post-textarea {
+  flex: none;
+  width: 100%;
+  height: auto;
+  padding: var(--space-3);
+  line-height: 24px;
+  resize: vertical;
+}
+
+.comment-input:read-only {
+  cursor: pointer;
+}
+
+.comment-form .bt-help,
+.post-form .bt-help {
+  margin: 0;
+}
+
+.comment-form-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.comment-length,
+.post-length {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.post-length {
+  align-self: flex-end;
+}
+
+/* ── 삭제 확인 팝업 (<dialog> + bt-modal) ── */
+.confirm-dialog {
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  width: 400px;
+}
+
+/* display를 bt-modal이 지정하므로, 닫힌 dialog는 다시 감춘다 */
+.confirm-dialog:not([open]) {
+  display: none;
+}
+
+.confirm-dialog::backdrop {
+  background: var(--scrim);
+}
+
+.confirm-dialog-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--ink-muted);
+}
+
+/* ── 글쓰기 W-10 ── */
+.post-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.post-form .bt-field {
+  width: auto;
+}
+
+.post-form .bt-field > .bt-sort {
+  align-self: flex-start;
+}
+
+.bt-input.post-textarea {
+  min-height: 280px;
+}
+
+.post-form-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.post-form-foot a {
+  text-decoration: none;
+}
+
+.book-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.book-picker .bt-input-row .bt-btn {
+  height: 44px;
+}
+
+.book-picker-status {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+.book-picker-results {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-3);
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.book-picker-results li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.book-picker-results li:last-child {
+  border-bottom: 0;
+}
+
+.book-picker-results .bt-cover {
+  width: 40px;
+  height: 58px;
+  box-shadow: none;
+}
+
+.picked-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.picked-title {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.picked-meta {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}

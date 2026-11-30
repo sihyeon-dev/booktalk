@@ -7,10 +7,13 @@ import { SignupLayout } from './layouts/SignupLayout'
 import { BookDetailPage } from './pages/BookDetailPage'
 import { BooksPage } from './pages/BooksPage'
 import { ChatRoomPage } from './pages/ChatRoomPage'
+import { CommunityPage } from './pages/CommunityPage'
 import { HomePage } from './pages/HomePage'
 import { MyShelfPage, ShelvesPage } from './pages/ShelfPages'
+import { PostDetailPage } from './pages/PostDetailPage'
+import { PostWritePage } from './pages/PostWritePage'
 import { SignupPage } from './pages/SignupPage'
-import { AdminPage, CommunityPage, MyPage, NotFoundPage } from './pages/SimplePages'
+import { AdminPage, MyPage, NotFoundPage } from './pages/SimplePages'
 
 /**
  * 화면 경로. 레이아웃 3종(architecture.md 5장):
@@ -37,6 +40,23 @@ export const router = createBrowserRouter([
             ),
           },
           { path: 'community', element: <CommunityPage /> },
+          { path: 'community/:postId', element: <PostDetailPage /> },
+          {
+            path: 'community/write',
+            element: (
+              <RequireMember>
+                <PostWritePage />
+              </RequireMember>
+            ),
+          },
+          {
+            path: 'community/:postId/edit',
+            element: (
+              <RequireMember>
+                <PostWritePage />
+              </RequireMember>
+            ),
+          },
           { path: 'shelves', element: <ShelvesPage /> },
           {
             path: 'mypage',

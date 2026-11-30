@@ -13,11 +13,6 @@ function SimplePage({ title, description }) {
   )
 }
 
-/** 커뮤니티 목록 W-08 */
-export function CommunityPage() {
-  return <SimplePage title="커뮤니티" description="게시판은 ⑥ 커뮤니티 작업에서 연결합니다." />
-}
-
 /** 마이페이지 W-17 (회원 전용) */
 export function MyPage() {
   return <SimplePage title="마이페이지" description="내 정보 수정과 활동 내역은 후순위 작업에서 연결합니다." />

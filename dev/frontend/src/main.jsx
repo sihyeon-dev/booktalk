@@ -6,6 +6,7 @@ import { router } from './router'
 import './styles/tokens.css'
 import './styles/components.css'
 import './styles/layout.css'
+import './styles/community.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
