@@ -184,7 +184,7 @@
 
 - `isbn13`이 없는 책은 `null`이고 `selectable: false`입니다. 카카오가 ISBN이 아닌 13자리 코드(서점 내부 코드·상품 바코드·전자책 코드)만 준 책도 `null`입니다(db-design.md 4장 edition). 프론트는 "담을 수 없는 책"으로 표시합니다(prd.md 4.4 책 추가 팝업).
 - 값이 없는 칸(`publisher`, `publishedDate`, `thumbnailUrl`, `description`)은 `null`, 저자·번역자가 없으면 `[]`입니다.
-- `inMyShelf`는 토큰이 있을 때만 계산합니다(이미 담은 판본 표시). **⑤ 서재를 만들기 전까지는 항상 `false`입니다**(2026-11-30, 서재 책 테이블을 다루는 코드가 아직 없음).
+- `inMyShelf`는 토큰이 있을 때만 계산합니다(내 서재에 이미 담은 판본이면 `true`). 비회원은 항상 `false`입니다(2026-11-30 ⑤ 서재에서 연결).
 
 **책 상세** `GET /api/books/{isbn13}`
 
@@ -221,7 +221,7 @@
 - **책 상세는 저장하지 않습니다.** 저장은 책을 고른 시점(1.5)에만 합니다. 저장된 판본이면 DB 값으로 답하고 카카오를 부르지 않습니다.
 - 오류: `isbn13` 형식이 틀리면(13자리 숫자, 978·979, 검사 숫자) `400 INVALID_INPUT`(`errors[].field = "isbn13"`), DB에도 카카오에도 없으면 `404 NOT_FOUND`, 카카오 호출 실패는 `502 BOOK_API_ERROR`.
 - `translators`를 더했습니다(2026-11-30, 같은 작품의 번역본을 구분하는 값). 값이 없는 칸은 `null`, 판매하지 않는 책의 `salePrice`는 `null`입니다.
-- `readerCount`는 그 작품을 한 번 이상 완독한 회원 수입니다(db-design.md 6장). **⑤ 서재를 만들기 전까지는 `readerCount`는 0, `inMyShelf`는 `false`입니다**(2026-11-30).
+- `readerCount`는 그 작품(어느 판본이든)을 한 번 이상 완독한 회원 수이고 비회원에게도 같은 값입니다(db-design.md 6장). `inMyShelf`는 **이 판본**을 내 서재에 담았는지이며 비회원은 `false`입니다(2026-11-30 ⑤ 서재에서 연결).
 
 ## 4. 대화방 (`chat`)
 
@@ -380,6 +380,12 @@
 | GET | `/api/shelves/me/items` | 회원 | 아이템 전체(잠긴 것 포함)와 내가 얻은 것·놓은 자리 | 후순위 |
 | PUT | `/api/shelves/me/items/{itemId}/slot` | 회원 | 아이템 놓기·옮기기 `{ "slot": "DESK_LEFT" }`, 보관함으로 `{ "slot": null }` | 후순위 |
 
+**내 서재 공통 (2026-11-30 구현: 정보 조회, 책장 목록, 담기, 변경, 완독, 순서, 빼기)**
+
+- 토큰은 맞지만 회원(서재)이 DB에 없으면 `401 LOGIN_REQUIRED`입니다(2장 내 정보와 같은 이유).
+- `{shelfBookId}` API는 없는 책이면 `404 NOT_FOUND`, 다른 회원의 책이면 `403 FORBIDDEN`입니다.
+- 서재를 바꾸는 요청은 모두 서재의 갱신 시각을 함께 갱신합니다(서재 탐색의 최근 갱신순).
+
 **내 서재 정보** `GET /api/shelves/me`
 
 ```json
@@ -394,8 +400,12 @@
 }
 ```
 
-- `decor.stage`: 성장 단계 `DESK` / `SMALL_SHELF` / `LIBRARY`. 서버가 최고 읽은 권수(`max_read_count`)로 계산합니다(prd 4.4, 내려가지 않음). 마지막 단계면 `nextStage`는 `null`.
+- `decor.stage`: 성장 단계 `DESK` / `SMALL_SHELF` / `LIBRARY`. 서버가 최고 읽은 권수(`max_read_count`)로 계산합니다(prd 4.4, 내려가지 않음). 마지막 단계면 `nextStage`는 `null`. `readCountNeeded`는 그 단계가 되는 읽은 권수(경계값, 서버 설정 `booktalk.shelf.stage-thresholds`)입니다. 남은 권수가 아닙니다.
+- `decor.placedItems`는 **⑧ 서재 꾸미기를 만들기 전까지 항상 `[]`** 입니다(2026-11-30).
+- `stats`: `bookCount` 담은 책 수, `readCount` 회독 수 1 이상인 책 수, `finishedThisMonth` 이번 달(한국 시간) 완독 이력 수(같은 책을 두 번 완독하면 2), `likeCount` 받은 좋아요.
 - 다른 사람 서재 정보(`GET /api/shelves/{shelfId}`)에도 같은 `decor`가 붙습니다(읽기 전용).
+
+**책장 목록** `GET /api/shelves/me/books` → `200`: 아래 "서재 책 한 권"의 **배열**(`sortOrder` 순). 빈 책장은 `[]`입니다.
 
 **아이템 목록** `GET /api/shelves/me/items`
 
@@ -424,7 +434,27 @@
 ```
 
 - `unlocked.stage`는 이번 완독으로 단계가 올랐을 때만 값이 있고 아니면 `null`, `items`는 새로 열린 아이템(없으면 빈 배열)입니다. 프론트는 이것으로 "서재가 작은 책장으로 커졌습니다", "새 아이템을 얻었습니다"를 띄웁니다.
-- 읽기 상태를 `DONE`으로 바꾸는 `PATCH`와 `DONE`으로 담는 책 담기도 같은 해금 판정을 거치고 같은 `unlocked`를 응답에 붙입니다(제안).
+- **`items`는 ⑧ 아이템 해금을 만들기 전까지 항상 `[]`** 입니다(2026-11-30). 최고 읽은 권수(`max_read_count`)는 지금부터 갱신하므로, ⑧에서 이 값으로 이미 조건을 채운 아이템을 한꺼번에 열 수 있습니다. 단계 상승·아이템 알림 화면도 ⑧에서 붙입니다(지금 프론트는 `unlocked`를 쓰지 않음).
+- 지금 읽기 상태와 관계없이 부를 수 있습니다. 상태를 `DONE`으로, 회독 수 +1, 최근 완독일을 오늘(한국 시간)로 바꾸고 완독 이력을 한 건 쌓습니다. 요청 본문은 없습니다.
+- 읽기 상태를 `DONE`으로 바꾸는 `PATCH`와 `DONE`으로 담는 책 담기도 **완독 1회**이며 같은 해금 판정을 거치고, 응답의 서재 책에 같은 `unlocked`를 붙입니다. 완독하지 않은 응답에는 `unlocked` 칸이 없습니다.
+
+**읽기 상태·한줄평·표지 변경** `PATCH /api/shelves/me/books/{shelfBookId}` → `200`: 서재 책 한 권
+
+```json
+{ "readStatus": "READING", "oneLineReview": "다시 읽는 중", "coverSource": "NONE" }
+```
+
+- 바꿀 값만 보냅니다(없거나 `null`이면 그대로). 모두 비어 있으면 아무것도 바꾸지 않습니다.
+- `oneLineReview`는 100자 이하, 앞뒤 공백을 빼고 저장합니다. 빈 문자열이면 지웁니다.
+- `readStatus`: 지금 `DONE`이 아닌 책을 `DONE`으로 바꾸면 완독 1회입니다. 이미 `DONE`이면 회독 수는 그대로입니다(다시 읽은 것은 완독 API). `DONE`에서 `READING`·`BEFORE`로 바꿔도 회독 수·최근 완독일·완독 이력은 남습니다(prd 4.4: 다시 읽는 중이어도 읽은 책). 잘못 누른 완독을 되돌리는 API는 없고, 빼고 다시 담아야 합니다.
+- `coverSource`: `KAKAO` / `NONE`. 판본에 카카오 표지가 없으면 `KAKAO`를 보내도 `NONE`이 됩니다. `UPLOAD`는 `400 INVALID_INPUT`(표지 업로드 API로만).
+
+**순서 저장** `PUT /api/shelves/me/books/order` → `204`: `{ "shelfBookIds": [5, 2, 9] }`
+
+- 책장의 **모든 책 id를 원하는 순서로 한 번씩** 보냅니다. 서버는 `sortOrder`를 1부터 다시 매깁니다.
+- 빠진 id, 겹치는 id, 내 책장에 없는 id가 있으면 `400 INVALID_INPUT`이고 아무것도 바꾸지 않습니다(다른 창에서 책을 담거나 뺀 경우). 프론트는 책장을 다시 불러옵니다.
+
+**빼기** `DELETE /api/shelves/me/books/{shelfBookId}` → `204`. 그 책의 완독 이력도 지웁니다. 최고 읽은 권수(성장 단계)는 내려가지 않습니다.
 
 **책 담기** `POST /api/shelves/me/books` → `201`
 
@@ -434,9 +464,10 @@
 // 응답: 서재 책 한 권 (아래 모양)
 ```
 
-- `coverSource`: `KAKAO`(카카오 표지) / `NONE`(기본 표지). `UPLOAD`는 담은 뒤 표지 업로드 API로 바꿉니다.
-- `readStatus`를 `DONE`으로 담으면 완독 1회로 기록합니다(제안).
-- 같은 판본이면 `409 ALREADY_IN_LIBRARY`, ISBN13이 없으면 `400 ISBN13_REQUIRED`.
+- `coverSource`: `KAKAO`(카카오 표지, 기본) / `NONE`(기본 표지). 판본에 카카오 표지가 없으면 `NONE`이 됩니다. `UPLOAD`는 `400 INVALID_INPUT`이며 담은 뒤 표지 업로드 API로 바꿉니다.
+- `readStatus`: `BEFORE`(기본) / `READING` / `DONE`. `DONE`으로 담으면 완독 1회로 기록합니다.
+- 새 책은 책장 맨 끝(`sortOrder` 최댓값 + 1)에 꽂힙니다. `spineColor`는 서버가 ISBN13으로 정합니다(design-system.md 4장).
+- 오류: 같은 판본이면 `409 ALREADY_IN_LIBRARY`, ISBN13이 없으면 `400 ISBN13_REQUIRED`, 나머지 ISBN13 오류는 1.5와 같습니다.
 
 **서재 책 한 권**
 
@@ -450,6 +481,8 @@
   "sortOrder": 3
 }
 ```
+
+- `book.title`·`author`는 담은 **판본**의 제목과 첫 번째 저자입니다(저자가 없으면 `null`). `lastFinishedDate`·`oneLineReview`는 없으면 `null`, `coverSource`가 `NONE`이면 `coverUrl`은 `null`입니다.
 
 **표지 업로드**: jpg·png·webp, 2MB 이하(prd.md 4.4 가정). 응답은 바뀐 서재 책 한 권. 업로드 파일은 `/files/covers/...` 주소로 보여 줍니다.
 
@@ -618,6 +651,7 @@
 - 2026-12-01(3): 4.1 메시지 불러오기(`size` 1~100, 관리자는 DB 권한 기준, 나간 사람은 403), 참여자 목록 응답 모양(제안), 방 설정 변경(보낸 값만, 태그는 통째로, 종료된 방 409, 빈 요청은 변경 없음), 방 종료(204, 참여자는 남아 읽기) 구현에 맞춰 확정.
 - 2026-12-01(2): 4.1 대화방 목록·카드·개설·입장·나가기 구현에 맞춰 확정. 검색 대상(방 제목·태그·작품 제목), `page`·`size` 범위, 범위와 맞지 않는 정렬은 400, 같은 값일 때 id순, 개설 입력 규칙(제목 1~30자, 태그 3개·10자, 최대 인원 2~100)과 오류 칸, 종료된 방은 참여 중인 사람만 입장, 이미 참여 중이면 그대로 200, 나가기 규칙과 시스템 메시지 문구. 11장에서 정해진 항목 정리.
 - 2026-12-01: SockJS를 쓰지 않기로 확정(4.2, 순수 WebSocket + STOMP).
+- 2026-11-30(5, ⑤ 서재): 5.1 내 서재 구현에 맞춰 확정(공통 401·403·404, 책장 목록은 배열, 담기 기본값·표지 없는 판본, 변경·완독·순서·빼기 규칙, `unlocked`는 완독한 응답에만, `placedItems`·`unlocked.items`는 ⑧ 전까지 `[]`). 3장 `inMyShelf`·`readerCount`를 실제 값으로.
 - 2026-11-30(4): 3장 책 검색·상세 구현에 맞춰 확정. 검색 입력 범위(`query` 1~100자, `page` 0~49, `size` 1~50, `target`·`sort` 허용값)와 오류 칸, 캐시 10분, 호출 제한 제안값(비회원 IP 1분 30·하루 500, 회원 1분 60·하루 1,000)과 `Retry-After`, 상세는 저장하지 않음, 상세 응답에 `translators` 추가, ISBN13 형식(검사 숫자)·오류 코드, `inMyShelf`·`readerCount`는 ⑤ 전까지 `false`·0. 1.5에 `getOrCreateEdition` 오류 코드.
 - 2026-11-30(3): 2장 회원 API 구현에 맞춰 내 정보 응답 필드 확정(`memberId`·`nickname`·`role`, 로그인 `member`와 같은 DTO), `role`은 DB 기준, 회원이 없으면 `401 LOGIN_REQUIRED`. 중복 확인에도 형식 규칙 적용(틀리면 `400`), 비밀번호 확인 불일치는 `passwordConfirm` 칸으로 알림, 입력 규칙의 실제 정규식(완성형 한글만, 비밀번호 공백 불가) 명시.
 - 2026-11-30(2): 2장에 내 정보 `GET /api/members/me` 응답의 최소 필드(`memberId`, `nickname`, `role`) 추가(프론트 뼈대가 새로고침 후 이 이름으로 읽음).
