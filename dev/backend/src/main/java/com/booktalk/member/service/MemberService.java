@@ -73,4 +73,13 @@ public class MemberService {
         return memberRepository.findById(memberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.LOGIN_REQUIRED));
     }
+
+    /**
+     * 다른 도메인이 연관관계(글·댓글 작성자 등)에 넣을 로그인 회원.
+     * 토큰은 맞는데 회원이 없으면 getMe와 같이 401이다.
+     */
+    public Member getLoginMember(Long memberId) {
+        return memberRepository.findById(memberId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.LOGIN_REQUIRED));
+    }
 }
