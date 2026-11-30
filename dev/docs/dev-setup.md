@@ -132,7 +132,7 @@ Hibernate의 MySQL 기본 타입이 SQL과 달라 `validate`가 실패할 수 �
 | `VARCHAR(20)` 상태·종류 값 | `@Enumerated(EnumType.STRING)` | **확인됨(2026-11-30, `Member.role`)**: 추가 설정 없이 통과. `@JdbcTypeCode`는 붙이지 않음 |
 | `DATETIME(6)` 시각 | `LocalDateTime` | **확인됨(2026-11-30)**: 통과. `created_at`·`updated_at`은 `BaseCreatedEntity`·`BaseTimeEntity`를 상속(JPA Auditing이 채움) |
 | `BOOLEAN`(= `TINYINT(1)`) | `boolean` | **확인됨(2026-11-30, `Bookshelf.is_public`)**: 추가 설정 없이 통과. 자바 필드 이름은 `publicShelf`, 칼럼은 `@Column(name = "is_public")`로 맞춤(자바 쪽 이름은 뜻이 드러나게 정한 것으로, 매핑과는 관계없음) |
-| `TEXT` | `String` | (미확인) `@Column(columnDefinition = "TEXT")` |
+| `TEXT` | `String` | **확인됨(2026-11-30, `Post.content`)**: `@Column(columnDefinition = "TEXT")`로 통과 |
 | `CHAR(13)` | `String` | **확인됨(2026-11-30, `Edition.isbn13`)**: `@Column(length = 13, columnDefinition = "CHAR(13)")`로 통과 |
 
 막히는 시간이 길어지면 `ddl-auto: none`(검증 생략)으로 바꾸고 이 문서에 남깁니다.
@@ -188,6 +188,7 @@ cd dev; npm create vite@latest frontend -- --template react
 | `components/` | `Modal`(팝업: 고정 덮개·Esc·초점), `Header`, `LoginPanel`, `AsideExtra`(화면별 오른쪽 영역 내용), `ToastProvider`, `PagePlaceholder`, `BookCover`(카카오 표지, 없거나 못 불러오면 기본 표지), `bookFormat.js`(책등 색 번호·저자/날짜/가격 문구). `components/shelf/`: 책장 `Bookcase`, 책 패널 `BookPanel`, 책 추가 팝업 `AddBookModal`, 책 상세의 `AddToShelfButton`, 내 서재 상태 `useMyShelf.js`, 상태 문구·단 나누기·순서 계산 `shelfFormat.js` |
 | `pages/` | 화면. `SignupPage`(W-02), `BooksPage`(W-20 검색 전·W-03 검색 결과), `BookDetailPage`(W-04, 이 책의 대화방·개설 팝업), `HomePage`(W-01·W-19), `ChatRoomPage`(W-06), `ShelfPages`의 내 서재(W-11) 완료, 나머지는 뼈대 자리(`ShelfPages`의 서재 탐색, `SimplePages`)이고 묶음마다 자기 파일로 채움 |
 | `styles/` | `tokens.css`·`components.css`(디자인 시스템 사본, 손대지 않음), `layout.css`(북톡 화면 틀과 보완 규칙), `shelf.css`(서재 화면 규칙, 서재 화면·팝업이 불러옴) (design-system.md 4장) |
+| 커뮤니티(⑥) | `api/posts.js`, `pages/CommunityPage.jsx`(W-08)·`PostDetailPage.jsx`(W-09)·`PostWritePage.jsx`(W-10), `components/community/`(글 표, 댓글, 책 고르기, 목록 조건 `listParams.js`), `styles/community.css`. 여러 화면이 쓸 `components/Pagination.jsx`·`ConfirmDialog.jsx` |
 
 | 화면 경로 | 레이아웃 | 권한 |
 |---|---|---|
@@ -197,6 +198,8 @@ cd dev; npm create vite@latest frontend -- --template react
 | `/admin` | 공통 | 관리자 (`RequireAdmin`) |
 | `/shelf`(내 서재) | 내 서재 | 회원 (`RequireMember`) |
 | `/signup` | 회원가입 | 비회원 (`RequireGuest`, 회원이면 홈으로) |
+| `/community/:postId`(글 상세) | 공통 | 누구나 |
+| `/community/write`(글쓰기), `/community/:postId/edit`(글 수정) | 공통 | 회원 (`RequireMember`) |
 
 - 헤더 "서재" 메뉴는 회원이면 `/shelf`, 비회원이면 `/shelves`로 갑니다(prd.md 5장). `/shelf`와 `/shelves`는 앞부분이 달라(`shelf`/`shelv`) 둘 다 서재 메뉴로 표시하도록 따로 비교합니다.
 - 세부 경로는 각 묶음에서 추가합니다(2026-12-01 `/rooms/:roomId` 추가).
@@ -224,7 +227,6 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 8. 미확정
 
-- 4.1의 `TEXT` 매핑 방법(해당 엔티티를 만들 때 확인).
 - 시연용 계정 만드는 방법.
 - 배포 환경과 그에 따른 설정 프로필.
 
@@ -232,6 +234,7 @@ cd dev; npm create vite@latest frontend -- --template react
 
 - 2026-12-01: ④ 대화방 FE 반영. `chat/` 폴더, `api/rooms.js`, `Modal`, 화면 경로 `/rooms/:roomId`(회원), 홈 목록 조건 주소.
 - 2026-11-30(⑤ 서재): 5장에 드래그 라이브러리를 쓰지 않기로 한 이유, 5.2에 서재 파일 추가.
+- 2026-11-30(⑥ 커뮤니티): 4.1 `TEXT` 매핑 확인, 5.2에 커뮤니티 파일과 화면 경로 추가.
 - 2026-11-30(5): ③ 책 BE. Caffeine 캐시 의존성 추가(기본 캐시는 유지 시간이 없어서), 4.1 `CHAR(13)` 매핑 확인, 6장에 별도 트랜잭션 저장의 테스트 정리·실제 카카오 수동 테스트·429 확인 방법·남는 8080 프로세스 추가.
 - 2026-11-30(4): 5.2 폴더 구조에 회원가입 화면(`SignupPage`, `signupRules.js`, `RequireGuest`) 반영, `/signup`은 비회원만.
 - 2026-11-30(4): 5.2에 ③ 책 FE 파일(`api/books.js`, `BookCover`, `bookFormat.js`, `BooksPage`, `BookDetailPage`)과 `/books/:isbn13` 경로, 검색 조건을 주소에 두는 이유 추가.
