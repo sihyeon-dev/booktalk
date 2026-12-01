@@ -2,14 +2,16 @@ import { PenLine, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/authContext'
+import { AsideExtra } from '../components/AsideExtra'
 import { CATEGORIES, KEYWORD_MAX, listSearch, readListParams, SEARCH_TYPES, SIZES, VIEWS } from '../components/community/listParams'
 import { Notice } from '../components/community/ListStates'
 import { PostList } from '../components/community/PostList'
+import { WeeklyPopularWidget } from '../components/community/WeeklyPopularWidget'
 
 /**
  * 커뮤니티 목록 W-08 (prd.md 4.7, api-spec.md 7장). 누구나 볼 수 있고 글쓰기는 회원만.
  * 위에서부터 "전체글 / 인기글 / 공지" 전환, 말머리·보기 개수, 검색, 글 표, 페이지 번호.
- * 공지 목록·고정 공지와 오른쪽 "이번 주 인기글"은 ⑦에서 붙인다.
+ * 오른쪽 영역에 "이번 주 인기글"(⑦). 공지 목록·고정 공지는 합친 뒤 공지 API에 연결한다.
  */
 export function CommunityPage() {
   const [searchParams] = useSearchParams()
@@ -97,6 +99,9 @@ export function CommunityPage() {
           <PostList params={params} emptyAction={writeButton} />
         </>
       )}
+      <AsideExtra>
+        <WeeklyPopularWidget />
+      </AsideExtra>
     </>
   )
 }
