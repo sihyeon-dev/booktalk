@@ -1068,3 +1068,200 @@ button.shelf-item-chip[aria-pressed="true"] {
   flex: 0 1 128px;
   min-width: 0;
 }
+
+/* ── 독서 통계 (api-spec.md 5.1·5.2) ── */
+.shelf-reading-stats {
+  margin: 0 0 var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.shelf-reading-stats-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-4);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.shelf-reading-stats-toggle:hover {
+  background: var(--surface-sunken);
+}
+
+.shelf-reading-stats-toggle:focus-visible {
+  outline: 2px solid var(--cloth);
+  outline-offset: 2px;
+}
+
+.shelf-reading-stats-chevron {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+
+.shelf-reading-stats-toggle[aria-expanded="true"] .shelf-reading-stats-chevron {
+  transform: rotate(180deg);
+}
+
+.shelf-reading-stats-body {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.shelf-reading-stats-view[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.shelf-reading-stats-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.shelf-reading-stats-year {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+
+.shelf-reading-stats-year select {
+  width: auto;
+}
+
+.shelf-reading-stats-note {
+  margin: 0;
+}
+
+.shelf-reading-stats-summary {
+  margin-bottom: var(--space-4);
+}
+
+.shelf-reading-stats-summary div {
+  background: var(--surface-sunken);
+  border-color: transparent;
+}
+
+.shelf-reading-stats-empty {
+  padding: var(--space-5) var(--space-4);
+}
+
+.shelf-reading-stats-subtitle {
+  margin: 0 0 var(--space-3);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.shelf-bars-figure {
+  margin: 0 0 var(--space-4);
+}
+
+.shelf-bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf-bars li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.shelf-bar-value {
+  height: 18px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 36px;
+  height: 140px;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-sm) var(--radius-sm) var(--radius-xs) var(--radius-xs);
+}
+
+.shelf-bar {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  background: var(--spine-1);
+  border-radius: var(--radius-sm) var(--radius-sm) var(--radius-xs) var(--radius-xs);
+  transition: height 0.25s ease;
+}
+
+.shelf-bar-top {
+  background: var(--cloth);
+}
+
+.shelf-bar-label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-subtle);
+}
+
+.shelf-reading-stats-authors ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf-reading-stats-authors li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  font-size: 13px;
+  background: var(--cloth-soft);
+  border-radius: var(--radius-pill);
+}
+
+.shelf-reading-stats-authors b {
+  color: var(--cloth);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .shelf-bars {
+    gap: 2px;
+  }
+
+  .shelf-bar-track {
+    height: 110px;
+  }
+
+  .shelf-reading-stats-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-bar,
+  .shelf-reading-stats-chevron {
+    transition: none;
+  }
+}

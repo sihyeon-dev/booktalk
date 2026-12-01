@@ -140,3 +140,20 @@ export async function createGuestbook(shelfId, content) {
 export async function deleteGuestbook(guestbookId) {
   await api.delete(`/api/guestbook/${guestbookId}`)
 }
+
+// 독서 통계 (api-spec.md 5.1·5.2). 모든 수는 그 해(한국 시간) 완독 이력 기준이다.
+
+/**
+ * 내 서재 통계. year를 빼면 올해
+ * → { year, years, finishedCount, bookCount, rereadCount, months: [{ month, count }×12], topAuthors: [{ name, count }] }
+ */
+export async function fetchMyShelfStats({ year } = {}, { signal } = {}) {
+  const { data } = await api.get('/api/shelves/me/stats', { params: year ? { year } : {}, signal })
+  return data
+}
+
+/** 다른 사람(또는 내) 서재 통계(읽기 전용). 권한은 서재 정보와 같다(비공개는 403 PRIVATE_SHELF). */
+export async function fetchShelfStats(shelfId, { year } = {}, { signal } = {}) {
+  const { data } = await api.get(`/api/shelves/${shelfId}/stats`, { params: year ? { year } : {}, signal })
+  return data
+}

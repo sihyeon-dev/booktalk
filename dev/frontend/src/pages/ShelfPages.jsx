@@ -11,6 +11,7 @@ import { BookPanel } from '../components/shelf/BookPanel'
 import { CoverEditor } from '../components/shelf/CoverEditor'
 import { stageLabel } from '../components/shelf/decorView'
 import { Guestbook } from '../components/shelf/Guestbook'
+import { ReadingStats } from '../components/shelf/ReadingStats'
 import { ShelfDecor } from '../components/shelf/ShelfDecor'
 import { ShelfBookView } from '../components/shelf/ShelfBookView'
 import { ShelfCard } from '../components/shelf/ShelfCard'
@@ -259,6 +260,7 @@ export function OtherShelfPage() {
         </div>
       </div>
       <ShelfStats stats={shelf.stats} />
+      <ReadingStats shelfId={shelf.shelfId} />
       <section className="shelf-decor" aria-label="서재 모습">
         <StageProgress decor={shelf.decor} mine={shelf.mine} />
         <ShelfRoom decor={shelf.decor} placedItems={shelf.decor.placedItems} />
@@ -339,6 +341,7 @@ export function MyShelfPage() {
       ) : (
         <ShelfTabs>
           <ShelfStats stats={shelf.shelf.stats} />
+          <ReadingStats refreshKey={statsKey(shelf.shelf.stats)} />
           <ShelfDecor decor={shelf.shelf.decor} shelfItems={shelfItems} />
           {shelf.books.length === 0 ? (
             <div className="bt-empty">
@@ -462,6 +465,11 @@ function VisibilityToggle({ isPublic, onChange }) {
       {isPublic ? '공개 중' : '비공개'}
     </button>
   )
+}
+
+/** 완독·책 빼기로 요약 통계가 바뀌면 독서 통계도 다시 불러오게 하는 값 */
+function statsKey(stats) {
+  return `${stats.bookCount}-${stats.readCount}-${stats.finishedThisMonth}`
 }
 
 /** 서재 요약 통계(prd.md 4.4) */
