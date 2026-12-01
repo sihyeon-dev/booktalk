@@ -4,6 +4,8 @@ import com.booktalk.library.entity.Bookshelf;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -13,6 +15,29 @@ import org.springframework.data.repository.query.Param;
 public interface BookshelfRepository extends JpaRepository<Bookshelf, Long> {
 
     Optional<Bookshelf> findByMemberId(Long memberId);
+
+    /** 다른 사람의 서재 정보(api-spec.md 5.2). 주인 닉네임을 함께 읽는다. */
+    @Query("select b from Bookshelf b join fetch b.member where b.id = :id")
+    Optional<Bookshelf> findWithMemberById(@Param("id") Long id);
+
+    /**
+     * 서재 탐색, 최근 갱신순(api-spec.md 5.2): 공개이면서 책이 1권 이상인 서재.
+     * 인덱스 idx_bookshelf_explore (is_public, book_count, updated_at)를 쓴다. 같은 시각이면 id가 큰 것부터.
+     */
+    @Query("""
+            select b from Bookshelf b join fetch b.member
+            where b.publicShelf = true and b.bookCount >= 1
+            order by b.updatedAt desc, b.id desc
+            """)
+    Slice<Bookshelf> findExploreByRecent(Pageable pageable);
+
+    /** 서재 탐색, 좋아요순. 같으면 최근 갱신순 → id순. */
+    @Query("""
+            select b from Bookshelf b join fetch b.member
+            where b.publicShelf = true and b.bookCount >= 1
+            order by b.likeCount desc, b.updatedAt desc, b.id desc
+            """)
+    Slice<Bookshelf> findExploreByLikes(Pageable pageable);
 
     /**
      * 내 서재 행을 잠그고 읽는다(SELECT ... FOR UPDATE). 서재를 바꾸는 트랜잭션은 이것을 가장 먼저 부른다.

@@ -62,6 +62,11 @@ public class Bookshelf extends BaseTimeEntity {
     }
 
     /** 책을 담았을 때 담은 책 수를 맞춘다(db-design.md 7장). */
+    /** 공개 설정(api-spec.md 5.1 PATCH /api/shelves/me) */
+    public void changeVisibility(boolean publicShelf) {
+        this.publicShelf = publicShelf;
+    }
+
     public void addBook() {
         this.bookCount++;
     }

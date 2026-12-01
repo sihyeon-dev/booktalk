@@ -7,6 +7,7 @@ import com.booktalk.library.dto.ShelfBookOrderRequest;
 import com.booktalk.library.dto.ShelfBookResponse;
 import com.booktalk.library.dto.ShelfBookUpdateRequest;
 import com.booktalk.library.dto.ShelfResponse;
+import com.booktalk.library.dto.ShelfUpdateRequest;
 import com.booktalk.library.service.LibraryService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -38,6 +39,13 @@ public class MyShelfController {
     @GetMapping
     public ResponseEntity<ShelfResponse> myShelf(@AuthenticationPrincipal LoginMember loginMember) {
         return ResponseEntity.ok(libraryService.getMyShelf(loginMember.memberId()));
+    }
+
+    /** 공개 설정 변경 { "isPublic": true } (api-spec.md 5.1). 꾸미기 theme은 ⑧에서 받는다. */
+    @PatchMapping
+    public ResponseEntity<ShelfResponse> update(@AuthenticationPrincipal LoginMember loginMember,
+                                                @RequestBody ShelfUpdateRequest request) {
+        return ResponseEntity.ok(libraryService.updateMyShelf(loginMember.memberId(), request));
     }
 
     @GetMapping("/books")
