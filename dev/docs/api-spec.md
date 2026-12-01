@@ -409,15 +409,18 @@
   "shelfId": 3, "nickname": "책벌레", "isPublic": false, "theme": null,
   "stats": { "bookCount": 24, "readCount": 17, "finishedThisMonth": 2, "likeCount": 6 },
   "decor": {
-    "stage": "SMALL_SHELF",
+    "stage": "SMALL_SHELF", "maxReadCount": 12,
     "nextStage": { "stage": "LIBRARY", "readCountNeeded": 21 },
-    "placedItems": [{ "itemId": 4, "code": "DESK_LAMP", "slot": "DESK_LEFT" }]
+    "slots": [{ "slot": "DESK_LEFT", "slotType": "DESK" }, { "slot": "DESK_RIGHT", "slotType": "DESK" }, "..."],
+    "placedItems": [{ "itemId": 3, "code": "DESK_LAMP", "name": "독서등", "slot": "DESK_LEFT" }]
   }
 }
 ```
 
 - `decor.stage`: 성장 단계 `DESK` / `SMALL_SHELF` / `LIBRARY`. 서버가 최고 읽은 권수(`max_read_count`)로 계산합니다(prd 4.4, 내려가지 않음). 마지막 단계면 `nextStage`는 `null`. `readCountNeeded`는 그 단계가 되는 읽은 권수(경계값, 서버 설정 `booktalk.shelf.stage-thresholds`)입니다. 남은 권수가 아닙니다.
-- `decor.placedItems`는 **⑧ 서재 꾸미기를 만들기 전까지 항상 `[]`** 입니다(2026-11-30).
+- `decor.maxReadCount`: 단계를 정하는 최고 읽은 권수(내려가지 않음, 2026-12-01 ⑧). 다음 단계까지 남은 권수는 `nextStage.readCountNeeded - maxReadCount`로 프론트가 계산합니다(`stats.readCount`는 책을 빼면 줄어 단계 기준과 다를 수 있음).
+- `decor.slots`: 지금 단계에서 쓸 수 있는 자리(prd 4.4 자리 표의 순서, 책상 4·작은 책장 9·도서관 14개)와 그 자리 종류(`slotType`). 자리가 화면 어디에 그려지는지는 프론트가 정합니다(아래 "꾸미기 구현").
+- `decor.placedItems`: 자리에 놓인 아이템(`slots` 순서). 보관함에 있는 아이템은 빠집니다. ⑧ 서재 꾸미기 전까지는 항상 `[]`였습니다(2026-11-30).
 - `stats`: `bookCount` 담은 책 수, `readCount` 회독 수 1 이상인 책 수, `finishedThisMonth` 이번 달(한국 시간) 완독 이력 수(같은 책을 두 번 완독하면 2), `likeCount` 받은 좋아요.
 - 다른 사람 서재 정보(`GET /api/shelves/{shelfId}`)에도 같은 `decor`가 붙습니다(읽기 전용).
 
@@ -450,7 +453,7 @@
 ```
 
 - `unlocked.stage`는 이번 완독으로 단계가 올랐을 때만 값이 있고 아니면 `null`, `items`는 새로 열린 아이템(없으면 빈 배열)입니다. 프론트는 이것으로 "서재가 작은 책장으로 커졌습니다", "새 아이템을 얻었습니다"를 띄웁니다.
-- **`items`는 ⑧ 아이템 해금을 만들기 전까지 항상 `[]`** 입니다(2026-11-30). 최고 읽은 권수(`max_read_count`)는 지금부터 갱신하므로, ⑧에서 이 값으로 이미 조건을 채운 아이템을 한꺼번에 열 수 있습니다. 단계 상승·아이템 알림 화면도 ⑧에서 붙입니다(지금 프론트는 `unlocked`를 쓰지 않음).
+- `items`는 ⑧ 아이템 해금(2026-12-01)부터 실제 값입니다: 지금 열려 있는데 아직 얻은 기록(`shelf_item`)이 없는 아이템을 해금 순서로 돌려주고 보관함에 넣습니다. 그래서 꾸미기 전부터 조건을 채운 서재는 다음 완독 때 그동안 열린 아이템을 한꺼번에 받습니다. 프론트는 이 응답으로 단계 상승·아이템 획득 알림을 띄웁니다(내 서재 화면이 받아 띄우고, 책 패널은 바꾸지 않음).
 - 지금 읽기 상태와 관계없이 부를 수 있습니다. 상태를 `DONE`으로, 회독 수 +1, 최근 완독일을 오늘(한국 시간)로 바꾸고 완독 이력을 한 건 쌓습니다. 요청 본문은 없습니다.
 - 읽기 상태를 `DONE`으로 바꾸는 `PATCH`와 `DONE`으로 담는 책 담기도 **완독 1회**이며 같은 해금 판정을 거치고, 응답의 서재 책에 같은 `unlocked`를 붙입니다. 완독하지 않은 응답에는 `unlocked` 칸이 없습니다.
 
@@ -499,6 +502,17 @@
 ```
 
 - `book.title`·`author`는 담은 **판본**의 제목과 첫 번째 저자입니다(저자가 없으면 `null`). `lastFinishedDate`·`oneLineReview`는 없으면 `null`, `coverSource`가 `NONE`이면 `coverUrl`은 `null`입니다.
+
+**꾸미기 구현 (2026-12-01, ⑧ 성장 단계 표현·아이템 해금·배치)**
+
+- 스키마 변경 없음: V1 `item`·`shelf_item`과 V2 시드 아이템 15개를 씁니다. 자리 14개는 코드의 목록(`ShelfSlot`: 이름·종류·쓸 수 있는 단계)이고 DB에는 `shelf_item.slot`에 이름만 저장합니다.
+- **해금 판정**: `unlockType = READ_COUNT`이고 최고 읽은 권수 ≥ `unlockValue`이며 지금 단계 ≥ `minStage`이면 열린 것입니다. 단계 경계값을 설정으로 바꿔도(시연) 권수만으로 앞 단계 아이템이 열리지 않게 단계도 함께 봅니다. 아이템 목록의 `unlocked`는 늘 이 계산 값이고, `shelf_item` 행은 "얻은 기록과 놓은 자리"입니다.
+- **아이템 목록** `GET /api/shelves/me/items` → `200`: 위 모양의 배열, 아이템 `sort_order` 순(15개). 잠긴 아이템의 `slot`은 `null`.
+- **놓기·옮기기·빼기** `PUT /api/shelves/me/items/{itemId}/slot` `{ "slot": "DESK_LEFT" }` → `200`: 아이템 한 개(목록과 같은 모양). `{ "slot": null }`이면 보관함으로. 지금 있는 자리로 다시 보내도 `200`. 서재 행을 먼저 잠가 차례로 처리합니다. 얻은 기록이 없던 열린 아이템도 바로 놓을 수 있습니다(그때 기록을 만듦).
+  - 오류: 없는 아이템 `404 NOT_FOUND`, 아직 열리지 않음 `400 ITEM_LOCKED`(보관함으로 보내도 같음), 없는 자리 이름·지금 단계에 없는 자리·종류가 다른 자리 `400 SLOT_NOT_ALLOWED`, 다른 아이템이 있는 자리 `400 SLOT_NOT_ALLOWED`("이미 다른 아이템이 놓인 자리입니다."). 자리 바꾸기(맞바꾸기)는 없고, 먼저 한쪽을 보관함으로 뺍니다.
+  - 아이템 놓기는 서재 갱신 시각을 올리지 않습니다(서재 탐색 "최근 갱신순"은 책장 변경만).
+- **데이터와 화면 표현 분리**: API는 단계·자리 이름·아이템 코드만 내려 줍니다. 자리의 화면 좌표, 아이템 그림, 단계별 배경은 프론트 `components/shelf/decorView.js`와 `ShelfRoom.jsx`에만 있어, 3D 등 다른 표현으로 바꿔도 API·데이터는 그대로 씁니다.
+- 다른 사람 서재(`GET /api/shelves/{shelfId}`)의 `decor`도 같은 값(놓인 아이템 포함)이며 화면은 읽기 전용입니다. 아이템 API는 `/api/shelves/me/**`라 주인만 부를 수 있습니다.
 
 **표지 업로드**: jpg·png·webp, 2MB 이하(prd.md 4.4 가정). 응답은 바뀐 서재 책 한 권. 업로드 파일은 `/files/covers/...` 주소로 보여 줍니다.
 
@@ -732,6 +746,7 @@
 
 ## 변경 이력
 
+- 2026-12-01(10, ⑧ 서재 꾸미기): 5.1 성장 단계 표현·아이템 해금·배치 구현에 맞춰 확정(`decor.maxReadCount`·`decor.slots` 추가, `placedItems`에 `name`, 완독 `unlocked.items` 실제 값, 아이템 목록·놓기 API의 오류·잠금·해금 판정, 스키마 변경 없음).
 - 2026-12-01(9, ⑧ 서재 좋아요·방명록): 5.2 좋아요·취소·방명록 조회·작성·삭제 구현에 맞춰 확정(좋아요 응답 `201 { likeCount, liked }`, 취소는 누르지 않았어도 204, 동시 요청은 서재 행 잠금, 방명록 최신순·`size` 1~50 기본 10·`deletable`, 작성 1~300자, 비공개는 403 PRIVATE_SHELF). 서재 정보 `liked`를 실제 값으로.
 - 2026-12-01(8, H3): 3장 `GET /api/works/{workId}/posts`(책추천 글만 최신순, 무한 스크롤, 없는 작품 404), 7장 `GET /api/posts/weekly-popular`(최근 7일·추천 1개 이상, 인기글 순서, size 1~10) 구현에 맞춰 확정.
 - 2026-12-01(7, H2): 3장 "책" 메뉴 첫 화면 목록 구현에 맞춰 확정(`size` 1~20·400, 종료된 방 메시지도 셈, 같은 값일 때 순서, 완독 수는 서재 단위 중복 제거, 제목·저자는 작품 값, 1분 캐시, `book` 패키지 읽기 전용 쿼리). 둘째 목록 이름을 "회원들이 많이 완독한 책"으로 바꿈(사이트에서 읽는다는 오해 방지).
