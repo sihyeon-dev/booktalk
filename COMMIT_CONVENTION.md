@@ -88,15 +88,21 @@ Refs: #12
 
 - **`main`에는 PR로만 들어갑니다.** `main`에 직접 커밋·push하지 않습니다. `main`은 항상 실행되는 상태로 둡니다.
 - **작업 하나 = 브랜치 하나 = PR 하나.** 작업은 `dev/docs/plan.md`의 묶음 항목 하나(예: ⑧ 통계), 또는 school 작업 하나(문서 하나 작성·노션 반영 하나)입니다. 묶음이 크면 [BE]·[FE]로 나눠 PR을 따로 열어도 됩니다.
-- 브랜치는 항상 **최신 `main`에서** 땁니다. 이름은 `<타입>/<범위>-<짧은-설명>`이고 영어 소문자·하이픈만 씁니다.
+- 브랜치는 항상 **최신 `main`에서** 땁니다. 이름은 **`<이름>/<타입>-<범위>-<짧은-설명>`** 이고 영어 소문자·하이픈만 씁니다. 앞의 이름으로 누구 작업인지 바로 보이게 합니다(사용자 결정). 사람별 고정 브랜치(예전 `sihyeon`·`hyunbin`)는 쓰지 않습니다. merge 뒤 `main`에 다시 맞추는 일이 생기고 PR이 커지기 때문입니다.
+- `<이름>`은 PC로 정합니다. Claude는 `hostname`으로 고릅니다.
+
+  | PC (`hostname`) | `<이름>` |
+  |---|---|
+  | `DESKTOP-5LOEJIJ` | `sihyeon` |
+  | `DESKTOP-N7S53BG` | `hyunbin` |
 
   | 예 | 언제 |
   |---|---|
-  | `feat/be-stats` | 새 기능(백엔드) |
-  | `fix/fe-header-logout` | 버그 수정(프론트) |
-  | `docs/design-api-spec-stats` | 설계 문서만 |
-  | `docs/school-week13-plan` | 학교 문서 |
-  | `chore/ci` | 저장소 설정(범위 생략) |
+  | `sihyeon/feat-be-stats` | 새 기능(백엔드) |
+  | `hyunbin/fix-fe-header-logout` | 버그 수정(프론트) |
+  | `sihyeon/docs-design-api-spec-stats` | 설계 문서만 |
+  | `hyunbin/docs-school-week13-plan` | 학교 문서 |
+  | `sihyeon/chore-ci` | 저장소 설정(범위 생략) |
 
 - 아직 merge되지 않은 PR의 결과가 다음 작업에 필요하면, 그 PR을 먼저 merge해 달라고 요청한 뒤 새 브랜치를 땁니다. 브랜치 위에 브랜치를 쌓지 않습니다(합칠 때 꼬임).
 - 두 PC가 같은 시기에 같은 파일을 고치지 않도록 `plan.md`에서 서로 다른 묶음을 맡습니다. 공용 파일(설계 문서, `ErrorCode`, `SecurityConfig`, `router.jsx` 등)은 목록 끝에 **덧붙이기만** 해서 충돌을 줄입니다.
@@ -125,7 +131,7 @@ git config commit.template .gitmessage
    ```powershell
    git switch main
    git pull --ff-only
-   git switch -c feat/be-stats
+   git switch -c sihyeon/feat-be-stats
    ```
 
 3. 전에 쓰던 작업 브랜치의 PR이 merge되었으면(`gh pr view <브랜치> --json state`가 `MERGED`) 로컬 브랜치를 지웁니다(`git branch -D <브랜치>`). Squash merge라 `git branch -d`로는 지워지지 않습니다. merge되지 않은 브랜치는 지우지 않습니다.
@@ -166,7 +172,7 @@ CI가 빨간색이면 merge하지 않고 같은 브랜치에서 고쳐 다시 pu
 
 ## 변경 이력
 
-- 2026-12-01: 나눠 하기 기간 종료(두 브랜치를 `main`에 합침). 8장을 GitHub Flow(작업 브랜치 + PR, 사람이 Squash merge)로, 10장을 시작(최신 `main`에서 브랜치)부터 PR 열기까지의 Claude 작업 흐름으로 다시 씀. 11장 PR 쓰는 법, 12장 CI 추가(사용자 결정). 예전에 PR 방식을 되돌린 이유(`gh` 없음, 사람 확인 없음)는 `gh` 설치와 사람 merge로 해결
+- 2026-12-01: 나눠 하기 기간 종료(두 브랜치를 `main`에 합침). 8장을 GitHub Flow(작업별 브랜치 `<이름>/<타입>-<범위>-<설명>` + PR, 사람이 Squash merge)로, 10장을 시작(최신 `main`에서 브랜치)부터 PR 열기까지의 Claude 작업 흐름으로 다시 씀. 11장 PR 쓰는 법, 12장 CI 추가(사용자 결정). 예전에 PR 방식을 되돌린 이유(`gh` 없음, 사람 확인 없음)는 `gh` 설치와 사람 merge로 해결
 
 - 2026-12-01: 11장 추가. ⑦부터 합치는 날까지 PC별 작업 브랜치(`sihyeon`, `hyunbin`)와 PC별 계획 문서로 따로 진행하고, `main`에는 합치는 날 한 번에 올림(사용자 결정)
 - 2026-12-01: 8장을 실제 방식에 맞춤. 기능 브랜치+PR 규칙을 지우고 `main` 직접 커밋·push를 기본으로 적음(그동안 실제로 이렇게 해 왔음)
