@@ -658,3 +658,27 @@
   line-height: 18px;
   color: var(--ink-muted);
 }
+
+/* ── 글 상세 오른쪽 영역: 이 책의 대화방 ── */
+.post-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 오른쪽 패널(320px) 안의 대화방 카드는 표지 받침을 빼고 여백을 줄인다(서재 책 패널과 같은 방식) */
+.post-rooms .bt-room {
+  padding: var(--space-3);
+  gap: var(--space-3);
+}
+
+.post-rooms .bt-room .bt-mat {
+  display: none;
+}
+
+.post-rooms-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
