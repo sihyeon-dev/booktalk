@@ -2,13 +2,13 @@ import { useEffect, useId, useState } from 'react'
 import { createComment, deleteComment, fetchComments, updateComment } from '../../api/posts'
 import { useAuth } from '../../auth/authContext'
 import { ConfirmDialog } from '../ConfirmDialog'
+import { ReportButton } from '../report/ReportButton'
 import { useToast } from '../toastContext'
 import { Loading } from './ListStates'
 import { formatDateTime } from './postFormat'
 
 const MAX = 500
 const WRITE_LOGIN = '댓글을 쓰려면 로그인해 주세요.'
-const REPORT_LOGIN = '신고하려면 로그인해 주세요.'
 
 /** 서버 오류를 댓글 칸에 보여 줄 문구로 */
 function messageOf(error) {
@@ -97,7 +97,6 @@ export function CommentSection({ postId, onCountChange }) {
 }
 
 function CommentItem({ comment, onSaved, onDeleted, onGone }) {
-  const { isMember, requireLogin } = useAuth()
   const { showToast } = useToast()
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -126,15 +125,6 @@ function CommentItem({ comment, onSaved, onDeleted, onGone }) {
     }
   }
 
-  // 신고 팝업(W-07)은 ⑦에서 붙인다.
-  function report() {
-    if (!isMember) {
-      requireLogin(REPORT_LOGIN)
-      return
-    }
-    showToast('신고는 곧 열립니다.')
-  }
-
   const edited = comment.updatedAt !== comment.createdAt
 
   return (
@@ -158,9 +148,7 @@ function CommentItem({ comment, onSaved, onDeleted, onGone }) {
               </>
             )
           ) : (
-            <button type="button" className="bt-btn bt-btn-quiet bt-btn-sm" onClick={report}>
-              신고
-            </button>
+            <ReportButton targetType="COMMENT" targetId={comment.commentId} targetLabel={comment.content} className="bt-btn bt-btn-quiet bt-btn-sm" icon={false} />
           )}
         </span>
       </div>

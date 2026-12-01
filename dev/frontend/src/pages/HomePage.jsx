@@ -7,6 +7,7 @@ import { RoomCard } from '../chat/RoomCard'
 import { KEYWORD_MAX } from '../chat/roomRules'
 import { useBottomSentinel, useSliceList } from '../chat/useSliceList'
 import { AsideExtra } from '../components/AsideExtra'
+import { NoticeWidget } from '../components/notice/NoticeWidget'
 import { useToast } from '../components/toastContext'
 
 const PAGE_SIZE = 20
@@ -105,6 +106,7 @@ export function HomePage() {
             </Link>
           </section>
         )}
+        <NoticeWidget />
       </AsideExtra>
     </>
   )

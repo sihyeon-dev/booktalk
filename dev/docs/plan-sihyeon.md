@@ -9,8 +9,8 @@
 | 항목 | 상태 |
 |---|---|
 | 작업 브랜치 | `sihyeon` (2026-12-01 `main` 최신에서 시작). 합치는 날까지 `main`에 push하지 않음(4장) |
-| 지금 하던 일 | 없음 (시작 준비 완료: 원격에 `sihyeon`이 없어 12/1 `main` 최신 `135402d`에서 새로 만들어 push. S0·S1 완료) |
-| 다음 할 일 | S2 신고 팝업 W-07·공지 조회 [BE]부터 |
+| 지금 하던 일 | 없음 (시작 준비 완료: 원격에 `sihyeon`이 없어 12/1 `main` 최신 `135402d`에서 새로 만들어 push. S0·S1·S2 완료) |
+| 다음 할 일 | S3 관리자 1차(신고 처리, 글·댓글 삭제, 대화방 폐쇄, 회원 조회 W-18) [BE]부터 |
 | 합치는 날 | 두 PC가 모두 1장을 끝낸 때, 늦어도 **12/6** (plan.md 4장 기능 동결) |
 
 ## 1. 맡은 일 (위에서부터)
@@ -23,9 +23,11 @@
   - 노트 화면은 새 부품(예: `components/note/`)으로 만들고, `components/shelf/BookPanel.jsx`에는 **부품을 넣는 몇 줄만** 고칩니다(서재 쪽 파일은 hyunbin 영역).
   - 내 서재의 "책장 / 독서 노트" 탭이 `ShelfPages`를 고쳐야 하면, 탭 내용은 새 부품으로 만들고 `ShelfPages`에는 넣는 줄만 씁니다.
   - 2026-12-01 완료: BE `note` 패키지(api-spec 6장 확정, 테스트 10개 추가, 전체 193개 중 192개 통과), FE `components/note/`(책 패널 노트, `?view=notes` 탭, 대화방 빠른 메모). 상대 영역에는 `BookPanel.jsx` 2줄, `ShelfPages.jsx` import 1줄 + `<ShelfTabs>` 감싸기 2줄, 합칠 때 충돌하면 이 줄만 다시 넣음. 빌드·린트 통과, 브라우저에서 빠른 메모 → 탭 → 책 패널 쓰기·고치기·지우기 확인
-- [ ] **S2** [BE·FE] 신고 팝업 W-07, 공지 조회 (plan.md ⑦ 다섯째 항목, api-spec 8장, prd 4.8)
+- [x] **S2** [BE·FE] 신고 팝업 W-07, 공지 조회 (plan.md ⑦ 다섯째 항목, api-spec 8장, prd 4.8)
   - 신고 버튼은 새 부품(예: `components/report/ReportButton.jsx`)으로 만들고, 대화방 화면에 붙입니다. 글 상세·댓글(`PostDetailPage` 머리, `CommentSection`)에는 **버튼을 넣는 줄만** 씁니다(hyunbin은 글 상세의 오른쪽 영역만 고침).
   - 홈 오른쪽 공지사항 위젯은 `HomePage`에 붙입니다. 커뮤니티 "공지" 탭 연결은 합친 뒤에 합니다(5장).
+  - 2026-12-01 완료: BE `report`·`notice` 패키지(api-spec 8장 확정, DB 스키마 그대로, 공용 파일 `ErrorCode`·`SecurityConfig` 안 고침, 테스트 10개 추가, 전체 203개 중 202개 통과·1개는 원래 건너뛰는 실제 카카오 테스트). FE `components/report/`(신고 버튼·팝업), `components/notice/NoticeWidget.jsx`(홈 공지 위젯·본문 팝업), `api/reports.js`·`notices.js`, `styles/report.css`. 상대 영역 변경: `PostDetailPage.jsx`는 import 2줄(`Flag` 빼기, `ReportButton` 넣기) + 임시 `report()` 함수 삭제 + 신고 버튼 자리를 `<ReportButton>` 한 줄로, `CommentSection.jsx`는 import 1줄 + `REPORT_LOGIN` 상수·`CommentItem`의 `useAuth` 줄·임시 `report()` 삭제 + 신고 버튼 자리를 `<ReportButton>` 한 줄로(남겨 두면 린트 오류). 합칠 때 충돌하면 이 부분만 다시 넣음. 빌드·린트 통과, 브라우저에서 방·글·댓글 신고, 기타 내용 누락 안내, 중복 신고 안내, 비회원 로그인 안내, 홈 공지 위젯(HOME·BOTH만)·본문 팝업 확인
+  - 확인용 데이터가 이 PC DB에 남아 있음: 회원 `s2-a-097869@booktalk.dev`(1027)·`s2-b-097869@booktalk.dev`(1028), 방 396·글 99·댓글 47, 신고 3건(신고자 1028), 공지 3건(`[S2 확인]`, admin_id 1027. 관리자 공지 관리를 만들기 전 공지 위젯 확인용)
 - [ ] **S3** [BE·FE] 관리자 1차: 신고 처리, 글·댓글 삭제, 대화방 폐쇄, 회원 조회 W-18 (plan.md ⑦ 여섯째 항목, api-spec 9장, prd 4.8)
   - 글·댓글 관리 목록·삭제는 `admin` 패키지 안에 조회·삭제 코드를 따로 두고, `post` 패키지의 서비스·리포지토리는 고치지 않습니다(hyunbin이 인기글·추천글로 고치는 중). 엔티티에 이미 있는 삭제 메서드는 써도 됩니다.
 
@@ -85,6 +87,7 @@
 
 ## 변경 이력
 
+- 2026-12-01: S2 신고·공지 BE·FE 완료. 다음은 S3.
 - 2026-12-01: S1 독서 노트 BE·FE 완료. 다음은 S2.
 - 2026-12-01: 시작 준비 완료, S0 실시간 채팅 확인 완료(브라우저 + STOMP 클라이언트 두 회원). 다음은 S1.
 - 2026-12-01: 최초 작성(hyunbin PC에서 작성). ⑦을 도메인 단위로 나눠 이 PC는 대화방 마지막 확인과 독서 노트·신고·공지·관리자(S0~S3), 해당 ⑧ 항목, 공용 파일 규칙, 나눠 하기 기간 git 규칙, 합치는 순서 정리(분담은 제안).

@@ -1,4 +1,4 @@
-import { ArrowLeft, Flag, ThumbsUp } from 'lucide-react'
+import { ArrowLeft, ThumbsUp } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { deletePost, fetchPost, likePost } from '../api/posts'
@@ -12,6 +12,7 @@ import { Loading, Notice } from '../components/community/ListStates'
 import { CATEGORY_LABELS, formatDateTime } from '../components/community/postFormat'
 import { PostList } from '../components/community/PostList'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { ReportButton } from '../components/report/ReportButton'
 import { useToast } from '../components/toastContext'
 
 /**
@@ -159,15 +160,6 @@ function PostArticle({ post, listPath, onLiked }) {
     }
   }
 
-  // 신고 팝업(W-07)은 ⑦에서 붙인다.
-  function report() {
-    if (!isMember) {
-      requireLogin('신고하려면 로그인해 주세요.')
-      return
-    }
-    showToast('신고는 곧 열립니다.')
-  }
-
   async function remove() {
     setDeleting(true)
     try {
@@ -238,12 +230,7 @@ function PostArticle({ post, listPath, onLiked }) {
           <ThumbsUp className="bt-icon" aria-hidden="true" />
           {post.liked ? '추천함' : '추천'} {post.likeCount}
         </button>
-        {!post.mine && (
-          <button type="button" className="bt-btn bt-btn-quiet" onClick={report}>
-            <Flag className="bt-icon" aria-hidden="true" />
-            신고
-          </button>
-        )}
+        {!post.mine && <ReportButton targetType="POST" targetId={post.postId} targetLabel={post.title} />}
       </div>
 
       {confirming && (

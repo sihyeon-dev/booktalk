@@ -654,6 +654,35 @@
 - `targetType`: `ROOM` / `POST` / `COMMENT`. `reason`: `SPAM` / `ABUSE` / `OBSCENE` / `OFF_TOPIC` / `ETC`(이때 `detail` 필수).
 - 같은 대상을 다시 신고하면 `409 ALREADY_REPORTED`(prd.md 4.8).
 
+구현(2026-12-01) 확정 내용:
+
+```json
+{ "reportId": 18, "targetType": "POST", "targetId": 31, "reason": "ETC", "status": "PENDING", "createdAt": "2026-12-01T13:04:00" }
+```
+
+- 응답은 접수된 신고 한 건이고 `status`는 항상 `PENDING`입니다(처리는 9장 관리자).
+- `detail`은 앞뒤 공백을 빼고 비면 `null`로 봅니다. 500자 넘으면 `400 INVALID_INPUT`(`errors[].field = "detail"`), `ETC`인데 비었으면 `400 INVALID_INPUT`(칸 오류 없이 메시지만). 다른 사유에도 적으면 그대로 남깁니다.
+- `targetType`·`reason`에 없는 값, `targetId` 누락·0 이하는 `400 INVALID_INPUT`.
+- 대상이 없으면 `404 NOT_FOUND`: 없는 방, 없거나 삭제된 글, 없거나 삭제된 댓글·삭제된 글의 댓글. 대화방은 종료·폐쇄돼도 신고할 수 있습니다(지난 대화가 남아 있으므로).
+- 내 글·댓글은 `400 INVALID_INPUT`(화면은 버튼을 숨김). 대화방은 방장도 신고할 수 있습니다(다른 참여자의 대화가 문제일 수 있음). 화면은 지금 방장에게만 버튼을 숨깁니다.
+- 중복 신고는 DB 유니크 키 `uk_report_reporter_target`으로 막습니다. 미리 조회하지 않아 같은 신고가 동시에 와도 한 건만 들어가고 나머지는 `409`입니다.
+
+**공지** 구현(2026-12-01) 확정 내용:
+
+```json
+// GET /api/notices?display=HOME&size=3  → 페이지 번호 방식(1.3)
+{ "items": [{ "noticeId": 26, "title": "커뮤니티 이용 규칙", "display": "BOTH", "createdAt": "2026-12-01T13:03:00" }],
+  "page": 0, "size": 3, "totalElements": 2, "totalPages": 1 }
+// GET /api/notices/{noticeId}
+{ "noticeId": 26, "title": "커뮤니티 이용 규칙", "content": "욕설과 광고는 신고해 주세요.", "display": "BOTH",
+  "createdAt": "2026-12-01T13:03:00", "updatedAt": "2026-12-01T13:03:00" }
+```
+
+- `display`는 선택입니다. `HOME`이면 `HOME`·`BOTH`, `COMMUNITY`면 `COMMUNITY`·`BOTH`, 빼면 전체. 다른 값은 `400 INVALID_INPUT`.
+- 최신순(`createdAt` 내림차순, 같으면 id 내림차순). `size`는 1~50, 기본 15(커뮤니티 목록과 같은 보기 개수). 홈 위젯은 `size=3`.
+- 목록에는 본문을 넣지 않고 상세에서만 줍니다(목록은 제목만 보여 주므로). 작성 관리자는 화면에 "관리자"로만 보여 응답에 넣지 않습니다.
+- 없는 공지는 `404 NOT_FOUND`. 공지 작성·수정·삭제는 9장 관리자 API입니다.
+
 ## 9. 관리자 (`admin`)
 
 모든 경로가 `/api/admin`으로 시작하고 **관리자만** 부를 수 있습니다(일반 회원은 `403 FORBIDDEN`). 표는 모두 페이지 번호 방식입니다.
@@ -706,6 +735,7 @@
 
 ## 변경 이력
 
+- 2026-12-01(sihyeon PC): 8장 신고·공지 구현에 맞춰 확정. 신고 응답 모양, 기타 내용·대상 확인(없거나 삭제된 대상 404, 내 글·댓글 400, 종료·폐쇄된 방은 신고 가능), 중복은 유니크 키로 409. 공지 목록은 페이지 번호·본문 없음, `display` 선택·`BOTH` 포함, 상세 모양.
 - 2026-12-01(sihyeon PC): 6장 독서 노트 구현에 맞춰 확정. 노트 한 건 응답 모양(작품 정보·출처 방), 목록은 무한 스크롤, 입력 규칙, 서재에 없는 책에도 작성 가능, 빠른 메모는 참여 중인 방·같은 작품만, 남의 노트는 404.
 - 2026-12-01(5): 3장 `GET /api/works/{workId}/rooms` 구현에 맞춰 확정(진행 중인 방만, 인기순, 없는 작품 404).
 - 2026-12-01(4): 4.2 실시간 채팅 구현에 맞춰 확정. 구독 주소로 오는 모양(`event` 포함), 보낸 사람도 같은 구독으로 받음, 보내기 오류 코드, 연결·구독 거부는 ERROR 프레임(`message` = 오류 코드, 본문 = 오류 JSON, 연결 닫힘), 보내기는 `/app/**`만·구독은 주소 전체 비교. 4.1 입장 순서를 "구독 → 메시지 불러오기"로 바로잡음(반대 순서는 그사이 메시지를 놓침).
