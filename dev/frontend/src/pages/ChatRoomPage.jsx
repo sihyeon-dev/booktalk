@@ -8,6 +8,7 @@ import { formatDay, formatTime, isComposingEnter, MESSAGE_MAX } from '../chat/ro
 import { useRoomSocket } from '../chat/useRoomSocket'
 import { AsideExtra } from '../components/AsideExtra'
 import { BookCover } from '../components/BookCover'
+import { QuickMemo } from '../components/note/QuickMemo'
 import { spineColor } from '../components/bookFormat'
 import { useToast } from '../components/toastContext'
 
@@ -333,6 +334,7 @@ function ChatRoom({ roomId }) {
 
       <AsideExtra>
         <ParticipantPanel participants={participants} myId={member?.memberId} count={room.participantCount} />
+        <QuickMemo roomId={room.roomId} workId={room.book.workId} />
       </AsideExtra>
 
       {modal === 'settings' && (
