@@ -4,8 +4,10 @@ import com.booktalk.auth.jwt.LoginMember;
 import com.booktalk.common.response.SliceResponse;
 import com.booktalk.library.dto.ShelfBookResponse;
 import com.booktalk.library.dto.ShelfCardResponse;
+import com.booktalk.library.dto.ShelfStatsResponse;
 import com.booktalk.library.dto.ShelfViewResponse;
 import com.booktalk.library.service.LibraryService;
+import com.booktalk.library.service.ShelfStatsService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ShelfController {
 
     private final LibraryService libraryService;
+    private final ShelfStatsService shelfStatsService;
 
     @GetMapping
     public ResponseEntity<SliceResponse<ShelfCardResponse>> list(
@@ -54,6 +57,14 @@ public class ShelfController {
     public ResponseEntity<List<ShelfBookResponse>> books(@PathVariable Long shelfId,
                                                          @AuthenticationPrincipal LoginMember loginMember) {
         return ResponseEntity.ok(libraryService.getShelfBooks(shelfId, memberId(loginMember)));
+    }
+
+    /** 그 서재의 독서 통계(읽기 전용). 권한과 year 규칙은 서재 정보·내 서재 통계와 같다. */
+    @GetMapping("/{shelfId}/stats")
+    public ResponseEntity<ShelfStatsResponse> stats(@PathVariable Long shelfId,
+                                                    @RequestParam(required = false) Integer year,
+                                                    @AuthenticationPrincipal LoginMember loginMember) {
+        return ResponseEntity.ok(shelfStatsService.getStats(shelfId, memberId(loginMember), year));
     }
 
     /** 비회원(토큰 없음·틀림)이면 null */

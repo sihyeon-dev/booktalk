@@ -9,9 +9,11 @@ import com.booktalk.library.dto.ShelfBookUpdateRequest;
 import com.booktalk.library.dto.ShelfItemResponse;
 import com.booktalk.library.dto.ShelfItemSlotRequest;
 import com.booktalk.library.dto.ShelfResponse;
+import com.booktalk.library.dto.ShelfStatsResponse;
 import com.booktalk.library.dto.ShelfUpdateRequest;
 import com.booktalk.library.service.LibraryService;
 import com.booktalk.library.service.ShelfDecorService;
+import com.booktalk.library.service.ShelfStatsService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +43,7 @@ public class MyShelfController {
 
     private final LibraryService libraryService;
     private final ShelfDecorService shelfDecorService;
+    private final ShelfStatsService shelfStatsService;
 
     @GetMapping
     public ResponseEntity<ShelfResponse> myShelf(@AuthenticationPrincipal LoginMember loginMember) {
@@ -117,5 +120,12 @@ public class MyShelfController {
                                                        @PathVariable Long itemId,
                                                        @RequestBody ShelfItemSlotRequest request) {
         return ResponseEntity.ok(shelfDecorService.placeItem(loginMember.memberId(), itemId, request.slot()));
+    }
+
+    /** 독서 통계: 그 해 월별 완독 수·요약 (api-spec.md 5.1). year가 없으면 올해(한국 시간) */
+    @GetMapping("/stats")
+    public ResponseEntity<ShelfStatsResponse> stats(@AuthenticationPrincipal LoginMember loginMember,
+                                                    @RequestParam(required = false) Integer year) {
+        return ResponseEntity.ok(shelfStatsService.getMyStats(loginMember.memberId(), year));
     }
 }
