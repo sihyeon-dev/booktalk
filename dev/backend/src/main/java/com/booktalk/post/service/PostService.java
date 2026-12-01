@@ -5,6 +5,7 @@ import com.booktalk.book.service.BookService;
 import com.booktalk.common.exception.BusinessException;
 import com.booktalk.common.exception.ErrorCode;
 import com.booktalk.common.response.PageResponse;
+import com.booktalk.common.response.SliceResponse;
 import com.booktalk.member.entity.Member;
 import com.booktalk.member.service.MemberService;
 import com.booktalk.post.dto.CommentRequest;
@@ -46,6 +47,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class PostService {
 
     private static final String LIKE_UNIQUE_KEY = "uk_post_like_post_member";
+    private static final int WEEKLY_DAYS = 7;
 
     private final PostRepository postRepository;
     private final CommentRepository commentRepository;
@@ -61,6 +63,23 @@ public class PostService {
         return PageResponse.from(postRepository.search(category, likePattern(keyword),
                 searchType.inTitle(), searchType.inContent(), searchType.inWriter(),
                 PageRequest.of(page, size, view.sort())));
+    }
+
+    /**
+     * 이번 주 인기글: 최근 7일 안에 쓴 글을 인기글과 같은 순서(추천 수, 같으면 최신)로. 추천이 없는 글은 뺀다.
+     * "이번 주"를 월요일부터로 잡으면 월요일 아침마다 목록이 비므로 지금부터 7일 전까지로 잡는다(제안).
+     */
+    public List<PostListItem> getWeeklyPopular(int size) {
+        return postRepository.findPopularSince(LocalDateTime.now().minusDays(WEEKLY_DAYS),
+                PageRequest.of(0, size, PostView.POPULAR.sort()));
+    }
+
+    /** 작품의 추천글(최신순, 무한 스크롤). 우리 DB에 없는 작품이면 404(프론트는 workId가 null이면 부르지 않음). */
+    public SliceResponse<PostListItem> getWorkPosts(Long workId, int page, int size) {
+        if (!bookService.existsWork(workId)) {
+            throw notFound();
+        }
+        return SliceResponse.from(postRepository.findByWork(workId, PageRequest.of(page, size, PostView.ALL.sort())));
     }
 
     /** 부를 때마다 조회 수를 1 올린다. memberId는 비회원이면 null. */
