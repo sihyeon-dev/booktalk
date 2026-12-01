@@ -91,6 +91,8 @@
 | 502 | `BOOK_API_ERROR` | 카카오 도서 API 호출 실패 |
 | 502 | `AI_API_ERROR` | 재독 가이드 AI 호출 실패 |
 | 500 | `INTERNAL_ERROR` | 예상하지 못한 서버 오류(원인은 로그에만 남김) |
+| 400 | `FILE_TOO_LARGE` | 표지 이미지가 2MB 초과(5.1 표지 업로드) |
+| 400 | `INVALID_FILE_TYPE` | 표지 이미지가 jpg·png·webp가 아니거나 확장자·Content-Type·파일 내용이 서로 다름(5.1) |
 
 ### 1.5 책을 보낼 때는 ISBN13만 보냅니다 (제안)
 
@@ -516,6 +518,21 @@
 
 **표지 업로드**: jpg·png·webp, 2MB 이하(prd.md 4.4 가정). 응답은 바뀐 서재 책 한 권. 업로드 파일은 `/files/covers/...` 주소로 보여 줍니다.
 
+**표지 업로드 구현 (2026-12-01, ⑧)** `POST /api/shelves/me/books/{shelfBookId}/cover` → `200`: 서재 책 한 권
+
+```
+Content-Type: multipart/form-data
+file: (이미지 파일 한 개)
+// 응답: { "shelfBookId": 5, ..., "coverSource": "UPLOAD", "coverUrl": "/files/covers/3f2a...e1.png", ... }
+```
+
+- 스키마 변경 없음: `shelf_book.cover_source = UPLOAD`, `cover_url`에 서버 기준 경로(`/files/covers/<UUID>.<확장자>`)를 저장합니다. 다른 사람 서재·책장 목록 응답에도 같은 주소가 나갑니다. 주소가 `/`로 시작하므로 프론트는 백엔드 주소를 앞에 붙여 씁니다(카카오 표지는 `https://`로 시작).
+- **검사**: 확장자(`jpg`·`jpeg`·`png`·`webp`, 대소문자 무관), `Content-Type`(`image/jpeg`·`image/png`·`image/webp`), 파일 앞부분(매직 바이트: JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WebP `RIFF....WEBP`) **세 가지가 모두 같은 형식**이어야 받습니다. 이름만 바꾼 다른 파일(위장 파일)은 `400 INVALID_FILE_TYPE`. 저장하는 확장자는 파일 내용으로 확인한 형식의 것이고(`jpeg` → `jpg`), 사용자 파일 이름은 쓰지 않습니다.
+- **오류**: `file` 칸이 없거나 빈 파일, multipart가 아닌 요청 `400 INVALID_INPUT`. 2MB 초과 `400 FILE_TOO_LARGE`(설정 `booktalk.upload.cover-max-size`). 서버 multipart 한도(5MB)를 넘는 요청도 `400 FILE_TOO_LARGE`이지만 아주 큰 파일은 서버가 연결을 끊을 수 있어, 프론트가 올리기 전에 형식·크기를 먼저 확인합니다. 그 밖에는 내 서재 공통(401·403·404). 파일 검사를 먼저 하므로 남의 책에 잘못된 파일을 보내면 `400`이 먼저 옵니다.
+- **이전 파일 정리**: 표지를 다시 올리거나, `PATCH`로 `KAKAO`·`NONE`으로 바꾸거나, 서재에서 빼면 이전에 올린 파일을 **지웁니다**(커밋된 뒤). 요청이 실패해 되돌려지면 방금 저장한 파일을 지웁니다. 한 서재 책은 업로드 파일을 많아야 하나만 가집니다.
+- 담기(`POST /api/shelves/me/books`)는 여전히 `UPLOAD`를 받지 않습니다. 책 추가 팝업(W-12)의 "직접 올리기"는 기본 표지(`NONE`)로 담은 뒤 이 API를 부르고, 업로드만 실패하면 책은 기본 표지로 담긴 채 "표지를 올리지 못했습니다"를 알립니다. 이미 담은 책은 내 서재 책 패널 아래 "서재 표지" → 표지 바꾸기 팝업(검색 결과 표지·직접 올리기·기본 표지)에서 바꿉니다.
+- 업로드 파일은 `GET /files/**`(누구나, 10장)로 받습니다. 비공개 서재의 표지도 주소를 알면 받을 수 있습니다(주소는 추측할 수 없는 UUID).
+
 ### 5.2 서재 탐색과 다른 사람의 서재
 
 | 메서드 | 경로 | 권한 | 설명 | 우선순위 |
@@ -746,6 +763,7 @@
 
 ## 변경 이력
 
+- 2026-12-01(11, ⑧ 표지 업로드): 5.1 표지 업로드 구현에 맞춰 확정(multipart `file`, 확장자·Content-Type·매직 바이트 모두 확인, 이전 업로드 파일 정리, 담기는 기본 표지로 담은 뒤 업로드). 1.4 오류 코드 `FILE_TOO_LARGE`·`INVALID_FILE_TYPE` 추가. 스키마 변경 없음.
 - 2026-12-01(10, ⑧ 서재 꾸미기): 5.1 성장 단계 표현·아이템 해금·배치 구현에 맞춰 확정(`decor.maxReadCount`·`decor.slots` 추가, `placedItems`에 `name`, 완독 `unlocked.items` 실제 값, 아이템 목록·놓기 API의 오류·잠금·해금 판정, 스키마 변경 없음).
 - 2026-12-01(9, ⑧ 서재 좋아요·방명록): 5.2 좋아요·취소·방명록 조회·작성·삭제 구현에 맞춰 확정(좋아요 응답 `201 { likeCount, liked }`, 취소는 누르지 않았어도 204, 동시 요청은 서재 행 잠금, 방명록 최신순·`size` 1~50 기본 10·`deletable`, 작성 1~300자, 비공개는 403 PRIVATE_SHELF). 서재 정보 `liked`를 실제 값으로.
 - 2026-12-01(8, H3): 3장 `GET /api/works/{workId}/posts`(책추천 글만 최신순, 무한 스크롤, 없는 작품 404), 7장 `GET /api/posts/weekly-popular`(최근 7일·추천 1개 이상, 인기글 순서, size 1~10) 구현에 맞춰 확정.
