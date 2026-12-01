@@ -9,8 +9,8 @@
 | 항목 | 상태 |
 |---|---|
 | 작업 브랜치 | `sihyeon` (2026-12-01 `main` 최신에서 시작). 합치는 날까지 `main`에 push하지 않음(4장) |
-| 지금 하던 일 | 없음 (시작 준비 완료: 원격에 `sihyeon`이 없어 12/1 `main` 최신 `135402d`에서 새로 만들어 push. S0·S1·S2·S3 완료, 1장 필수 항목 끝. 시간이 남으면 항목 중 마이페이지 W-17·관리자 공지 관리 완료) |
-| 다음 할 일 | 남은 "시간이 남으면" 항목은 재독 가이드 W-16뿐인데 AI 서비스 결정 대기라 시작하지 않음. hyunbin이 1장을 끝내면 5장 합치는 순서대로 |
+| 지금 하던 일 | 없음 (시작 준비 완료: 원격에 `sihyeon`이 없어 12/1 `main` 최신 `135402d`에서 새로 만들어 push. S0·S1·S2·S3 완료, 1장 필수 항목 끝. 시간이 남으면 항목 재독 가이드 W-16·마이페이지 W-17·관리자 공지 관리까지 모두 완료) |
+| 다음 할 일 | 1장 항목을 모두 끝냄. hyunbin이 1장을 끝내면 5장 합치는 순서대로(이 PC는 새 V 파일 없음) |
 | 합치는 날 | 두 PC가 모두 1장을 끝낸 때, 늦어도 **12/6** (plan.md 4장 기능 동결) |
 
 ## 1. 맡은 일 (위에서부터)
@@ -35,7 +35,9 @@
 
 시간이 남으면 (plan.md ⑧, 4장 기준을 지킬 때만, 위에서부터 하나씩):
 
-- [ ] 재독 가이드 W-16 (AI 서비스 결정 필요, api-spec 6장)
+- [x] 재독 가이드 W-16 (AI 서비스 결정 필요, api-spec 6장)
+  - 2026-12-01 완료: AI는 **Google Gemini API 무료 등급**(사용자 결정, 모델 `gemini-3.5-flash-lite`, 공식 문서·실제 호출로 확인). BE `note` 패키지에 `RereadGuideClient`(인터페이스)·`GeminiRereadGuideClient`(JSON 스키마로 답 모양 지정, 키는 헤더, 다시 시도 없음)·`RereadGuideService`(AI 호출 중 트랜잭션 없음, 저장은 `RereadGuideWriter`의 새 트랜잭션·같은 줄 덮어쓰기)·회원별 하루 10번·전체 하루 300번 제한(제안)·`GET·POST /api/works/{workId}/reread-guide`. `application.yml` 끝에 `booktalk.gemini`·`reread-guide.limit`(키가 비어도 서버는 뜸), `.env.example`에 `GEMINI_API_KEY`. DB 스키마(V1 `reread_guide`)·`ErrorCode`·`SecurityConfig` 그대로(429는 `TOO_MANY_REQUESTS`, 실패는 `AI_API_ERROR`에 상황별 문구). api-spec 6장 확정. 테스트 16개 추가(컨트롤러 9개는 AI 대역, 클라이언트 7개는 테스트 안 작은 HTTP 서버) + 실제 Gemini 호출 테스트 1개(`BOOKTALK_LIVE_GEMINI=true`일 때만, 1회 실행해 통과), 전체 247개 중 245개 통과·2개는 원래 건너뛰는 실제 카카오·Gemini 테스트. FE `api/rereadGuides.js`(만들기 시간 제한 60초), `components/note/RereadGuide.jsx`, `styles/note.css` 끝. 상대 영역은 `BookPanel.jsx`에 import 1줄 + `<RereadGuide>` 1줄. 빌드·린트 통과, 브라우저에서 실제 키로 생성 전 → 생성 중 → 결과(관점·읽는 방법·질문), 다시 만들기 확인 팝업 → 덮어쓰기, 다른 책 갔다 와서 저장된 가이드 조회, 백엔드를 멈춘 상태에서 다시 만들기 → 실패 안내 + 기존 가이드 유지 확인. 횟수 초과·키 없음 화면은 테스트로만 확인(브라우저 미확인)
+  - 확인용 데이터가 이 PC DB에 남아 있음: 회원 `w16-153955@booktalk.dev`(2383, 서재에 어린 왕자·데미안, 어린 왕자 노트 1개·재독 가이드 1개. 비밀번호는 세션 임시 폴더에만 있음)
 - [x] 마이페이지 W-17 (정보 수정, 활동 내역, prd 4.1)
   - 2026-12-01 완료: BE `member` 패키지에 마이페이지 내 정보(`GET /api/members/me/profile`, 이메일·가입일)·닉네임 변경(`PATCH /api/members/me`)·비밀번호 변경(`PATCH /api/members/me/password`)·내가 쓴 글·내 댓글(`GET /api/members/me/posts`·`/comments`, 페이지 번호 15·30·50). 활동 내역 조회는 `member/repository/MyActivityRepository`(JPQL 문자열 + DTO 생성자 조회라 `post` 클래스를 import하지 않음, `post` 패키지 파일은 안 고침). `auth`의 `@PasswordConfirmed`에 오류 칸 이름(`field`) 속성 추가. DB 스키마·`ErrorCode`·`SecurityConfig` 그대로. api-spec 2장 확정. 테스트 13개 추가(`MyPageControllerTest`) + `SecurityConfigTest`의 "아직 없는 회원 경로" 예시를 `/me/posts` → `/me/unknown`으로(경로가 생겨서), 전체 224개 중 223개 통과·1개는 원래 건너뛰는 실제 카카오 테스트. FE `pages/MyPage.jsx`, `components/mypage/`(닉네임·비밀번호 폼, 활동 내역, 도움말), `api/members.js`, `styles/mypage.css`, `AuthProvider`에 `updateMember`(닉네임을 바꾸면 헤더·로그인 영역 바로 반영). `SimplePages.jsx`의 `MyPage`는 새 파일을 다시 내보내는 한 줄이라 `router.jsx`는 그대로. 빌드·린트 통과, 브라우저에서 닉네임 변경(중복·형식 오류·성공 후 헤더 반영), 비밀번호 변경(빈칸·현재 비밀번호 틀림·확인 불일치·성공 후 새 비밀번호로만 로그인), 활동 내역(17개 글 2페이지·`?page=2`, 내 댓글 탭 `?tab=comments`, 글 링크·뒤로 가기, 참여한 대화방 → `/?scope=MINE`), 빈 상태 확인
   - 확인용 데이터가 이 PC DB에 남아 있음: 회원 `w17-a-649138@booktalk.dev`(닉네임을 `새닉649138`로 바꿈, 비밀번호도 바꿈)·`w17-b-649138@booktalk.dev`, 글 291~307(`W17 확인 글 1~17`), 그 글에 단 댓글 2개. 비밀번호는 세션 안에서만 썼으므로 다시 쓰려면 새로 가입
@@ -91,9 +93,11 @@
 - [ ] 글 상세에서 관리자가 글·댓글을 지울 때 관리자 API 부르기 (이 PC의 관리자 API + hyunbin의 `PostDetailPage`)
 - [ ] architecture.md 4장 "URL 앞부분과 패키지" 표의 `/api/members/me/posts`, `/me/comments` 담당을 `post` → `member`로 고치기(마이페이지에서 `member` 패키지에 둠, 이유는 api-spec 2장. 공용 문서라 나눠 하기 기간에는 고치지 않음)
 - [ ] plan.md ⑦·⑧ 체크와 0장을 5단계로 갱신, 이 문서와 plan-hyunbin.md를 "종료"로 표시
+- [ ] 생성형 AI "미확정" 정리(재독 가이드 W-16에서 Google Gemini API 무료 등급으로 정함): plan.md의 AI 미확정 해소, prd.md 10장 열린 질문·architecture.md 8장·db-design.md 8장·api-spec.md 11장의 AI·재독 가이드 형식 줄 지우기, api-spec.md 1.4 `429 TOO_MANY_REQUESTS` 설명에 재독 가이드 생성 횟수 초과 더하기(공용 장이라 나눠 하기 기간에는 고치지 않음)
 
 ## 변경 이력
 
+- 2026-12-01: 시간이 남으면 항목 중 재독 가이드 W-16 BE·FE 완료(AI는 Google Gemini API 무료 등급). 1장 항목 모두 끝, 다음은 hyunbin이 끝나면 5장 합치기. 5장 합친 뒤 할 일에 AI 미확정 정리 추가.
 - 2026-12-01: 시간이 남으면 항목 중 관리자 공지 관리 BE·FE 완료. 남은 항목은 재독 가이드 W-16(AI 서비스 결정 대기), 다음은 hyunbin이 끝나면 5장 합치기.
 - 2026-12-01: 시간이 남으면 항목 중 마이페이지 W-17 BE·FE 완료. 다음은 관리자 공지 관리. 5장 합친 뒤 할 일에 architecture.md 담당 패키지 표 고치기 추가.
 - 2026-12-01: S3 관리자 1차 BE·FE 완료. 1장 필수 항목 끝, 다음은 시간이 남으면 항목(마이페이지 W-17).

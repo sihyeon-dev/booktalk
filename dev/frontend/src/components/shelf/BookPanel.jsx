@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { BookCover } from '../BookCover'
 import { formatDate } from '../bookFormat'
 import { BookNotes } from '../note/BookNotes'
+import { RereadGuide } from '../note/RereadGuide'
 import { READ_STATUSES, REVIEW_MAX } from './shelfFormat'
 
 /**
@@ -124,6 +125,7 @@ export function BookPanel({ item, position, total, moveDisabled, onClose, onUpda
       </div>
 
       <BookNotes workId={book.workId} />
+      <RereadGuide key={book.workId} workId={book.workId} />
 
       <RemoveButton busy={busy} onRemove={() => run(() => onRemove(item.shelfBookId))} />
     </section>

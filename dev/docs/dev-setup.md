@@ -58,6 +58,7 @@ start.spring.io에서 아래 값으로 만들어 `dev/backend/`에 두었습니�
 | `NL_API_KEY` | 국립중앙도서관 (사용 안 함, 보관만) | 있음 |
 | `DB_PASSWORD` | `booktalk_dev` 계정 비밀번호 | **추가 필요** |
 | `JWT_SECRET` | JWT 서명 키(HS256, 32바이트 이상 무작위 문자열) | **추가 필요** |
+| `GEMINI_API_KEY` | Google Gemini API(재독 가이드, 무료 등급). Google AI Studio에서 발급. 없어도 서버는 뜨고 재독 가이드 만들기만 `502`(2026-12-01) | sihyeon PC 있음 |
 
 키 이름만 적은 [`.env.example`](../.env.example)을 저장소에 둡니다. 팀원은 이것을 복사해 `.env.local`을 만들고 값을 채웁니다.
 
@@ -191,6 +192,7 @@ cd dev; npm create vite@latest frontend -- --template react
 | 커뮤니티(⑥) | `api/posts.js`, `pages/CommunityPage.jsx`(W-08)·`PostDetailPage.jsx`(W-09)·`PostWritePage.jsx`(W-10), `components/community/`(글 표, 댓글, 책 고르기, 목록 조건 `listParams.js`), `styles/community.css`. 여러 화면이 쓸 `components/Pagination.jsx`·`ConfirmDialog.jsx` |
 | 신고·공지(⑦) | `api/reports.js`·`notices.js`, `components/report/`(`ReportButton`: 신고 버튼 + 팝업 W-07, 비회원은 로그인 안내. 대화방·글 상세·댓글이 함께 씀), `components/notice/NoticeWidget.jsx`(홈 오른쪽 공지사항, 제목을 누르면 본문 팝업), `styles/report.css` |
 | 관리자(⑦) | `api/admin.js`, `pages/AdminPage.jsx`(W-18, 탭은 `?tab=`, `SimplePages`가 다시 내보내 `router.jsx`는 그대로), `components/admin/`(신고·회원·게시글·댓글·대화방 탭, 버튼형 페이지 번호·검색·필터 부품 `adminParts.jsx`, 목록 상태 `useAdminList.js`), `styles/admin.css` |
+| 재독 가이드(⑧) | `api/rereadGuides.js`(만들기는 AI를 기다리므로 요청 시간 제한 60초), `components/note/RereadGuide.jsx`(W-16, 책 패널 안. 생성 전·생성 중·실패·결과, 다시 만들기 확인 팝업, Gemini 전송 안내), 스타일은 `styles/note.css` 끝 |
 | 마이페이지(⑧) | `api/members.js`, `pages/MyPage.jsx`(W-17, 활동 내역 탭·페이지는 `?tab=&page=`, `SimplePages`가 다시 내보내 `router.jsx`는 그대로), `components/mypage/`(닉네임·비밀번호 폼, 활동 내역 `ActivitySection`, 칸 도움말 `FieldHelp`), `styles/mypage.css`. 닉네임을 바꾸면 `AuthProvider`의 `updateMember`로 저장된 내 정보를 맞춤 |
 
 | 화면 경로 | 레이아웃 | 권한 |
@@ -235,6 +237,7 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 변경 이력
 
+- 2026-12-01(sihyeon PC): 3.1 비밀 값 표에 `GEMINI_API_KEY` 추가(`application.yml`의 `booktalk.gemini`, 비어 있어도 서버 시작), 5장 프론트 폴더 표에 재독 가이드(⑧) 줄 추가.
 - 2026-12-01(sihyeon PC): 5장 프론트 폴더 표에 마이페이지(⑧) 줄 추가.
 - 2026-12-01(sihyeon PC): 5장 프론트 폴더 표에 관리자(⑦) 줄 추가.
 - 2026-12-01(sihyeon PC): 5장 프론트 폴더 표에 신고·공지(⑦) 줄 추가.

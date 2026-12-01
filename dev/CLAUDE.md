@@ -11,7 +11,7 @@ Word·노션·녹취록·제출 규칙은 여기서 다루지 않습니다(필�
 | `backend/` | Spring Boot 4.2 + Gradle Wrapper. 테이블은 Flyway 마이그레이션(`src/main/resources/db/migration/V*.sql`)이 앱 시작 시 만듦 |
 | `docs/` | 개발 설계 문서 |
 | `db/` | DB SQL: `00_init_db_and_user.sql`(DB·계정, root 1회), `01_drop_all_tables.sql`(테이블 전부 삭제, DB를 처음 상태로 되돌릴 때만), `02_erd_for_da.sql`(DA# 역공학용 ERD 스크립트, 실행용 아님. V1에서 생성, 테이블이 바뀌면 다시 만듦), `03_make_admin.sql`(가입한 회원을 관리자로) |
-| `.env.local` | 비밀 값(`KAKAO_REST_API_KEY`, `NL_API_KEY`, `DB_PASSWORD`, `JWT_SECRET`). 값은 출력·커밋 금지. 키 이름 목록은 `.env.example` |
+| `.env.local` | 비밀 값(`KAKAO_REST_API_KEY`, `NL_API_KEY`, `DB_PASSWORD`, `JWT_SECRET`, `GEMINI_API_KEY`). 값은 출력·커밋 금지. 키 이름 목록은 `.env.example` |
 
 ## 문서 라우팅
 
