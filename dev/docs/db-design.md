@@ -365,6 +365,8 @@ erDiagram
 
 `report`는 대상(`ROOM`·`POST`·`COMMENT`)을 `target_type` + `target_id`로 가리키므로 ERD에 선으로 잇지 않았습니다.
 
+컬럼까지 보이는 ERD는 [db/02_erd_for_da.sql](../db/02_erd_for_da.sql)을 DA#에서 DDL 스크립트로 역공학해 그립니다(칼럼 COMMENT가 논리명). 이 파일은 V1 스키마에서 인덱스를 빼고 FK를 ALTER로 모은 것이라, 테이블을 바꾸면 함께 다시 만듭니다.
+
 ## 6. 기능별 조회 방법 (화면 → 쿼리 대응)
 
 | 화면 값 | 계산 방법 |
