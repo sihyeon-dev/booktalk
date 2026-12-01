@@ -1,4 +1,15 @@
-import { api } from './client'
+import { api, API_BASE_URL } from './client'
+
+/**
+ * 직접 올린 표지(coverSource UPLOAD)의 coverUrl은 백엔드 기준 경로(/files/covers/...)라
+ * 프론트 주소(5173)에서 그대로 쓰면 깨진다. 서재 책을 받는 모든 함수에서 백엔드 주소를 붙여 돌려준다.
+ */
+function withCoverUrl(book) {
+  if (book?.coverSource === 'UPLOAD' && book.coverUrl?.startsWith('/')) {
+    return { ...book, coverUrl: API_BASE_URL + book.coverUrl }
+  }
+  return book
+}
 
 // 내 서재 API (api-spec.md 5.1). 모두 회원 전용이다.
 
@@ -11,25 +22,37 @@ export async function fetchMyShelf({ signal } = {}) {
 /** 책장의 책 전부(꽂힌 순서) → 서재 책 배열 */
 export async function fetchMyShelfBooks({ signal } = {}) {
   const { data } = await api.get('/api/shelves/me/books', { signal })
-  return data
+  return data.map(withCoverUrl)
 }
 
 /** 책 담기 → 서재 책 한 권. coverSource: KAKAO·NONE, readStatus: BEFORE·READING·DONE */
 export async function addShelfBook({ isbn13, coverSource, readStatus }) {
   const { data } = await api.post('/api/shelves/me/books', { isbn13, coverSource, readStatus })
-  return data
+  return withCoverUrl(data)
 }
 
-/** 읽기 상태·한줄평 변경. 바꿀 값만 보낸다(한줄평 ""은 지우기) → 서재 책 한 권 */
+/** 읽기 상태·한줄평·표지(KAKAO·NONE) 변경. 바꿀 값만 보낸다(한줄평 ""은 지우기) → 서재 책 한 권 */
 export async function updateShelfBook(shelfBookId, changes) {
   const { data } = await api.patch(`/api/shelves/me/books/${shelfBookId}`, changes)
-  return data
+  return withCoverUrl(data)
+}
+
+/**
+ * 표지 이미지 업로드(multipart, 칸 이름 file) → 서재 책 한 권(coverSource UPLOAD).
+ * jpg·png·webp, 2MB 이하. 400 FILE_TOO_LARGE·INVALID_FILE_TYPE (api-spec.md 5.1)
+ */
+export async function uploadShelfCover(shelfBookId, file) {
+  const form = new FormData()
+  form.append('file', file)
+  // Content-Type은 비워 두면 브라우저가 multipart 경계(boundary)를 넣어 붙인다.
+  const { data } = await api.post(`/api/shelves/me/books/${shelfBookId}/cover`, form, { timeout: 30000 })
+  return withCoverUrl(data)
 }
 
 /** 완독 +1 → { shelfBook, unlocked: { stage, items } } */
 export async function finishShelfBook(shelfBookId) {
   const { data } = await api.post(`/api/shelves/me/books/${shelfBookId}/finish`)
-  return data
+  return { ...data, shelfBook: withCoverUrl(data.shelfBook) }
 }
 
 /** 순서 저장. 책장의 모든 책 id를 원하는 순서로 보낸다(204). */
@@ -82,7 +105,7 @@ export async function fetchShelf(shelfId, { signal } = {}) {
 /** 그 서재의 책장(읽기 전용, 꽂힌 순서) → 서재 책 배열 */
 export async function fetchShelfBooks(shelfId, { signal } = {}) {
   const { data } = await api.get(`/api/shelves/${shelfId}/books`, { signal })
-  return data
+  return data.map(withCoverUrl)
 }
 
 // 서재 좋아요·방명록 (api-spec.md 5.2). 방명록 읽기만 누구나, 나머지는 회원.
