@@ -1,0 +1,149 @@
+/* ── 책 메뉴 첫 화면 W-20: 지금 대화가 많은 책·북톡에서 많이 읽은 책 (prd.md 4.2) ──
+   검색창·검색 결과(W-03) 스타일은 layout.css에 있다. 이 파일은 BooksPage만 불러온다. */
+
+.works-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.works-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+.works-row-head p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* 가로 한 줄: 넘치면 옆으로 스크롤, 카드 단위로 멈춘다 */
+.works-row {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+
+.works-row > li {
+  flex: none;
+  width: 148px;
+  scroll-snap-align: start;
+}
+
+/* 카드: 받침(책등 색) 위 표지 + 제목·저자·기준 숫자. 카드에는 그림자를 쓰지 않는다(design-system.md) */
+.work-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  color: inherit;
+  text-decoration: none;
+}
+
+.work-card:hover {
+  border-color: var(--line-strong);
+}
+
+.work-card:focus-visible {
+  outline: 2px solid var(--cloth);
+  outline-offset: 2px;
+}
+
+.work-card-mat {
+  height: 168px;
+}
+
+.work-card-mat .bt-cover {
+  width: 92px;
+  height: 132px;
+}
+
+.work-card-mat .bt-cover-default {
+  font-size: 13px;
+  line-height: 17px;
+}
+
+/* 순위: 받침 왼쪽 위 */
+.work-card-rank {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 22px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink);
+}
+
+.work-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+}
+
+/* 제목은 두 줄, 저자는 한 줄까지만 */
+.work-card-title {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 700;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.work-card-author {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.work-card-count {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--cloth);
+}
+
+@media (max-width: 480px) {
+  .works-row > li {
+    width: 128px;
+  }
+
+  .work-card-mat {
+    height: 148px;
+  }
+
+  .work-card-mat .bt-cover {
+    width: 80px;
+    height: 115px;
+  }
+}

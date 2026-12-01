@@ -18,3 +18,17 @@ export async function fetchBook(isbn13, { signal } = {}) {
   const { data } = await api.get(`/api/books/${encodeURIComponent(isbn13)}`, { signal })
   return data
 }
+
+/**
+ * "책" 메뉴 첫 화면 목록 (api-spec.md 3장) → [{ workId, isbn13, title, author, thumbnailUrl, count }]
+ * most-talked의 count는 최근 24시간 대화 수, most-read는 완독한 회원 수. 비어 있으면 [].
+ */
+export async function fetchMostTalkedWorks({ size = 10 } = {}, { signal } = {}) {
+  const { data } = await api.get('/api/works/most-talked', { params: { size }, signal })
+  return data
+}
+
+export async function fetchMostReadWorks({ size = 10 } = {}, { signal } = {}) {
+  const { data } = await api.get('/api/works/most-read', { params: { size }, signal })
+  return data
+}

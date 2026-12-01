@@ -1,13 +1,15 @@
 import { Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import { searchBooks } from '../api/books'
+import { fetchMostReadWorks, fetchMostTalkedWorks, searchBooks } from '../api/books'
 import { BookCover } from '../components/BookCover'
 import { formatDate, formatPeople, spineColor } from '../components/bookFormat'
+import '../styles/books.css'
 
 const PAGE_SIZE = 20
 const LAST_PAGE = 49 // 카카오는 50페이지까지만 준다(api-spec.md 3장, page 0~49)
 const QUERY_MAX = 100
+const RANK_SIZE = 10 // 첫 화면 두 목록은 각 최대 10권(prd.md 4.2)
 
 const TARGETS = [
   { value: '', label: '전체' },
@@ -36,7 +38,7 @@ function errorMessage(error) {
 /**
  * 책 메뉴 W-20(검색 전) + 책 검색 결과 W-03 (prd.md 4.2, api-spec.md 3장).
  * 검색 조건은 주소(?q=&target=&sort=)에 둔다. 책 상세에서 돌아와도, 새로고침해도 같은 검색이 다시 열린다.
- * "지금 대화가 많은 책·많이 읽은 책" 두 목록은 ⑦에서 붙인다. 그 전에는 "둘 다 비어 있음" 상태(검색 안내·예시 검색어)다.
+ * 검색 전에는 "지금 대화가 많은 책·북톡에서 많이 읽은 책" 두 목록(W-20)을 보여 주고, 둘 다 비면 검색 안내·예시 검색어를 보여 준다.
  */
 export function BooksPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -65,7 +67,7 @@ export function BooksPage() {
       {query ? (
         <SearchResults key={`${query}|${target}|${sort}`} query={query} target={target} sort={sort} onSort={(s) => search({ sort: s })} />
       ) : (
-        <SearchGuide onPick={(q) => search({ query: q, target: '' })} />
+        <BooksHome onPick={(q) => search({ query: q, target: '' })} />
       )}
     </>
   )
@@ -124,6 +126,100 @@ function SearchForm({ query, target, onSearch }) {
         </p>
       )}
     </form>
+  )
+}
+
+/**
+ * W-20 검색 전 화면: 두 목록을 함께 부르고, 비어 있는(또는 불러오지 못한) 목록은 줄째 숨긴다.
+ * 둘 다 없으면 검색 안내. 목록은 보조 정보라 오류 문구를 따로 띄우지 않는다(검색은 그대로 쓸 수 있음).
+ */
+function BooksHome({ onPick }) {
+  // 화면이 열리자마자 부르므로 null(불러오는 중)로 시작한다.
+  const [lists, setLists] = useState(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const options = { signal: controller.signal }
+    // 한쪽이 실패해도 다른 쪽은 보여 준다.
+    const safe = (promise) => promise.catch(() => [])
+    Promise.all([
+      safe(fetchMostTalkedWorks({ size: RANK_SIZE }, options)),
+      safe(fetchMostReadWorks({ size: RANK_SIZE }, options)),
+    ]).then(([talked, read]) => {
+      if (!controller.signal.aborted) setLists({ talked, read })
+    })
+    return () => controller.abort()
+  }, [])
+
+  if (!lists) {
+    return (
+      <div className="bt-status" role="status">
+        <span className="bt-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        불러오는 중
+      </div>
+    )
+  }
+  if (lists.talked.length === 0 && lists.read.length === 0) {
+    return <SearchGuide onPick={onPick} />
+  }
+  return (
+    <div className="works-home">
+      {lists.talked.length > 0 && (
+        <WorkRow
+          id="works-talked"
+          title="지금 대화가 많은 책"
+          desc="최근 24시간 동안 대화방에서 이야기가 많았던 책"
+          works={lists.talked}
+          countLabel={(n) => `대화 ${n.toLocaleString('ko-KR')}개`}
+        />
+      )}
+      {lists.read.length > 0 && (
+        <WorkRow
+          id="works-read"
+          title="북톡에서 많이 읽은 책"
+          desc="북톡 회원이 서재에서 완독한 책"
+          works={lists.read}
+          countLabel={(n) => `${n.toLocaleString('ko-KR')}명이 읽음`}
+        />
+      )}
+    </div>
+  )
+}
+
+/** 표지 카드 가로 한 줄. 카드를 누르면 대표 판본의 책 상세로 간다(api-spec.md 3장). */
+function WorkRow({ id, title, desc, works, countLabel }) {
+  return (
+    <section aria-labelledby={id}>
+      <div className="works-row-head">
+        <h2 id={id} className="bt-h2">
+          {title}
+        </h2>
+        <p className="bt-muted">{desc}</p>
+      </div>
+      <ol className="works-row">
+        {works.map((work, i) => (
+          <li key={work.workId}>
+            <Link className="work-card" to={`/books/${work.isbn13}`}>
+              <span className={`bt-mat bt-mat-${spineColor(work.isbn13, work.title)} work-card-mat`}>
+                <BookCover isbn13={work.isbn13} title={work.title} thumbnailUrl={work.thumbnailUrl} />
+              </span>
+              <span className="work-card-rank" aria-label={`${i + 1}위`}>
+                {i + 1}
+              </span>
+              <span className="work-card-body">
+                <span className="work-card-title">{work.title}</span>
+                {work.author && <span className="work-card-author">{work.author}</span>}
+                <span className="work-card-count">{countLabel(work.count)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
