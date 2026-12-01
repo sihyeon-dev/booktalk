@@ -102,7 +102,7 @@
 | edition_id | BIGINT | NOT NULL, FK → edition | 개설 때 고른 판본(카드 표지) |
 | creator_id | BIGINT | NOT NULL, FK → member | 개설자(바뀌지 않음) |
 | owner_id | BIGINT | NULL, FK → member | 현재 방장. 아무도 없이 종료되면 NULL |
-| title | VARCHAR(50) | NOT NULL | 글자 수 제한은 (미확정) |
+| title | VARCHAR(50) | NOT NULL | 입력은 1~30자(2026-12-01 제안, api-spec.md 4.1). 칼럼은 여유를 둠 |
 | max_members | INT | NOT NULL, 기본 30 | 현재 참여자 수 이상만 허용 |
 | status | VARCHAR(20) | NOT NULL, 기본 `OPEN` | `OPEN` / `ENDED`(방장 종료·전원 퇴장) / `CLOSED`(관리자 폐쇄) |
 | last_message_at | DATETIME(6) | NULL | 최근 일반 메시지 시각(내 대화방 정렬, 인기 동률 정렬) |
@@ -401,7 +401,8 @@ erDiagram
 | 서재에 책 담기 | `work`·`edition` 없으면 추가 + `shelf_book` 추가 + `bookshelf.book_count`·`updated_at` |
 | 완독 처리 | `shelf_book`(상태·회독 수·최근 완독일) + `reading_history` 추가 + (읽은 권수가 늘면) `bookshelf.max_read_count` 갱신 + 새로 기준값에 닿은 `item`을 `shelf_item`에 추가(보관함) |
 | 대화방 개설 | `work`·`edition` 없으면 추가 + `chat_room` + `chat_room_tag` + `chat_participant`(방장) + 시스템 메시지 |
-| 대화방 나가기 | `chat_participant.left_at` + (방장이면) `chat_room.owner_id` 위임 + 시스템 메시지, 남은 사람이 없으면 `chat_room.status = ENDED` |
+| 대화방 입장 | (방 행 잠금) 정원 확인 + `chat_participant` 추가 또는 같은 줄 `joined_at` 갱신·`left_at` 비움 + 시스템 메시지 |
+| 대화방 나가기 | (방 행 잠금) `chat_participant.left_at` + (방장이면) `chat_room.owner_id` 위임 + 시스템 메시지, 남은 사람이 없으면 `chat_room.status = ENDED`·`owner_id = NULL` |
 | 메시지 보내기 | `chat_message` 추가 + `chat_room.last_message_at` |
 | 게시글 추천 | `post_like` 추가 + `post.like_count` |
 | 댓글 작성·삭제 | `comment` + `post.comment_count` |
@@ -412,7 +413,7 @@ erDiagram
 
 ## 8. 미확정·확인할 점
 
-- 닉네임·방 제목·게시글 제목 등 글자 수 제한(현재 칼럼 길이는 최대치로 잡아 둠).
+- 게시글 제목 등 글자 수 제한(현재 칼럼 길이는 최대치로 잡아 둠). 닉네임은 2~12자(2026-11-26), 방 제목은 1~30자(2026-12-01)로 정함.
 - 서재 꾸미기 `theme`의 값 형식(후순위 기능이라 구현할 때 정함).
 - 아이템 목록·해금 기준값, 자리 종류(`slot_type`: `DESK`·`WINDOW`·`WALL`·`SHELF_TOP`·`FLOOR`·`CEILING`)와 자리(`slot`) 이름. 초안은 prd.md 4.4(확정 전).
 - 재독 가이드 AI 응답 저장 형식(텍스트 / JSON).
@@ -421,6 +422,7 @@ erDiagram
 
 ## 변경 이력
 
+- 2026-12-01: ④ 대화방 BE(목록·카드·개설·입장·나가기) 구현. 방 제목 입력 1~30자, 7장에 입장 묶음과 방 행 잠금 추가, 나가며 종료될 때 `owner_id`를 비움(테이블 변경 없음).
 - 2026-11-30: ③ 책 BE 구현. 2장 정규화 규칙을 실제 카카오 데이터로 검증해 보완(한글·영문만 → 글자·숫자 남기기, 닫히지 않은 괄호, NFKC, 길이 제한, 콜론 뒤 부제는 지우지 않음과 그 이유, 받아들인 한계). `edition.isbn13`은 유효한 ISBN13만(검사 숫자), 판본 값 정리 규칙 추가. 7장에 작품·판본 추가만 별도 트랜잭션인 이유 추가(테이블 변경 없음).
 
 - 2026-11-29: 스키마·시드 SQL을 Flyway 마이그레이션(`V1__init_schema.sql`, `V2__seed_items.sql`)으로 옮김. 테이블 변경은 새 V 파일로 함(테이블 변경 없음).
