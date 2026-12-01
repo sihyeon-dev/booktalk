@@ -189,6 +189,7 @@ cd dev; npm create vite@latest frontend -- --template react
 | `pages/` | 화면. `SignupPage`(W-02), `BooksPage`(W-20 검색 전·W-03 검색 결과), `BookDetailPage`(W-04, 이 책의 대화방·개설 팝업), `HomePage`(W-01·W-19), `ChatRoomPage`(W-06), `ShelfPages`의 내 서재(W-11) 완료, 나머지는 뼈대 자리(`ShelfPages`의 서재 탐색, `SimplePages`)이고 묶음마다 자기 파일로 채움 |
 | `styles/` | `tokens.css`·`components.css`(디자인 시스템 사본, 손대지 않음), `layout.css`(북톡 화면 틀과 보완 규칙), `shelf.css`(서재 화면 규칙, 서재 화면·팝업이 불러옴) (design-system.md 4장) |
 | 커뮤니티(⑥) | `api/posts.js`, `pages/CommunityPage.jsx`(W-08)·`PostDetailPage.jsx`(W-09)·`PostWritePage.jsx`(W-10), `components/community/`(글 표, 댓글, 책 고르기, 목록 조건 `listParams.js`), `styles/community.css`. 여러 화면이 쓸 `components/Pagination.jsx`·`ConfirmDialog.jsx` |
+| 서재 탐색(⑦ H1) | `pages/ShelfPages.jsx`의 `ShelvesPage`(W-13)·`OtherShelfPage`(W-14), `components/shelf/`의 `ShelfCard`(탐색 카드)·`ShelfBookView`(다른 사람 서재의 읽기 전용 책 패널)·`ShelvesWidget`(홈 "구경해 볼 서재" 부품, 홈에는 합친 뒤 넣음), `api/shelves.js`의 탐색·공개 설정 함수. 화면 경로 `/shelves/:shelfId`(누구나, 탐색 정렬은 `?sort=LIKES`) |
 
 | 화면 경로 | 레이아웃 | 권한 |
 |---|---|---|
@@ -232,6 +233,7 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 변경 이력
 
+- 2026-12-01(H1): 5.2에 서재 탐색 파일과 `/shelves/:shelfId` 경로 줄 추가.
 - 2026-12-01: ④ 대화방 FE 반영. `chat/` 폴더, `api/rooms.js`, `Modal`, 화면 경로 `/rooms/:roomId`(회원), 홈 목록 조건 주소.
 - 2026-11-30(⑤ 서재): 5장에 드래그 라이브러리를 쓰지 않기로 한 이유, 5.2에 서재 파일 추가.
 - 2026-11-30(⑥ 커뮤니티): 4.1 `TEXT` 매핑 확인, 5.2에 커뮤니티 파일과 화면 경로 추가.
