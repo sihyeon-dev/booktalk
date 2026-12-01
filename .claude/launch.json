@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "dev/frontend"],
       "port": 5173
+    },
+    {
+      "name": "booktalk-backend",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "Set-Location dev/backend; ./gradlew.bat bootRun"],
+      "port": 8080
     }
   ]
 }
