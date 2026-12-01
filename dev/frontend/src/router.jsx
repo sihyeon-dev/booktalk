@@ -6,6 +6,7 @@ import { LibraryLayout } from './layouts/LibraryLayout'
 import { SignupLayout } from './layouts/SignupLayout'
 import { BookDetailPage } from './pages/BookDetailPage'
 import { BooksPage } from './pages/BooksPage'
+import { ChatRoomPage } from './pages/ChatRoomPage'
 import { HomePage } from './pages/HomePage'
 import { MyShelfPage, ShelvesPage } from './pages/ShelfPages'
 import { SignupPage } from './pages/SignupPage'
@@ -26,6 +27,15 @@ export const router = createBrowserRouter([
           { index: true, element: <HomePage /> },
           { path: 'books', element: <BooksPage /> },
           { path: 'books/:isbn13', element: <BookDetailPage /> },
+          {
+            // 대화방 채팅 화면 W-06: 비회원은 카드(겉)만 보고 들어올 수 없다(prd.md 4.3)
+            path: 'rooms/:roomId',
+            element: (
+              <RequireMember>
+                <ChatRoomPage />
+              </RequireMember>
+            ),
+          },
           { path: 'community', element: <CommunityPage /> },
           { path: 'shelves', element: <ShelvesPage /> },
           {

@@ -350,3 +350,318 @@ a.book-item:focus-visible {
   line-height: 26px;
   white-space: pre-line;
 }
+
+/* ── 팝업 W-05 등: 화면 위 고정 덮개. bt-scrim은 문서 미리보기용(position: relative)이라 따로 둔다 ── */
+.app-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--scrim);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 10vh var(--space-5) var(--space-5);
+  overflow-y: auto;
+}
+
+/* 대화방 개설 팝업: 위에 고정한 책 */
+.room-form-book {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.room-form-mat {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.room-form-mat .bt-cover {
+  width: 40px;
+  height: 58px;
+}
+
+.room-form-book-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 20px;
+  min-width: 0;
+}
+
+.room-form-book-text b {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 600;
+}
+
+.room-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.room-form .bt-field {
+  width: auto;
+}
+
+.room-form-number {
+  max-width: 120px;
+}
+
+/* ── 대화방 목록 (W-01·W-19, 책 상세) ── */
+.room-list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.bt-room .bt-cover {
+  width: 64px;
+  height: 92px;
+}
+
+.bt-room-mat > .bt-mat {
+  align-self: stretch;
+}
+
+/* 카드 전체가 링크인 경우(탐색): 안쪽 글은 링크 색이 아니라 본문 색 */
+a.bt-room {
+  cursor: pointer;
+}
+
+.room-badges {
+  margin-left: auto;
+}
+
+.room-more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+
+/* ── 대화방 채팅 W-06: 메인 영역 높이를 채우고, 메시지만 스크롤 ── */
+.chat-page {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.chat-back {
+  align-self: flex-start;
+}
+
+.chat-head {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.chat-head-mat {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  align-self: stretch;
+}
+
+.chat-head-mat .bt-cover {
+  width: 44px;
+  height: 64px;
+}
+
+.chat-head-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chat-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-head-body .bt-room-book a {
+  color: inherit;
+}
+
+.chat-head-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+/* bt-chat 기본 너비(560px)를 메인 영역에 맞추고 남은 높이를 채운다 */
+.chat-box {
+  width: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.chat-older {
+  align-self: center;
+}
+
+.chat-day {
+  margin: var(--space-2) 0;
+}
+
+/* 같은 사람이 이어서 보낸 메시지: 아바타 자리는 비워 두고 간격을 줄인다 */
+.chat-continued {
+  margin-top: calc(var(--space-2) * -1);
+}
+
+.chat-continued .bt-avatar {
+  visibility: hidden;
+}
+
+.bt-msg .bt-bubble {
+  white-space: pre-wrap; /* Shift+Enter 줄바꿈을 그대로 */
+}
+
+.chat-composer,
+.chat-readonly {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  flex-wrap: wrap;
+}
+
+.chat-readonly {
+  justify-content: center;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+.chat-input {
+  height: 44px;
+  min-height: 44px;
+  max-height: 132px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  line-height: 22px;
+  resize: vertical;
+}
+
+.chat-composer .bt-btn {
+  height: 44px;
+}
+
+.chat-conn {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* 오른쪽 영역 참여자 목록: 오른쪽 영역은 스크롤하지 않으므로 목록만 스크롤 */
+.chat-people {
+  max-height: 420px;
+}
+
+.chat-people-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.chat-people-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.chat-people-list .bt-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
+
+.chat-people-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-people-list .bt-badge .bt-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* ── 홈 오른쪽 영역: 대화방 검색, 내 대화방 위젯 ── */
+.room-search-btn {
+  height: 44px;
+  width: 44px;
+  padding: 0;
+}
+
+.my-rooms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.my-rooms a {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.my-rooms a:hover {
+  background: var(--cloth-soft);
+}
+
+.my-rooms b,
+.my-rooms span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,8 +1,12 @@
 import { ArrowLeft, BookPlus, MessageCirclePlus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { fetchBook } from '../api/books'
+import { listWorkRooms } from '../api/rooms'
 import { useAuth } from '../auth/authContext'
+import { RoomCard } from '../chat/RoomCard'
+import { RoomFormModal } from '../chat/RoomFormModal'
+import { useSliceList } from '../chat/useSliceList'
 import { BookCover } from '../components/BookCover'
 import { formatDate, formatPeople, formatPrice, spineColor } from '../components/bookFormat'
 import { PagePlaceholder } from '../components/PagePlaceholder'
@@ -11,7 +15,8 @@ import { useToast } from '../components/toastContext'
 /**
  * 책 상세 W-04 (prd.md 4.2·4.3, api-spec.md 3장). 누구나 볼 수 있고, 대화방 만들기·서재 담기는 회원만.
  * 상세를 열어도 책을 저장하지 않는다(저장은 책을 고른 시점, api-spec.md 1.5).
- * 대화방 목록·만들기는 ④, 서재 담기는 ⑤, 추천글은 ⑦에서 연결한다.
+ * 대화방 만들기는 개설 팝업 W-05, 이 책의 대화방은 GET /api/works/{workId}/rooms(④).
+ * 서재 담기는 ⑤, 추천글은 ⑦에서 연결한다.
  */
 export function BookDetailPage() {
   const { isbn13 } = useParams()
@@ -107,7 +112,7 @@ export function BookDetailPage() {
         {book.workId == null ? (
           <PagePlaceholder title="아직 대화방이 없습니다" description="첫 대화방을 만들어 이 책 이야기를 시작해 보세요." />
         ) : (
-          <PagePlaceholder title="대화방 목록 준비 중" description="이 책의 대화방 목록은 ④ 대화방 작업에서 연결합니다." />
+          <WorkRooms workId={book.workId} />
         )}
       </section>
       <section className="book-section" aria-labelledby="book-posts">
@@ -128,6 +133,8 @@ export function BookDetailPage() {
 function BookHead({ book }) {
   const { isMember, requireLogin } = useAuth()
   const { showToast } = useToast()
+  const navigate = useNavigate()
+  const [creating, setCreating] = useState(false)
   const people = formatPeople(book.authors, book.translators)
   const pub = [book.publisher, formatDate(book.publishedDate)].filter(Boolean).join(' · ')
   const onSale = book.salePrice != null && book.price != null && book.salePrice < book.price
@@ -138,7 +145,7 @@ function BookHead({ book }) {
       requireLogin('대화방을 만들려면 로그인해 주세요.')
       return
     }
-    showToast('대화방 만들기는 곧 열립니다.') // ④ 대화방에서 개설 팝업 W-05로 바꾼다
+    setCreating(true)
   }
 
   function addToShelf() {
@@ -202,6 +209,60 @@ function BookHead({ book }) {
           )}
         </div>
       </div>
+      {creating && (
+        <RoomFormModal
+          book={book}
+          onClose={() => setCreating(false)}
+          onDone={(room) => navigate(`/rooms/${room.roomId}`)}
+        />
+      )}
     </header>
+  )
+}
+
+/** 이 책(작품)의 진행 중인 대화방. 대화가 활발한 방부터 6개씩, "더 보기"로 이어서 (api-spec.md 3장). */
+function WorkRooms({ workId }) {
+  const fetchPage = useCallback(
+    (page, signal) => listWorkRooms(workId, { page, size: 6 }, { signal }),
+    [workId],
+  )
+  const { items, hasNext, loading, error, loadMore, retry } = useSliceList(fetchPage)
+
+  if (items.length === 0 && !loading && !error) {
+    return <PagePlaceholder title="진행 중인 대화방이 없습니다" description="첫 대화방을 만들어 이 책 이야기를 시작해 보세요." />
+  }
+  return (
+    <>
+      <div className="bt-rooms">
+        {items.map((room) => (
+          <RoomCard key={room.roomId} room={room} />
+        ))}
+      </div>
+      {loading && (
+        <div className="bt-status" role="status">
+          <span className="bt-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          불러오는 중
+        </div>
+      )}
+      {error && (
+        <div className="bt-status" role="alert">
+          {error.message}
+          <button type="button" className="bt-btn bt-btn-sm" onClick={retry}>
+            다시 시도
+          </button>
+        </div>
+      )}
+      {!loading && !error && hasNext && (
+        <div className="room-more">
+          <button type="button" className="bt-btn bt-btn-sm" onClick={loadMore}>
+            대화방 더 보기
+          </button>
+        </div>
+      )}
+    </>
   )
 }
