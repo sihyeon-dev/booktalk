@@ -100,7 +100,16 @@ class ChatStompTest {
 
     @AfterEach
     void cleanUp() {
-        sessions.stream().filter(StompSession::isConnected).forEach(StompSession::disconnect);
+        // ERROR 프레임 뒤 서버가 연결을 닫는 중이면 isConnected가 true여도 disconnect가 실패할 수 있다. 정리라서 무시한다.
+        for (StompSession session : sessions) {
+            try {
+                if (session.isConnected()) {
+                    session.disconnect();
+                }
+            } catch (RuntimeException ignored) {
+                // 이미 닫힌 연결
+            }
+        }
         stompClient.stop();
         support.cleanUp();
     }

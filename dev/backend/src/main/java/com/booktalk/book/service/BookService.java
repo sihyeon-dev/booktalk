@@ -6,6 +6,7 @@ import com.booktalk.book.client.BookSearchCondition;
 import com.booktalk.book.client.BookSearchPage;
 import com.booktalk.book.entity.Edition;
 import com.booktalk.book.repository.EditionRepository;
+import com.booktalk.book.repository.WorkRepository;
 import com.booktalk.book.support.Isbn13;
 import com.booktalk.common.exception.BusinessException;
 import com.booktalk.common.exception.ErrorCode;
@@ -33,6 +34,7 @@ public class BookService {
 
     private final BookSearchClient bookSearchClient;
     private final EditionRepository editionRepository;
+    private final WorkRepository workRepository;
     private final EditionWriter editionWriter;
 
     /**
@@ -42,6 +44,11 @@ public class BookService {
     @Transactional(propagation = Propagation.SUPPORTS)
     public BookSearchPage search(BookSearchCondition condition) {
         return bookSearchClient.search(condition);
+    }
+
+    /** 우리 DB에 저장된 작품인지. 작품별 목록(대화방·추천글)이 없는 작품에 404를 주려고 쓴다. */
+    public boolean existsWork(Long workId) {
+        return workRepository.existsById(workId);
     }
 
     /** 우리 DB에 저장된 판본(작품 포함). 저장되지 않았으면 빈 값. 카카오는 부르지 않는다. */

@@ -46,6 +46,24 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom, Long> {
     List<Long> findExplorePopularIds(@Param("since") LocalDateTime since, @Param("keyword") String keyword,
                                      @Param("limit") int limit, @Param("offset") long offset);
 
+    /**
+     * 책 상세의 대화방 카드: 이 작품의 진행 중인 방, 정렬은 탐색·인기와 같다(지금 대화가 활발한 방부터).
+     * 인덱스 (work_id, status)를 탄다.
+     */
+    @Query(nativeQuery = true, value = """
+            SELECT r.id
+            FROM chat_room r
+            LEFT JOIN (SELECT m.room_id, COUNT(*) AS cnt
+                       FROM chat_message m
+                       WHERE m.type = 'TALK' AND m.created_at >= :since
+                       GROUP BY m.room_id) c ON c.room_id = r.id
+            WHERE r.work_id = :workId AND r.status = 'OPEN'
+            ORDER BY COALESCE(c.cnt, 0) DESC, r.last_message_at DESC, r.id DESC
+            LIMIT :limit OFFSET :offset
+            """)
+    List<Long> findWorkPopularIds(@Param("workId") Long workId, @Param("since") LocalDateTime since,
+                                  @Param("limit") int limit, @Param("offset") long offset);
+
     /** 대화방 탐색·최신: 개설 시각. */
     @Query(nativeQuery = true, value = """
             SELECT r.id

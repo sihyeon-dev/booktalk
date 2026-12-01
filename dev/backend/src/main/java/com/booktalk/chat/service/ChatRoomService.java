@@ -85,6 +85,21 @@ public class ChatRoomService {
         return new SliceResponse<>(toCards(pageIds, memberId), condition.page(), condition.size(), hasNext);
     }
 
+    /**
+     * 책 상세의 이 작품 대화방 (api-spec.md 3장, 무한 스크롤). 진행 중인 방만, 지금 대화가 활발한 방부터.
+     * 우리 DB에 없는 작품이면 404(프론트는 workId가 null이면 부르지 않음).
+     */
+    public SliceResponse<RoomCardResponse> getWorkRooms(Long workId, int page, int size, Long memberId) {
+        if (!bookService.existsWork(workId)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
+        }
+        List<Long> ids = roomRepository.findWorkPopularIds(workId, LocalDateTime.now().minusHours(24),
+                size + 1, (long) page * size);
+        boolean hasNext = ids.size() > size;
+        List<Long> pageIds = hasNext ? ids.subList(0, size) : ids;
+        return new SliceResponse<>(toCards(pageIds, memberId), page, size, hasNext);
+    }
+
     /** 카드 1건. 상태와 상관없이 보여 준다(종료된 방도 내 대화방에서 열 수 있으므로). */
     public RoomCardResponse getRoom(Long roomId, Long memberId) {
         if (!roomRepository.existsById(roomId)) {
