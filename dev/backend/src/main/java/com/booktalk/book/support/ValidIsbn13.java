@@ -29,6 +29,10 @@ public @interface ValidIsbn13 {
     class Validator implements ConstraintValidator<ValidIsbn13, String> {
         @Override
         public boolean isValid(String value, ConstraintValidatorContext context) {
+            // 값이 없는 경우는 여기서 막지 않는다. 본문의 isbn13이 비면 서비스가 400 ISBN13_REQUIRED로 알린다(api-spec.md 1.5).
+            if (value == null || value.isBlank()) {
+                return true;
+            }
             return Isbn13.isValid(value);
         }
     }

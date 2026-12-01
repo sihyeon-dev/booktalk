@@ -62,8 +62,15 @@ public class MemberService {
      * 토큰은 맞는데 회원이 없으면(DB 초기화 뒤 남은 토큰) 401로 돌려 프론트가 토큰을 지우게 한다(api-spec.md 2장).
      */
     public MemberResponse getMe(Long memberId) {
+        return MemberResponse.from(getMember(memberId));
+    }
+
+    /**
+     * 로그인한 회원 엔티티. 다른 도메인 서비스(chat 등)가 연관관계·닉네임에 쓴다(서비스끼리는 엔티티를 주고받음).
+     * 토큰은 맞는데 회원이 없으면 401 LOGIN_REQUIRED.
+     */
+    public Member getMember(Long memberId) {
         return memberRepository.findById(memberId)
-                .map(MemberResponse::from)
                 .orElseThrow(() -> new BusinessException(ErrorCode.LOGIN_REQUIRED));
     }
 }

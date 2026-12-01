@@ -57,13 +57,13 @@ class SecurityConfigTest {
     @Test
     void 누구나_경로는_토큰_없이_통과한다() throws Exception {
         mockMvc.perform(get("/api/rooms"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
     }
 
     @Test
     void 누구나_경로에_틀린_토큰을_붙여도_비회원으로_통과한다() throws Exception {
         mockMvc.perform(get("/api/rooms").header("Authorization", "Bearer broken"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
     }
 
     @Test
