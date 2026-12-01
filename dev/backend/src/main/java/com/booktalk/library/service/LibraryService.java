@@ -5,6 +5,8 @@ import com.booktalk.book.service.BookService;
 import com.booktalk.common.exception.BusinessException;
 import com.booktalk.common.response.SliceResponse;
 import com.booktalk.common.exception.ErrorCode;
+import com.booktalk.common.storage.FileStorage;
+import com.booktalk.common.storage.UploadProperties;
 import com.booktalk.library.dto.ShelfBookAddRequest;
 import com.booktalk.library.dto.ShelfBookFinishResponse;
 import com.booktalk.library.dto.ShelfBookResponse;
@@ -23,6 +25,7 @@ import com.booktalk.library.repository.BookshelfLikeRepository;
 import com.booktalk.library.repository.BookshelfRepository;
 import com.booktalk.library.repository.ReadingHistoryRepository;
 import com.booktalk.library.repository.ShelfBookRepository;
+import com.booktalk.library.support.CoverImage;
 import com.booktalk.library.support.ShelfProperties;
 import com.booktalk.member.entity.Member;
 import com.booktalk.member.entity.Role;
@@ -42,6 +45,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -79,6 +85,12 @@ public class LibraryService {
      * MemberService는 가입 때 이 서비스를 부르므로(서재 생성) 거꾸로 부르면 순환 의존이 생겨 리포지토리를 직접 읽는다.
      */
     private final MemberRepository memberRepository;
+    /** 표지 업로드 파일 저장소(api-spec.md 5.1). 개발·시연은 LocalFileStorage */
+    private final FileStorage fileStorage;
+    private final UploadProperties uploadProperties;
+
+    /** 표지 파일을 두는 저장소 폴더 이름 → 주소 /files/covers/... */
+    private static final String COVER_DIRECTORY = "covers";
 
     /** 회원가입 트랜잭션 안에서 부른다(db-design.md 7장: member 추가 + bookshelf 생성). */
     @Transactional
@@ -193,7 +205,9 @@ public class LibraryService {
             shelfBook.writeReview(request.oneLineReview());
         }
         if (request.coverSource() != null) {
+            String uploaded = shelfBook.uploadedCoverUrl();
             shelfBook.changeCover(CoverSource.valueOf(request.coverSource()));
+            cleanUpFiles(null, uploaded); // 올린 표지에서 카카오·기본 표지로 바꾸면 그 파일은 커밋 뒤 지운다
         }
         UnlockedResponse unlocked = null;
         ReadStatus status = request.readStatus();
@@ -239,9 +253,45 @@ public class LibraryService {
     @Transactional
     public void removeBook(Long memberId, Long shelfBookId) {
         Bookshelf shelf = lockShelf(memberId);
-        shelfBookRepository.delete(findMyBook(shelf, shelfBookId));
+        ShelfBook shelfBook = findMyBook(shelf, shelfBookId);
+        cleanUpFiles(null, shelfBook.uploadedCoverUrl());
+        shelfBookRepository.delete(shelfBook);
         shelf.removeBook();
         touch(shelf);
+    }
+
+    /**
+     * 표지 업로드(api-spec.md 5.1): 검사한 이미지를 서버가 정한 이름으로 저장하고 표지 출처를 UPLOAD로 바꾼다.
+     * 파일 검사는 잠그기 전에 한다(DB 조회가 없어 잠금이 첫 조회라는 규칙은 그대로). 이전에 올린 표지 파일은
+     * 커밋 뒤 지우고, 트랜잭션이 실패하면 방금 저장한 파일을 지운다.
+     */
+    @Transactional
+    public ShelfBookResponse uploadCover(Long memberId, Long shelfBookId, MultipartFile file) {
+        CoverImage image = CoverImage.of(file, uploadProperties.coverMaxSize());
+        Bookshelf shelf = lockShelf(memberId);
+        ShelfBook shelfBook = findMyBook(shelf, shelfBookId);
+        String previous = shelfBook.uploadedCoverUrl();
+        String stored = fileStorage.store(COVER_DIRECTORY, image.type().extension(), image.content());
+        cleanUpFiles(stored, previous);
+        shelfBook.useUploadedCover(stored);
+        touch(shelf);
+        return ShelfBookResponse.from(shelfBook);
+    }
+
+    /**
+     * 파일은 DB 트랜잭션에 묶이지 않으므로 끝난 결과를 보고 정리한다: 커밋되면 더 쓰지 않는 파일(stale)을,
+     * 되돌려지면 이번에 새로 저장한 파일(created)을 지운다. 둘 다 null이면 아무것도 하지 않는다.
+     */
+    private void cleanUpFiles(String created, String stale) {
+        if (created == null && stale == null) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                fileStorage.delete(status == STATUS_COMMITTED ? stale : created);
+            }
+        });
     }
 
     // ---------- 책 검색·상세 화면 조합용 조회 (architecture.md 4.2) ----------
