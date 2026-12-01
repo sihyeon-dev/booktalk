@@ -84,26 +84,13 @@ Refs: #12
 | `Closes: #번호` | 이 커밋으로 이슈가 끝날 때 (병합되면 이슈가 자동으로 닫힘) |
 | `Co-Authored-By: 이름 <메일>` | 함께 작업한 사람(또는 Claude)을 남길 때 |
 
-## 8. 브랜치 (PC별 작업 브랜치 + PR)
+## 8. 브랜치 (2인 팀 기준, 가볍게)
 
-두 사람이 각자 PC에서 작업하므로 **PC마다 작업 브랜치를 하나씩 정해 두고**, 작업은 그 브랜치에서만 한 뒤 Pull Request로 `main`에 합칩니다. 두 사람이 같은 브랜치에 동시에 push해서 생기는 충돌을 막고, 무엇이 언제 `main`에 들어갔는지 PR 단위로 남기기 위해서입니다.
-
-| PC (`hostname`) | 사용자 | 작업 브랜치 |
-|---|---|---|
-| `DESKTOP-5LOEJIJ` | sihyeon | `sihyeon` |
-| (현빈 PC, 첫 작업 때 등록) | hyunbin | `hyunbin` |
-
-- **`main`에 직접 커밋·push하지 않습니다.** `main`은 PR 병합으로만 바뀌고, 항상 실행되는 상태로 둡니다. 문서만 고치는 작은 변경도 작업 브랜치에서 합니다.
-- **PC 판별**: 작업 시작 때 `hostname`으로 위 표에서 브랜치를 찾습니다. 표에 없는 PC면 현빈 PC로 보고 `hyunbin` 브랜치를 쓰되, 사용자에게 한 번 확인한 뒤 표의 hostname 칸을 채워 커밋합니다.
-- **작업 브랜치는 계속 씁니다.** PR이 병합돼도 브랜치를 지우지 않고, 다음 작업 때 `main`을 받아 이어서 씁니다.
-- **PR 병합은 "Create a merge commit"으로 합니다.** Squash·Rebase 병합을 쓰면 작업 브랜치와 `main`의 기록이 갈라져 다음 PR에서 충돌이 납니다.
-- **PR은 Claude가 자동으로 병합합니다**(사용자 결정). 사람이 확인하지 않는 대신, 병합 전에 빌드·테스트 통과와 `origin/main` merge 충돌 없음을 Claude가 확인합니다(10장). 상대 작업 내용은 병합된 PR 목록이나 `git log --merges`로 확인합니다.
-
-### 작업 시작할 때 (Claude가 자동으로)
-
-1. `hostname`으로 작업 브랜치를 정하고, 미커밋 변경이 있으면 브랜치를 바꾸기 전에 사용자에게 알립니다.
-2. `git fetch origin` 후 작업 브랜치로 바꿉니다(`git switch <브랜치>`). 로컬에 없으면 원격에 있을 때 `git switch <브랜치>`(추적 생성), 원격에도 없으면 `git switch -c <브랜치> origin/main` 후 `git push -u origin <브랜치>`.
-3. `git merge origin/main`으로 최신 `main`(상대가 병합한 작업)을 받아 옵니다. 충돌이 나면 `git merge --abort`로 되돌리고 멈춰서 알립니다.
+- `main`은 항상 실행되는 상태로 둡니다.
+- 기능 작업은 `main`에서 브랜치를 따서 합니다. 이름은 `<타입>/<범위>-<짧은-설명>` 형식입니다.
+  - 예: `feat/be-signup`, `fix/fe-header-menu`, `docs/design-erd`
+- 작업이 끝나면 GitHub에서 Pull Request를 열고, 팀원이 한 번 보고 `main`에 병합합니다. 병합한 브랜치는 지웁니다.
+- 문서만 고치는 작은 변경(`docs`, `school`, `devlog`)은 `main`에 바로 커밋해도 됩니다.
 
 ## 9. 커밋 템플릿 사용
 
@@ -113,29 +100,20 @@ Refs: #12
 git config commit.template .gitmessage
 ```
 
-## 10. 작업 단위가 끝나면 자동 커밋·push·PR
+## 10. 작업 단위가 끝나면 자동 커밋·push
 
-사람이 따로 말하지 않아도, 작업 단위 하나(`dev/docs/plan.md`의 묶음 항목 하나, 또는 school 작업 하나)가 끝나면 Claude가 아래 순서로 작업 브랜치(8장)에 커밋·push하고 PR을 엽니다. 끝난 작업을 바로 PR로 올려야 상대가 병합된 `main`에서 이어 갈 수 있습니다.
-
-0. 지금 브랜치가 이 PC의 작업 브랜치(8장 표)인지 확인합니다. `main`이면 커밋하기 전에 작업 브랜치로 옮깁니다(미커밋 변경은 `git switch`로 그대로 따라감).
+사람이 따로 말하지 않아도, 작업 단위 하나(`dev/docs/plan.md`의 묶음 항목 하나, 또는 school 작업 하나)가 끝나면 Claude가 아래 순서로 커밋하고 push합니다. 두 사람이 다른 PC에서 번갈아 작업하므로, 끝난 작업을 바로 올려야 상대가 최신 상태에서 이어 갈 수 있습니다.
 
 1. `git status`로 비밀 값(6장)·빌드 결과물이 없는지 확인합니다.
 2. 이번 작업에서 바꾼 파일만 경로를 지정해 `git add`합니다(`git add -A`·`git add .` 금지). 내가 만들지 않은 미커밋 변경과 편집 중인 Word 파일은 사용자가 말하지 않으면 넣지 않습니다.
 3. 1~5장 규칙대로 범위별로 나눠 커밋합니다. 코드가 바뀌었으면 커밋 전에 빌드·테스트가 통과해야 합니다(`./gradlew test`, `npm run build`·`npm run lint`).
-4. `git fetch origin` 후 `git merge origin/main`으로 상대가 병합한 변경을 받아 옵니다(이미 push한 브랜치라 rebase하지 않음). 충돌이 나면 `git merge --abort`로 되돌리고 멈춰서 사용자에게 알립니다(마음대로 한쪽을 버리지 않음). 받아 온 변경이 있고 코드가 바뀌었으면 빌드·테스트를 다시 돌립니다.
-5. `git push origin <작업 브랜치>`로 push합니다. 강제 push(`--force`)는 하지 않습니다.
-6. PR을 열고 바로 병합합니다(`<작업 브랜치>` → `main`, merge commit 방식).
-   - **`gh`가 있으면(기본)**: 이 브랜치의 열린 PR이 없으면 `gh pr create --base main --head <작업 브랜치>`로 엽니다. 제목은 이번 작업 단위(예: `④ 대화방 BE`), 본문은 커밋 목록과 확인한 빌드·테스트 결과입니다. 이어서 `gh pr merge <번호> --merge`로 병합합니다(`--squash`·`--rebase`·`--delete-branch` 금지).
-   - **`gh`가 없으면(임시)**: PR 페이지 없이 같은 결과를 만듭니다. `git switch main` → `git merge --ff-only origin/main` → `git merge --no-ff <작업 브랜치> -m "Merge branch '<작업 브랜치>': <작업 단위>"` → `git push origin main` → `git switch <작업 브랜치>` → `git merge --ff-only main` → `git push origin <작업 브랜치>`. 답변에 `gh` 설치를 권합니다.
-   - 병합이 거절되거나(충돌, 원격 main이 그새 바뀜) 실패하면 강제로 밀지 않고 4번부터 다시 하거나, 안 되면 멈추고 알립니다.
-7. 답변 끝에 커밋 해시, PR 링크(또는 merge 커밋 해시), 병합 결과를 한 줄로 알립니다.
+4. `git pull --rebase`로 원격 변경을 받아 옵니다. 충돌이 나면 `git rebase --abort`로 되돌리고 멈춰서 사용자에게 알립니다(마음대로 한쪽을 버리지 않음).
+5. 현재 브랜치를 push합니다. 강제 push(`--force`)는 하지 않습니다.
+6. 답변 끝에 커밋 해시와 push 결과를 한 줄로 알립니다.
 
 ## 변경 이력
 
-- 2026-12-01: PR을 사람이 확인하지 않고 Claude가 자동 병합하도록 바꿈(사용자 결정). `gh`가 없으면 로컬 `--no-ff` merge로 대신함
-
-- 2026-12-01: 8장을 PC별 작업 브랜치(`sihyeon`, `hyunbin`) + PR 방식으로 바꿈. 10장에 작업 시작·PR 단계 추가, `git pull --rebase`를 `git merge origin/main`으로 바꿈(push한 브랜치를 rebase하면 강제 push가 필요해서)
-
+- 2026-12-01: PC별 작업 브랜치(`sihyeon`, `hyunbin`)+자동 PR 병합 방식을 시도했다가 되돌림(사용자 결정). `gh`가 없어 PR 기록이 남지 않고 사람 확인도 없어, `main`에 바로 pull --rebase + push하는 기존 방식이 더 단순함
 - 2026-12-01: 10장 추가. 작업 단위가 끝나면 묻지 않고 커밋·push(사용자 요청). 루트 CLAUDE.md의 "커밋·푸시는 요청할 때만" 규칙을 대체
 
 - 2026-11-26: 커밋 규칙 최초 작성 (Conventional Commits, 폴더 기준 범위, 한국어 제목, 브랜치 규칙)
