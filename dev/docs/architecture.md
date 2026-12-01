@@ -112,7 +112,8 @@ sequenceDiagram
 - STOMP 처리 중 오류는 HTTP의 `@RestControllerAdvice`에 닿지 않습니다. 메시지 컨트롤러의 `@MessageExceptionHandler`가 받아 같은 오류 모양으로 `/user/queue/errors`에 보냅니다(api-spec.md 4.2).
 - 입장·나가기·방장 위임·방 설정 변경·종료는 **REST로 처리**하고, 서비스가 결과를 시스템 메시지로 같은 `/topic`에 발행합니다(api-spec.md 4.2). 화면 상태를 바꾸는 일은 REST, 알림은 STOMP로 나눈 것입니다.
 - 메시지 브로커는 **스프링 내장 브로커(`enableSimpleBroker`)** 를 씁니다(제안). 서버 한 대 기준이라 외부 브로커(RabbitMQ 등)는 필요 없습니다. 서버를 여러 대로 늘리면 그때 바꿉니다.
-- 발행은 **DB 커밋이 끝난 뒤**에 합니다(제안). 저장이 롤백됐는데 메시지가 먼저 퍼지는 일을 막기 위해서입니다.
+- 발행은 **DB 커밋이 끝난 뒤**에 합니다. 저장이 롤백됐는데 메시지가 먼저 퍼지는 일을 막기 위해서입니다. 구현(2026-12-01): 서비스는 메시지를 저장하고 `ChatMessageCreatedEvent`를 발행만 하고, `ChatMessageBroadcaster`의 `@TransactionalEventListener(AFTER_COMMIT)`가 `/topic/rooms/{roomId}`로 보냅니다. REST(입장·나가기 등의 시스템 메시지)와 STOMP(일반 메시지)가 같은 길로 나갑니다.
+- 인증 인터셉터(`StompAuthChannelInterceptor`)와 그 등록(`StompInterceptorConfig`)은 `chat` 패키지에, 브로커·엔드포인트 설정(`WebSocketConfig`)과 ERROR 프레임 처리기(`StompErrorHandler`)는 `common`에 둡니다. 인터셉터가 `chat` 서비스를 부르므로 `common`이 `chat`에 의존하지 않게 나눈 것입니다(스프링은 모든 `WebSocketMessageBrokerConfigurer`를 함께 적용).
 - SockJS는 쓰지 않습니다(2026-12-01, 이유는 api-spec.md 4.2).
 
 ## 4. 백엔드 구조
@@ -271,6 +272,7 @@ flowchart TD
 
 ## 변경 이력
 
+- 2026-12-01(2): 3.2 STOMP 구현 반영(커밋 후 발행을 이벤트 리스너로, 인터셉터·설정의 패키지 배치).
 - 2026-12-01: SockJS를 쓰지 않기로 확정(3.2, 8장에서 제거).
 - 2026-11-30: 프론트 뼈대 구현에 따라 5장을 제안에서 구현으로 바꾸고 5.1(401 처리 흐름, 로그인 후 메인 영역 다시 마운트, 강조·가드 규칙, 오류 모양, 오른쪽 영역 내용) 추가.
 - 2026-11-26(6): "책" 메뉴 첫 화면 API 2개의 담당 패키지 추가(`most-talked`는 `chat`, `most-read`는 `library`). 기존 의존 방향(`chat`·`library` → `book`) 안에서 처리되어 그림은 그대로.

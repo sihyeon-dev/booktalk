@@ -8,13 +8,13 @@
 
 | 항목 | 상태 |
 |---|---|
-| 현재 단계 | 3단계(11/29~12/3) 진행 중. ④ 대화방 [BE] 첫째·둘째 항목 완료(12/1). 4장 버리는 기준: 12/3 끝까지 두 브라우저 실시간 채팅 |
+| 현재 단계 | 3단계(11/29~12/3) 진행 중. ④ 대화방 [BE] 첫째~셋째 항목 완료(12/1, 실시간 채팅 서버 쪽 동작). 4장 버리는 기준: 12/3 끝까지 두 브라우저 실시간 채팅 |
 | 설계 문서 | 완료 (prd, wireframe, design-system, db-design, api-spec, architecture, 가이드, dev-setup) |
 | DB | Flyway로 전환 완료(V1 스키마, V2 아이템). 이 PC에 적용 확인: 테이블 21개 + `flyway_schema_history`, FK 35개, 아이템 15개 |
-| 백엔드·프론트 프로젝트 | 백엔드 `dev/backend` 공통 뼈대 + ② 회원 API + ③ 책 API + ④ 대화방 REST 9개(api-spec 4.1) 완료(`./gradlew test` 122개 중 121개 통과, 1개는 실제 카카오 수동 테스트라 평소 건너뜀), 프론트 `dev/frontend` 공통 뼈대 + ② 회원가입 W-02·로그인 연결 + ③ 책 검색 W-03·상세 W-04 완료(`npm run build`·`npm run lint` 통과) |
+| 백엔드·프론트 프로젝트 | 백엔드 `dev/backend` 공통 뼈대 + ② 회원 API + ③ 책 API + ④ 대화방 REST 9개(api-spec 4.1)·STOMP 실시간 채팅(4.2) 완료(`./gradlew test` 130개 중 129개 통과, 1개는 실제 카카오 수동 테스트라 평소 건너뜀), 프론트 `dev/frontend` 공통 뼈대 + ② 회원가입 W-02·로그인 연결 + ③ 책 검색 W-03·상세 W-04 완료(`npm run build`·`npm run lint` 통과) |
 | 진행 방식 | **역할 분담 없음(2026-11-26 결정).** 기능을 나눠 맡지 않고 아래 순서대로 한 흐름으로 진행. 사용 한도가 차면 다른 계정에서 이어서 함(5장) |
-| 지금 하던 일 | 없음 (④ [BE] 둘째 항목 완료: 실행 중인 서버에 직접 호출해 메시지 커서·참여자 목록·방 설정(방장 아님 403, 인원 범위 400)·종료 후 참여자 읽기·비회원 401 확인. 이 PC(git 사용자 sihyeon) DB에 확인용 회원(닉네임 `rooma`~`roome` + 숫자, 이메일 `@booktalk.dev`) 5명과 대화방 2개(어린 왕자, 하나는 종료됨)가 남아 있음. 이 PC DB는 이전 PC와 데이터가 다름) |
-| 다음 할 일 | ④ [BE] 셋째 항목: WebSocket·STOMP 설정(SockJS 없음), `ChannelInterceptor`(CONNECT 토큰, SUBSCRIBE 참여자 확인), 메시지 전송, `@MessageExceptionHandler`, `ChatMessageCreatedEvent`를 커밋 후 `/topic/rooms/{roomId}`로 보내는 리스너(api-spec 4.2, architecture.md 3.2) |
+| 지금 하던 일 | 없음 (④ [BE] 셋째 항목 완료: 실행 중인 서버에 Node 내장 WebSocket으로 STOMP 클라이언트 둘을 붙여 서로 메시지 주고받기, 빈 메시지 `INVALID_INPUT`, 미참여 구독 ERROR 프레임 확인. 이 PC(git 사용자 sihyeon) DB에 확인용 회원(닉네임 `room` + 영문 한 글자 + 숫자, 이메일 `@booktalk.dev`)과 대화방 몇 개가 남아 있음) |
+| 다음 할 일 | ④ [BE] 넷째 항목 `GET /api/works/{workId}/rooms`(작은 항목) → ④ [FE] 홈 W-01·W-19, 개설 W-05, 채팅 W-06. 4장 기준: 12/3 끝까지 두 브라우저 실시간 채팅 |
 
 ## 1. 작업 순서와 의존 관계 (제안)
 
@@ -83,7 +83,7 @@ flowchart LR
 **④ 대화방** (핵심)
 - [x] [BE] 목록(탐색·내 대화방, 정렬, 검색), 카드, 개설, 입장, 나가기(방장 위임·종료) (api-spec 4.1)
 - [x] [BE] 메시지 이어 불러오기(커서), 참여자 목록, 방 설정·종료(방장)
-- [ ] [BE] WebSocket·STOMP 설정, `ChannelInterceptor`(CONNECT·SUBSCRIBE), 메시지 전송, `@MessageExceptionHandler`, 커밋 후 발행 (api-spec 4.2, architecture.md 3.2)
+- [x] [BE] WebSocket·STOMP 설정, `ChannelInterceptor`(CONNECT·SUBSCRIBE), 메시지 전송, `@MessageExceptionHandler`, 커밋 후 발행 (api-spec 4.2, architecture.md 3.2)
 - [ ] [BE] `GET /api/works/{workId}/rooms`
 - [ ] [FE] 홈 W-01·W-19, 대화방 개설 팝업 W-05, 채팅 화면 W-06(STOMP 연결·해제, 오류 구독)
 
@@ -158,6 +158,7 @@ flowchart LR
 
 ## 변경 이력
 
+- 2026-12-01(3): ④ [BE] 셋째 항목 완료(WebSocket·STOMP, 인증 인터셉터, 메시지 보내기, 오류 처리, 커밋 후 발행). 다음은 ④ [BE] 넷째 항목, 이어서 ④ [FE].
 - 2026-12-01(2): ④ [BE] 둘째 항목 완료(메시지 이어 불러오기, 참여자 목록, 방 설정 변경·종료). 다음은 ④ [BE] 셋째 항목(STOMP).
 - 2026-12-01: SockJS를 쓰지 않기로 정함(api-spec 4.2, 6장 미확정에서 제거). ④ [BE] 첫 항목 완료(대화방 목록·카드·개설·입장·나가기). 다음은 ④ [BE] 둘째 항목.
 - 2026-11-30(6): ③ [FE] 완료(W-20 검색 전 빈 상태, W-03 검색 결과·무한 스크롤, W-04 책 상세). 2단계 체크리스트 모두 완료. 작업 PC 변경 사실과 이 PC의 테스트 계정을 0장에 적음. 다음은 ④ 대화방.
