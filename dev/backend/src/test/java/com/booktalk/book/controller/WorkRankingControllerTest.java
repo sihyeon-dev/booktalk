@@ -69,6 +69,8 @@ class WorkRankingControllerTest {
     void cleanUp() {
         // 서재 책이 판본을 가리키므로 서재를 먼저 지우고(완독 이력은 CASCADE), 나머지는 support가 지운다.
         for (Long memberId : shelfMemberIds) {
+            jdbc.update("DELETE si FROM shelf_item si JOIN bookshelf s ON s.id = si.bookshelf_id WHERE s.member_id = ?",
+                    memberId);
             jdbc.update("DELETE sb FROM shelf_book sb JOIN bookshelf s ON s.id = sb.bookshelf_id WHERE s.member_id = ?",
                     memberId);
             jdbc.update("DELETE FROM bookshelf WHERE member_id = ?", memberId);

@@ -26,6 +26,7 @@ import com.booktalk.library.entity.Bookshelf;
 import com.booktalk.library.repository.BookshelfRepository;
 import com.booktalk.library.repository.ReadingHistoryRepository;
 import com.booktalk.library.repository.ShelfBookRepository;
+import com.booktalk.library.repository.ShelfItemRepository;
 import com.booktalk.library.service.LibraryService;
 import com.booktalk.member.entity.Member;
 import com.booktalk.member.entity.Role;
@@ -89,6 +90,9 @@ class MyShelfControllerTest {
     ReadingHistoryRepository readingHistoryRepository;
 
     @Autowired
+    ShelfItemRepository shelfItemRepository;
+
+    @Autowired
     EditionRepository editionRepository;
 
     @Autowired
@@ -121,6 +125,8 @@ class MyShelfControllerTest {
         transactionTemplate.executeWithoutResult(status -> {
             for (Long id : memberIds) {
                 bookshelfRepository.findByMemberId(id).ifPresent(shelf -> {
+                    // 완독으로 얻은 아이템(shelf_item)이 서재를 가리키므로 먼저 지운다.
+                    shelfItemRepository.deleteAll(shelfItemRepository.findWithItemByShelfId(shelf.getId()));
                     shelfBookRepository.deleteAll(shelfBookRepository.findShelf(shelf.getId()));
                     shelfBookRepository.flush();
                     bookshelfRepository.delete(shelf);
@@ -270,7 +276,8 @@ class MyShelfControllerTest {
                 .andExpect(jsonPath("$.readCount").value(1))
                 .andExpect(jsonPath("$.lastFinishedDate").value(today()))
                 .andExpect(jsonPath("$.unlocked.stage").value((Object) null))
-                .andExpect(jsonPath("$.unlocked.items").isEmpty())
+                .andExpect(jsonPath("$.unlocked.items[0].code").value("MUG"))
+                .andExpect(jsonPath("$.unlocked.items[0].name").value("머그잔"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
         assertThat(readingHistoryRepository.findByShelfBookIdOrderByRound(id(response))).hasSize(1);
@@ -376,7 +383,7 @@ class MyShelfControllerTest {
                 .andExpect(jsonPath("$.readStatus").value("DONE"))
                 .andExpect(jsonPath("$.readCount").value(1))
                 .andExpect(jsonPath("$.lastFinishedDate").value(today()))
-                .andExpect(jsonPath("$.unlocked.items").isEmpty());
+                .andExpect(jsonPath("$.unlocked.items[0].code").value("MUG"));
         update(id, "{\"readStatus\":\"DONE\"}")
                 .andExpect(jsonPath("$.readCount").value(1))
                 .andExpect(jsonPath("$.unlocked").doesNotExist());
@@ -404,9 +411,11 @@ class MyShelfControllerTest {
                 .andExpect(jsonPath("$.shelfBook.lastFinishedDate").value(today()))
                 .andExpect(jsonPath("$.shelfBook.unlocked").doesNotExist())
                 .andExpect(jsonPath("$.unlocked.stage").value((Object) null))
-                .andExpect(jsonPath("$.unlocked.items").isEmpty());
+                .andExpect(jsonPath("$.unlocked.items.length()").value(1));
+        // 같은 책을 다시 완독해도 읽은 권수는 1이라 새 아이템이 없다
         mockMvc.perform(post("/api/shelves/me/books/" + id + "/finish").header("Authorization", token))
-                .andExpect(jsonPath("$.shelfBook.readCount").value(2));
+                .andExpect(jsonPath("$.shelfBook.readCount").value(2))
+                .andExpect(jsonPath("$.unlocked.items").isEmpty());
 
         mockMvc.perform(get("/api/shelves/me").header("Authorization", token))
                 .andExpect(jsonPath("$.stats.bookCount").value(1))
