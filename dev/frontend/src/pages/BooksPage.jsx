@@ -38,7 +38,7 @@ function errorMessage(error) {
 /**
  * 책 메뉴 W-20(검색 전) + 책 검색 결과 W-03 (prd.md 4.2, api-spec.md 3장).
  * 검색 조건은 주소(?q=&target=&sort=)에 둔다. 책 상세에서 돌아와도, 새로고침해도 같은 검색이 다시 열린다.
- * 검색 전에는 "지금 대화가 많은 책·북톡에서 많이 읽은 책" 두 목록(W-20)을 보여 주고, 둘 다 비면 검색 안내·예시 검색어를 보여 준다.
+ * 검색 전에는 "지금 대화가 많은 책·회원들이 많이 완독한 책" 두 목록(W-20)을 보여 주고, 둘 다 비면 검색 안내·예시 검색어를 보여 준다.
  */
 export function BooksPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -180,8 +180,8 @@ function BooksHome({ onPick }) {
       {lists.read.length > 0 && (
         <WorkRow
           id="works-read"
-          title="북톡에서 많이 읽은 책"
-          desc="북톡 회원이 서재에서 완독한 책"
+          title="회원들이 많이 완독한 책"
+          desc="서재에서 완독으로 표시한 회원이 많은 순서"
           works={lists.read}
           countLabel={(n) => `${n.toLocaleString('ko-KR')}명이 읽음`}
         />
