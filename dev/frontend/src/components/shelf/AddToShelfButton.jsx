@@ -37,9 +37,13 @@ export function AddToShelfButton({ book, onShelved }) {
         <AddBookModal
           initialBook={book}
           onClose={() => setOpen(false)}
-          onAdded={() => {
+          onAdded={(_book, { coverError } = {}) => {
             setOpen(false)
-            showToast('내 서재에 담았습니다.')
+            if (coverError) {
+              showToast(`책은 기본 표지로 담았습니다. 표지를 올리지 못했습니다: ${coverError}`, 'error')
+            } else {
+              showToast('내 서재에 담았습니다.')
+            }
             onShelved()
           }}
           onAlreadyAdded={onShelved}

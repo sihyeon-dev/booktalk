@@ -113,6 +113,22 @@ export function useMyShelf() {
     [handleError, noticeUnlocked, refreshStats, replaceBook, showToast],
   )
 
+  /** 표지 이미지 올리기(api-spec.md 5.1). 실패 문구는 토스트로 알린다. @returns {Promise<boolean>} 성공 여부 */
+  const uploadCover = useCallback(
+    async (shelfBookId, file) => {
+      try {
+        const book = await shelfApi.uploadShelfCover(shelfBookId, file)
+        replaceBook(book)
+        showToast('표지를 바꿨습니다.')
+        return true
+      } catch (e) {
+        handleError(e)
+        return false
+      }
+    },
+    [handleError, replaceBook, showToast],
+  )
+
   const finishBook = useCallback(
     async (shelfBookId) => {
       try {
@@ -181,6 +197,7 @@ export function useMyShelf() {
     refresh,
     appendBook,
     updateBook,
+    uploadCover,
     finishBook,
     removeBook,
     reorder,

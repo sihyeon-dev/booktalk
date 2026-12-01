@@ -8,6 +8,7 @@ import { AsideExtra } from '../components/AsideExtra'
 import { AddBookModal } from '../components/shelf/AddBookModal'
 import { Bookcase } from '../components/shelf/Bookcase'
 import { BookPanel } from '../components/shelf/BookPanel'
+import { CoverEditor } from '../components/shelf/CoverEditor'
 import { stageLabel } from '../components/shelf/decorView'
 import { Guestbook } from '../components/shelf/Guestbook'
 import { ShelfDecor } from '../components/shelf/ShelfDecor'
@@ -371,11 +372,15 @@ export function MyShelfPage() {
       {adding && (
         <AddBookModal
           onClose={() => setAdding(false)}
-          onAdded={(book) => {
+          onAdded={(book, { coverError } = {}) => {
             setAdding(false)
             shelf.appendBook(book)
             setSelectedId(book.shelfBookId)
-            showToast('내 서재에 담았습니다.')
+            if (coverError) {
+              showToast(`책은 기본 표지로 담았습니다. 표지를 올리지 못했습니다: ${coverError}`, 'error')
+            } else {
+              showToast('내 서재에 담았습니다.')
+            }
           }}
           onAlreadyAdded={shelf.refresh}
         />
@@ -383,18 +388,26 @@ export function MyShelfPage() {
 
       <AsideExtra>
         {selected ? (
-          <BookPanel
-            key={selected.shelfBookId}
-            item={selected}
-            position={position}
-            total={shelf.books.length}
-            moveDisabled={shelf.savingOrder}
-            onClose={() => setSelectedId(null)}
-            onUpdate={shelf.updateBook}
-            onFinish={shelf.finishBook}
-            onRemove={shelf.removeBook}
-            onMove={shelf.reorder}
-          />
+          <>
+            <BookPanel
+              key={selected.shelfBookId}
+              item={selected}
+              position={position}
+              total={shelf.books.length}
+              moveDisabled={shelf.savingOrder}
+              onClose={() => setSelectedId(null)}
+              onUpdate={shelf.updateBook}
+              onFinish={shelf.finishBook}
+              onRemove={shelf.removeBook}
+              onMove={shelf.reorder}
+            />
+            <CoverEditor
+              key={`cover-${selected.shelfBookId}`}
+              item={selected}
+              onUpdate={shelf.updateBook}
+              onUpload={shelf.uploadCover}
+            />
+          </>
         ) : (
           <section className="bt-panel" aria-label="책 패널">
             <h2 className="bt-panel-title">책 패널</h2>

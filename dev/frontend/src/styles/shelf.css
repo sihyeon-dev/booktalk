@@ -1022,3 +1022,49 @@ button.shelf-item-chip[aria-pressed="true"] {
     font-size: 22px;
   }
 }
+
+/* ── 표지 업로드 (W-12 직접 올리기, 내 서재 표지 바꾸기) ── */
+.shelf-cover-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.shelf-cover-option:has(input:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.shelf-cover-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shelf-cover-upload .bt-help {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-aside .shelf-cover-editor {
+  flex: none;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* 좁은 팝업(공통 Modal)에서도 표지 선택지 셋이 넘치지 않게: fieldset 기본 min-width(내용 폭)를 풀고 줄인다 */
+.shelf-fieldset {
+  min-width: 0;
+}
+
+.shelf-covers .shelf-cover-option {
+  flex: 0 1 128px;
+  min-width: 0;
+}

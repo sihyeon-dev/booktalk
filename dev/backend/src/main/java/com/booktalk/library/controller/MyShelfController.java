@@ -26,7 +26,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 내 서재 API (api-spec.md 5.1). /api/shelves/me/** 는 Security에서 회원만 통과한다.
@@ -82,6 +84,18 @@ public class MyShelfController {
     public ResponseEntity<ShelfBookFinishResponse> finish(@AuthenticationPrincipal LoginMember loginMember,
                                                           @PathVariable Long shelfBookId) {
         return ResponseEntity.ok(libraryService.finishBook(loginMember.memberId(), shelfBookId));
+    }
+
+    /**
+     * 표지 이미지 업로드(multipart/form-data, 칸 이름 file) → 바뀐 서재 책 한 권 (api-spec.md 5.1).
+     * file이 없으면 서비스가 400 INVALID_INPUT을 돌려주도록 required=false로 받는다.
+     */
+    @PostMapping("/books/{shelfBookId}/cover")
+    public ResponseEntity<ShelfBookResponse> uploadCover(@AuthenticationPrincipal LoginMember loginMember,
+                                                         @PathVariable Long shelfBookId,
+                                                         @RequestParam(value = "file", required = false)
+                                                         MultipartFile file) {
+        return ResponseEntity.ok(libraryService.uploadCover(loginMember.memberId(), shelfBookId, file));
     }
 
     @DeleteMapping("/books/{shelfBookId}")

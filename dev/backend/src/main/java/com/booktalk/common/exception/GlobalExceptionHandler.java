@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -80,6 +82,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception e) {
         log.error("처리하지 못한 예외", e);
         return toResponse(ErrorResponse.of(ErrorCode.INTERNAL_ERROR));
+    }
+
+    /** 서버 multipart 한도(spring.servlet.multipart.max-file-size)를 넘은 업로드. 2MB 판정은 서비스가 먼저 한다. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSize(MaxUploadSizeExceededException e) {
+        return toResponse(ErrorResponse.of(ErrorCode.FILE_TOO_LARGE));
+    }
+
+    /** multipart가 아닌 요청을 업로드 API로 보냈거나 본문이 깨진 경우 */
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ErrorResponse> handleMultipart(MultipartException e) {
+        return toResponse(ErrorResponse.invalidInput(List.of()));
     }
 
     private ResponseEntity<ErrorResponse> toResponse(ErrorResponse body) {
