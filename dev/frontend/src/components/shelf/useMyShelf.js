@@ -43,6 +43,13 @@ export function useMyShelf() {
       .catch(() => {})
   }, [])
 
+  /** 공개 설정 바꾸기(api-spec.md 5.1). 성공하면 서버가 돌려준 서재 정보로 바꾼다. 실패는 부르는 쪽이 알린다. */
+  const changeVisibility = useCallback(async (isPublic) => {
+    const shelf = await shelfApi.updateMyShelf({ isPublic })
+    setState((s) => ({ ...s, shelf }))
+    return shelf
+  }, [])
+
   const replaceBook = useCallback((book) => {
     setState((s) => ({ ...s, books: s.books.map((b) => (b.shelfBookId === book.shelfBookId ? book : b)) }))
   }, [])
@@ -159,5 +166,6 @@ export function useMyShelf() {
     finishBook,
     removeBook,
     reorder,
+    changeVisibility,
   }
 }

@@ -41,3 +41,29 @@ export async function saveShelfOrder(shelfBookIds) {
 export async function removeShelfBook(shelfBookId) {
   await api.delete(`/api/shelves/me/books/${shelfBookId}`)
 }
+
+/** 공개 설정 변경(api-spec.md 5.1 PATCH /api/shelves/me) → 내 서재 정보 */
+export async function updateMyShelf({ isPublic }) {
+  const { data } = await api.patch('/api/shelves/me', { isPublic })
+  return data
+}
+
+// 서재 탐색과 다른 사람의 서재 (api-spec.md 5.2). 모두 누구나 볼 수 있다.
+
+/** 서재 탐색(무한 스크롤) → { items: [{ shelfId, nickname, bookCount, likeCount, spinePreview }], hasNext }. sort: RECENT·LIKES */
+export async function fetchShelves({ sort = 'RECENT', page = 0, size = 20 } = {}, { signal } = {}) {
+  const { data } = await api.get('/api/shelves', { params: { sort, page, size }, signal })
+  return data
+}
+
+/** 다른 사람(또는 내)의 서재 정보 → 내 서재 정보 + { liked, mine }. 비공개면 403 PRIVATE_SHELF */
+export async function fetchShelf(shelfId, { signal } = {}) {
+  const { data } = await api.get(`/api/shelves/${shelfId}`, { signal })
+  return data
+}
+
+/** 그 서재의 책장(읽기 전용, 꽂힌 순서) → 서재 책 배열 */
+export async function fetchShelfBooks(shelfId, { signal } = {}) {
+  const { data } = await api.get(`/api/shelves/${shelfId}/books`, { signal })
+  return data
+}
