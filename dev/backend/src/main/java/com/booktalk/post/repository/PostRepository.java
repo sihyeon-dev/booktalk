@@ -4,9 +4,11 @@ import com.booktalk.post.dto.PostListItem;
 import com.booktalk.post.entity.Post;
 import com.booktalk.post.entity.PostCategory;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -37,6 +39,26 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     Page<PostListItem> search(@Param("category") PostCategory category, @Param("pattern") String pattern,
                               @Param("inTitle") boolean inTitle, @Param("inContent") boolean inContent,
                               @Param("inWriter") boolean inWriter, Pageable pageable);
+
+    /**
+     * 이번 주 인기글 (api-spec.md 7장). since 이후에 쓴 글 중 추천이 1개 이상인 글. 정렬·개수는 pageable이 정한다.
+     */
+    @Query("""
+            select new com.booktalk.post.dto.PostListItem(
+                p.id, p.category, p.title, m.nickname, p.commentCount, p.likeCount, p.viewCount, p.createdAt)
+            from Post p join p.writer m
+            where p.deletedAt is null and p.createdAt >= :since and p.likeCount > 0
+            """)
+    List<PostListItem> findPopularSince(@Param("since") LocalDateTime since, Pageable pageable);
+
+    /** 작품의 추천글 (api-spec.md 3장). 책추천 글만 work가 있다. 정렬은 pageable이 정한다. */
+    @Query("""
+            select new com.booktalk.post.dto.PostListItem(
+                p.id, p.category, p.title, m.nickname, p.commentCount, p.likeCount, p.viewCount, p.createdAt)
+            from Post p join p.writer m
+            where p.work.id = :workId and p.deletedAt is null
+            """)
+    Slice<PostListItem> findByWork(@Param("workId") Long workId, Pageable pageable);
 
     /** 상세 응답에 쓰는 작성자·작품·판본을 함께 읽는다. */
     @Query("""

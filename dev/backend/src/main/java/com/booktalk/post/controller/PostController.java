@@ -63,6 +63,15 @@ public class PostController {
                 postService.getPosts(view, category, searchType, keyword, page, Integer.parseInt(size)));
     }
 
+    /** 이번 주 인기글(커뮤니티 오른쪽 영역). 페이지 없이 배열. */
+    @GetMapping("/weekly-popular")
+    public ResponseEntity<List<PostListItem>> weeklyPopular(
+            @RequestParam(defaultValue = "5")
+            @Min(value = 1, message = "size는 1~10입니다.") @Max(value = 10, message = "size는 1~10입니다.")
+            int size) {
+        return ResponseEntity.ok(postService.getWeeklyPopular(size));
+    }
+
     @GetMapping("/{postId}")
     public ResponseEntity<PostDetailResponse> detail(
             @PathVariable Long postId,
