@@ -97,7 +97,7 @@ Refs: #12
 - **PC 판별**: 작업 시작 때 `hostname`으로 위 표에서 브랜치를 찾습니다. 표에 없는 PC면 현빈 PC로 보고 `hyunbin` 브랜치를 쓰되, 사용자에게 한 번 확인한 뒤 표의 hostname 칸을 채워 커밋합니다.
 - **작업 브랜치는 계속 씁니다.** PR이 병합돼도 브랜치를 지우지 않고, 다음 작업 때 `main`을 받아 이어서 씁니다.
 - **PR 병합은 "Create a merge commit"으로 합니다.** Squash·Rebase 병합을 쓰면 작업 브랜치와 `main`의 기록이 갈라져 다음 PR에서 충돌이 납니다.
-- PR은 상대가 한 번 보고 병합하는 것을 기본으로 합니다. 사용자가 "병합해"라고 하면 Claude가 병합합니다.
+- **PR은 Claude가 자동으로 병합합니다**(사용자 결정). 사람이 확인하지 않는 대신, 병합 전에 빌드·테스트 통과와 `origin/main` merge 충돌 없음을 Claude가 확인합니다(10장). 상대 작업 내용은 병합된 PR 목록이나 `git log --merges`로 확인합니다.
 
 ### 작업 시작할 때 (Claude가 자동으로)
 
@@ -124,13 +124,15 @@ git config commit.template .gitmessage
 3. 1~5장 규칙대로 범위별로 나눠 커밋합니다. 코드가 바뀌었으면 커밋 전에 빌드·테스트가 통과해야 합니다(`./gradlew test`, `npm run build`·`npm run lint`).
 4. `git fetch origin` 후 `git merge origin/main`으로 상대가 병합한 변경을 받아 옵니다(이미 push한 브랜치라 rebase하지 않음). 충돌이 나면 `git merge --abort`로 되돌리고 멈춰서 사용자에게 알립니다(마음대로 한쪽을 버리지 않음). 받아 온 변경이 있고 코드가 바뀌었으면 빌드·테스트를 다시 돌립니다.
 5. `git push origin <작업 브랜치>`로 push합니다. 강제 push(`--force`)는 하지 않습니다.
-6. PR을 엽니다(`<작업 브랜치>` → `main`).
-   - 이 브랜치의 열린 PR이 이미 있으면 push만으로 그 PR에 커밋이 더해지므로 새로 열지 않습니다.
-   - `gh`가 설치돼 있으면 `gh pr create --base main --head <작업 브랜치>`로 엽니다. 제목은 이번 작업 단위(예: `④ 대화방 BE`), 본문은 커밋 목록과 확인한 빌드·테스트 결과입니다.
-   - `gh`가 없으면 `https://github.com/sihyeon-dev/booktalk/compare/main...<작업 브랜치>?expand=1` 링크를 주고 사용자가 엽니다.
-7. 답변 끝에 커밋 해시, push 결과, PR 링크를 한 줄로 알립니다. 병합은 8장대로 합니다.
+6. PR을 열고 바로 병합합니다(`<작업 브랜치>` → `main`, merge commit 방식).
+   - **`gh`가 있으면(기본)**: 이 브랜치의 열린 PR이 없으면 `gh pr create --base main --head <작업 브랜치>`로 엽니다. 제목은 이번 작업 단위(예: `④ 대화방 BE`), 본문은 커밋 목록과 확인한 빌드·테스트 결과입니다. 이어서 `gh pr merge <번호> --merge`로 병합합니다(`--squash`·`--rebase`·`--delete-branch` 금지).
+   - **`gh`가 없으면(임시)**: PR 페이지 없이 같은 결과를 만듭니다. `git switch main` → `git merge --ff-only origin/main` → `git merge --no-ff <작업 브랜치> -m "Merge branch '<작업 브랜치>': <작업 단위>"` → `git push origin main` → `git switch <작업 브랜치>` → `git merge --ff-only main` → `git push origin <작업 브랜치>`. 답변에 `gh` 설치를 권합니다.
+   - 병합이 거절되거나(충돌, 원격 main이 그새 바뀜) 실패하면 강제로 밀지 않고 4번부터 다시 하거나, 안 되면 멈추고 알립니다.
+7. 답변 끝에 커밋 해시, PR 링크(또는 merge 커밋 해시), 병합 결과를 한 줄로 알립니다.
 
 ## 변경 이력
+
+- 2026-12-01: PR을 사람이 확인하지 않고 Claude가 자동 병합하도록 바꿈(사용자 결정). `gh`가 없으면 로컬 `--no-ff` merge로 대신함
 
 - 2026-12-01: 8장을 PC별 작업 브랜치(`sihyeon`, `hyunbin`) + PR 방식으로 바꿈. 10장에 작업 시작·PR 단계 추가, `git pull --rebase`를 `git merge origin/main`으로 바꿈(push한 브랜치를 rebase하면 강제 push가 필요해서)
 
