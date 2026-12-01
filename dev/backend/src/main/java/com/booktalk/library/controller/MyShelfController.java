@@ -6,9 +6,12 @@ import com.booktalk.library.dto.ShelfBookFinishResponse;
 import com.booktalk.library.dto.ShelfBookOrderRequest;
 import com.booktalk.library.dto.ShelfBookResponse;
 import com.booktalk.library.dto.ShelfBookUpdateRequest;
+import com.booktalk.library.dto.ShelfItemResponse;
+import com.booktalk.library.dto.ShelfItemSlotRequest;
 import com.booktalk.library.dto.ShelfResponse;
 import com.booktalk.library.dto.ShelfUpdateRequest;
 import com.booktalk.library.service.LibraryService;
+import com.booktalk.library.service.ShelfDecorService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MyShelfController {
 
     private final LibraryService libraryService;
+    private final ShelfDecorService shelfDecorService;
 
     @GetMapping
     public ResponseEntity<ShelfResponse> myShelf(@AuthenticationPrincipal LoginMember loginMember) {
@@ -85,5 +89,19 @@ public class MyShelfController {
                                        @PathVariable Long shelfBookId) {
         libraryService.removeBook(loginMember.memberId(), shelfBookId);
         return ResponseEntity.noContent().build();
+    }
+
+    /** 아이템 전부(잠긴 것 포함)와 열렸는지·놓은 자리 (api-spec.md 5.1) */
+    @GetMapping("/items")
+    public ResponseEntity<List<ShelfItemResponse>> items(@AuthenticationPrincipal LoginMember loginMember) {
+        return ResponseEntity.ok(shelfDecorService.getMyItems(loginMember.memberId()));
+    }
+
+    /** 아이템 놓기·옮기기 { "slot": "DESK_LEFT" }, 보관함으로 { "slot": null } → 바뀐 아이템 한 개 */
+    @PutMapping("/items/{itemId}/slot")
+    public ResponseEntity<ShelfItemResponse> placeItem(@AuthenticationPrincipal LoginMember loginMember,
+                                                       @PathVariable Long itemId,
+                                                       @RequestBody ShelfItemSlotRequest request) {
+        return ResponseEntity.ok(shelfDecorService.placeItem(loginMember.memberId(), itemId, request.slot()));
     }
 }

@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as shelfApi from '../../api/shelves'
 import { useToast } from '../toastContext'
+import { hasUnlockNews } from './decorView'
 import { moveBook } from './shelfFormat'
 
 /**
  * 내 서재의 정보·책 목록과 바꾸는 동작(W-11). 화면은 이 값만 그린다.
  * 바꾸는 동작은 서버가 받아들인 뒤에 목록에 반영한다. 순서 바꾸기만 먼저 옮겨 보여 주고, 실패하면 다시 불러온다.
+ * 완독(완독 버튼, DONE으로 바꾸기, DONE으로 담기) 응답의 unlocked에 단계 상승·새 아이템이 있으면 unlocked에 담아
+ * 화면이 알림을 띄우게 하고, decorSeq를 올려 아이템 목록을 다시 받게 한다(책 패널은 고치지 않고 여기서 응답을 본다).
  */
 export function useMyShelf() {
   const { showToast } = useToast()
   const [reloadSeq, setReloadSeq] = useState(0)
   const [state, setState] = useState({ seq: -1, shelf: null, books: [], error: null })
   const [savingOrder, setSavingOrder] = useState(false)
+  const [unlocked, setUnlocked] = useState(null)
+  const [decorSeq, setDecorSeq] = useState(0)
   const savingOrderRef = useRef(false)
 
   useEffect(() => {
@@ -50,6 +55,15 @@ export function useMyShelf() {
     return shelf
   }, [])
 
+  /** 완독 응답의 unlocked를 본다. 알릴 것이 있을 때만 알림·아이템 다시 받기 */
+  const noticeUnlocked = useCallback((result) => {
+    if (!hasUnlockNews(result)) return
+    setUnlocked(result)
+    setDecorSeq((n) => n + 1)
+  }, [])
+
+  const dismissUnlocked = useCallback(() => setUnlocked(null), [])
+
   const replaceBook = useCallback((book) => {
     setState((s) => ({ ...s, books: s.books.map((b) => (b.shelfBookId === book.shelfBookId ? book : b)) }))
   }, [])
@@ -76,38 +90,42 @@ export function useMyShelf() {
         books: [...s.books.filter((b) => b.shelfBookId !== book.shelfBookId), book],
       }))
       refreshStats()
+      noticeUnlocked(book.unlocked)
     },
-    [refreshStats],
+    [noticeUnlocked, refreshStats],
   )
 
   /** @returns {Promise<boolean>} 성공 여부 */
   const updateBook = useCallback(
     async (shelfBookId, changes, doneMessage) => {
       try {
-        replaceBook(await shelfApi.updateShelfBook(shelfBookId, changes))
+        const book = await shelfApi.updateShelfBook(shelfBookId, changes)
+        replaceBook(book)
         refreshStats()
         if (doneMessage) showToast(doneMessage)
+        noticeUnlocked(book.unlocked)
         return true
       } catch (e) {
         handleError(e)
         return false
       }
     },
-    [handleError, refreshStats, replaceBook, showToast],
+    [handleError, noticeUnlocked, refreshStats, replaceBook, showToast],
   )
 
   const finishBook = useCallback(
     async (shelfBookId) => {
       try {
-        const { shelfBook } = await shelfApi.finishShelfBook(shelfBookId)
+        const { shelfBook, unlocked: result } = await shelfApi.finishShelfBook(shelfBookId)
         replaceBook(shelfBook)
         refreshStats()
         showToast(`완독을 기록했습니다. (${shelfBook.readCount}회)`)
+        noticeUnlocked(result)
       } catch (e) {
         handleError(e)
       }
     },
-    [handleError, refreshStats, replaceBook, showToast],
+    [handleError, noticeUnlocked, refreshStats, replaceBook, showToast],
   )
 
   /** @returns {Promise<boolean>} 성공 여부 */
@@ -167,5 +185,8 @@ export function useMyShelf() {
     removeBook,
     reorder,
     changeVisibility,
+    unlocked,
+    dismissUnlocked,
+    decorSeq,
   }
 }

@@ -8,11 +8,17 @@ import { AsideExtra } from '../components/AsideExtra'
 import { AddBookModal } from '../components/shelf/AddBookModal'
 import { Bookcase } from '../components/shelf/Bookcase'
 import { BookPanel } from '../components/shelf/BookPanel'
+import { stageLabel } from '../components/shelf/decorView'
 import { Guestbook } from '../components/shelf/Guestbook'
+import { ShelfDecor } from '../components/shelf/ShelfDecor'
 import { ShelfBookView } from '../components/shelf/ShelfBookView'
 import { ShelfCard } from '../components/shelf/ShelfCard'
 import { ShelfLikeButton } from '../components/shelf/ShelfLikeButton'
+import { ShelfRoom } from '../components/shelf/ShelfRoom'
+import { StageProgress } from '../components/shelf/StageProgress'
+import { UnlockNotice } from '../components/shelf/UnlockNotice'
 import { useMyShelf } from '../components/shelf/useMyShelf'
+import { useShelfItems } from '../components/shelf/useShelfItems'
 import { useToast } from '../components/toastContext'
 import '../styles/shelf.css'
 
@@ -148,7 +154,7 @@ function LoadingStatus() {
 }
 
 /**
- * 다른 사람의 서재 W-14 (공통 레이아웃, 누구나, prd.md 4.5): 성장 단계·통계와 책장을 읽기 전용으로 보여 준다.
+ * 다른 사람의 서재 W-14 (공통 레이아웃, 누구나, prd.md 4.5): 성장 단계·방 그림(놓인 아이템)·통계와 책장을 읽기 전용으로 보여 준다.
  * 책등을 누르면 오른쪽에 읽기 전용 책 패널. 비공개 서재는 주인·관리자가 아니면 "비공개 서재입니다".
  * 아래에는 방명록, 머리에는 좋아요(본인 서재 제외). 좋아요를 누르면 통계의 "받은 좋아요"도 함께 바뀐다.
  */
@@ -234,7 +240,7 @@ export function OtherShelfPage() {
       <div className="page-head">
         <h1 className="bt-h1">{shelf.nickname}의 서재</h1>
         <div className="bt-row">
-          <span className="bt-badge bt-badge-cloth">{STAGE_LABELS[shelf.decor.stage] ?? shelf.decor.stage}</span>
+          <span className="bt-badge bt-badge-cloth">{stageLabel(shelf.decor.stage)}</span>
           {!shelf.isPublic && <span className="bt-badge bt-badge-outline">비공개 서재</span>}
           {shelf.mine ? (
             <Link className="bt-btn bt-btn-sm" to="/shelf">
@@ -251,6 +257,10 @@ export function OtherShelfPage() {
         </div>
       </div>
       <ShelfStats stats={shelf.stats} />
+      <section className="shelf-decor" aria-label="서재 모습">
+        <StageProgress decor={shelf.decor} mine={shelf.mine} />
+        <ShelfRoom decor={shelf.decor} placedItems={shelf.decor.placedItems} />
+      </section>
       {books.length === 0 ? (
         <div className="bt-empty">
           <h2 className="bt-empty-title">아직 꽂힌 책이 없습니다</h2>
@@ -276,12 +286,13 @@ export function OtherShelfPage() {
   )
 }
 
-/** 성장 단계 이름 (prd.md 4.4) */
-const STAGE_LABELS = { DESK: '책상', SMALL_SHELF: '작은 책장', LIBRARY: '도서관' }
-
-/** 내 서재 W-11 (내 서재 레이아웃, 회원 전용). 오른쪽 영역은 책 패널이다. */
+/**
+ * 내 서재 W-11 (내 서재 레이아웃, 회원 전용). 오른쪽 영역은 책 패널이다.
+ * 통계 아래에 꾸미기(성장 단계·방 그림·보관함), 완독으로 단계가 오르거나 아이템을 얻으면 알림 팝업.
+ */
 export function MyShelfPage() {
   const shelf = useMyShelf()
+  const shelfItems = useShelfItems(shelf.decorSeq)
   const { showToast } = useToast()
   const [selectedId, setSelectedId] = useState(null)
   const [adding, setAdding] = useState(false)
@@ -326,6 +337,7 @@ export function MyShelfPage() {
       ) : (
         <>
           <ShelfStats stats={shelf.shelf.stats} />
+          <ShelfDecor decor={shelf.shelf.decor} shelfItems={shelfItems} />
           {shelf.books.length === 0 ? (
             <div className="bt-empty">
               <div className="bt-empty-shelf" aria-hidden="true">
@@ -353,6 +365,8 @@ export function MyShelfPage() {
           )}
         </>
       )}
+
+      {shelf.unlocked && <UnlockNotice unlocked={shelf.unlocked} onClose={shelf.dismissUnlocked} />}
 
       {adding && (
         <AddBookModal

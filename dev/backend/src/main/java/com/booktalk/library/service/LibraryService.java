@@ -71,6 +71,8 @@ public class LibraryService {
     private final BookshelfLikeRepository bookshelfLikeRepository;
     private final BookService bookService;
     private final ShelfProperties shelfProperties;
+    /** 꾸미기(단계·아이템·자리). 서재 정보의 decor와 완독 때 아이템 해금을 맡긴다. */
+    private final ShelfDecorService shelfDecorService;
     private final TransactionTemplate transactionTemplate;
     /**
      * 비공개 서재를 관리자가 볼 수 있는지 DB 권한으로 확인한다(토큰의 권한은 발급 뒤 바뀌었을 수 있음).
@@ -259,14 +261,17 @@ public class LibraryService {
 
     // ---------- 내부 ----------
 
-    /** 완독 한 번을 기록하고, 읽은 권수가 최고 기록을 넘으면 갱신한다. 단계가 올랐으면 그 단계를 알린다. */
+    /**
+     * 완독 한 번을 기록하고, 읽은 권수가 최고 기록을 넘으면 갱신한다. 단계가 올랐으면 그 단계를,
+     * 새로 열린 아이템이 있으면 그 아이템을 알린다(같은 트랜잭션·서재 잠금 안).
+     */
     private UnlockedResponse recordFinish(Bookshelf shelf, ShelfBook shelfBook) {
         List<Integer> thresholds = shelfProperties.stageThresholds();
         ShelfStage before = ShelfStage.of(shelf.getMaxReadCount(), thresholds);
         readingHistoryRepository.save(shelfBook.finishReading(LocalDate.now(KOREA)));
         shelf.recordReadCount((int) countReadBooks(shelf));
         ShelfStage after = ShelfStage.of(shelf.getMaxReadCount(), thresholds);
-        return UnlockedResponse.stageOnly(after != before ? after : null);
+        return new UnlockedResponse(after != before ? after : null, shelfDecorService.unlockNewItems(shelf));
     }
 
     private ShelfResponse.Stats stats(Bookshelf shelf) {
@@ -279,7 +284,7 @@ public class LibraryService {
     }
 
     private ShelfResponse.Decor decor(Bookshelf shelf) {
-        return ShelfResponse.Decor.of(shelf.getMaxReadCount(), shelfProperties.stageThresholds());
+        return shelfDecorService.decor(shelf);
     }
 
     /**
