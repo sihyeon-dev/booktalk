@@ -110,8 +110,23 @@ git config commit.template .gitmessage
 5. 현재 브랜치를 push합니다. 강제 push(`--force`)는 하지 않습니다.
 6. 답변 끝에 커밋 해시와 push 결과를 한 줄로 알립니다.
 
+## 11. 나눠 하기 기간 (2026-12-01 ~ 합치는 날)
+
+⑦부터 두 PC가 각자 계획 문서대로 따로 진행하고 끝난 뒤 한 번에 합칩니다(사용자 결정). 이 기간에는 8·10장 대신 아래를 따릅니다.
+
+| PC (`hostname`) | 작업 브랜치 | 계획 문서 |
+|---|---|---|
+| `DESKTOP-5LOEJIJ` | `sihyeon` | [dev/docs/plan-sihyeon.md](dev/docs/plan-sihyeon.md) |
+| `DESKTOP-N7S53BG` | `hyunbin` | [dev/docs/plan-hyunbin.md](dev/docs/plan-hyunbin.md) |
+
+- 작업은 이 PC의 작업 브랜치에서만 합니다. 10장의 자동 커밋은 그대로 하되, push는 **`origin/<작업 브랜치>`** 로 합니다(`main`에 push하지 않음). 브랜치 push는 백업이자 상대가 진행을 보는 창구입니다.
+- 이 기간에는 `main`이 바뀌지 않으므로 `git pull --rebase`(10장 4번)는 하지 않습니다. 자기 브랜치는 자기만 push하므로 받아 올 것도 없습니다.
+- 두 PC가 함께 고치는 공용 파일(설계 문서, `ErrorCode`, `SecurityConfig`, `router.jsx` 등)은 **덧붙이기만** 합니다. 세부는 각 계획 문서 3장입니다.
+- 합치는 날(두 PC가 모두 끝난 때, 늦어도 12/6)의 순서는 각 계획 문서 5장입니다. 합친 뒤에는 다시 8·10장(`main` 직접 push)으로 돌아갑니다.
+
 ## 변경 이력
 
+- 2026-12-01: 11장 추가. ⑦부터 합치는 날까지 PC별 작업 브랜치(`sihyeon`, `hyunbin`)와 PC별 계획 문서로 따로 진행하고, `main`에는 합치는 날 한 번에 올림(사용자 결정)
 - 2026-12-01: 8장을 실제 방식에 맞춤. 기능 브랜치+PR 규칙을 지우고 `main` 직접 커밋·push를 기본으로 적음(그동안 실제로 이렇게 해 왔음)
 
 - 2026-12-01: PC별 작업 브랜치(`sihyeon`, `hyunbin`)+자동 PR 병합 방식을 시도했다가 되돌림(사용자 결정). `gh`가 없어 PR 기록이 남지 않고 사람 확인도 없어, `main`에 바로 pull --rebase + push하는 기존 방식이 더 단순함
