@@ -84,12 +84,24 @@ Refs: #12
 | `Closes: #번호` | 이 커밋으로 이슈가 끝날 때 (병합되면 이슈가 자동으로 닫힘) |
 | `Co-Authored-By: 이름 <메일>` | 함께 작업한 사람(또는 Claude)을 남길 때 |
 
-## 8. 브랜치 (2인 팀 기준, `main` 하나)
+## 8. 브랜치 (GitHub Flow: 작업 브랜치 + PR)
 
-- **두 사람 모두 `main`에 바로 커밋하고 push합니다.** 2인 팀이라 브랜치·PR 단계 없이 `git pull --rebase` 후 push(10장)로 충분합니다.
-- `main`은 항상 실행되는 상태로 둡니다. 코드가 바뀐 커밋은 빌드·테스트가 통과한 뒤 push합니다.
-- 같은 시기에 같은 파일을 건드리지 않도록 작업을 나눕니다(예: BE·FE, 또는 `dev/docs/plan.md`의 서로 다른 묶음). 공용 문서(`plan.md` 0장 등)는 고치기 직전에 `git pull --rebase`로 최신을 받습니다.
-- 여러 번에 걸친 실험이나 `main`을 깨뜨릴 수 있는 큰 변경만 예외로 브랜치를 땁니다. 이름은 `<타입>/<범위>-<짧은-설명>`(예: `feat/be-signup`)이고, 끝나면 `main`에 merge한 뒤 브랜치를 지웁니다.
+- **`main`에는 PR로만 들어갑니다.** `main`에 직접 커밋·push하지 않습니다. `main`은 항상 실행되는 상태로 둡니다.
+- **작업 하나 = 브랜치 하나 = PR 하나.** 작업은 `dev/docs/plan.md`의 묶음 항목 하나(예: ⑧ 통계), 또는 school 작업 하나(문서 하나 작성·노션 반영 하나)입니다. 묶음이 크면 [BE]·[FE]로 나눠 PR을 따로 열어도 됩니다.
+- 브랜치는 항상 **최신 `main`에서** 땁니다. 이름은 `<타입>/<범위>-<짧은-설명>`이고 영어 소문자·하이픈만 씁니다.
+
+  | 예 | 언제 |
+  |---|---|
+  | `feat/be-stats` | 새 기능(백엔드) |
+  | `fix/fe-header-logout` | 버그 수정(프론트) |
+  | `docs/design-api-spec-stats` | 설계 문서만 |
+  | `docs/school-week13-plan` | 학교 문서 |
+  | `chore/ci` | 저장소 설정(범위 생략) |
+
+- 아직 merge되지 않은 PR의 결과가 다음 작업에 필요하면, 그 PR을 먼저 merge해 달라고 요청한 뒤 새 브랜치를 땁니다. 브랜치 위에 브랜치를 쌓지 않습니다(합칠 때 꼬임).
+- 두 PC가 같은 시기에 같은 파일을 고치지 않도록 `plan.md`에서 서로 다른 묶음을 맡습니다. 공용 파일(설계 문서, `ErrorCode`, `SecurityConfig`, `router.jsx` 등)은 목록 끝에 **덧붙이기만** 해서 충돌을 줄입니다.
+- **merge는 사람이 합니다.** GitHub PR 화면에서 CI가 초록색인지, 바뀐 파일이 맞는지 보고 **Squash and merge** → **Delete branch**를 누릅니다. PR 하나가 `main`에 커밋 하나로 남습니다. Claude는 사람이 시키지 않으면 merge하지 않습니다.
+- `main` 보호 규칙(직접 push 금지, CI 통과 필수)은 비공개 저장소 무료 요금제에서 쓸 수 없어 설정하지 않았습니다. 이 문서 규칙과 CI(12장)로 지킵니다.
 
 ## 9. 커밋 템플릿 사용
 
@@ -99,32 +111,62 @@ Refs: #12
 git config commit.template .gitmessage
 ```
 
-## 10. 작업 단위가 끝나면 자동 커밋·push
+## 10. Claude의 작업 흐름 (시작 → PR까지 자동)
 
-사람이 따로 말하지 않아도, 작업 단위 하나(`dev/docs/plan.md`의 묶음 항목 하나, 또는 school 작업 하나)가 끝나면 Claude가 아래 순서로 커밋하고 push합니다. 두 사람이 다른 PC에서 번갈아 작업하므로, 끝난 작업을 바로 올려야 상대가 최신 상태에서 이어 갈 수 있습니다.
+사람이 따로 말하지 않아도 Claude는 작업마다 아래 순서를 따릅니다. 커밋·push·PR 열기까지는 묻지 않고 하고, merge는 사람이 합니다(8장).
 
-1. `git status`로 비밀 값(6장)·빌드 결과물이 없는지 확인합니다.
-2. 이번 작업에서 바꾼 파일만 경로를 지정해 `git add`합니다(`git add -A`·`git add .` 금지). 내가 만들지 않은 미커밋 변경과 편집 중인 Word 파일은 사용자가 말하지 않으면 넣지 않습니다.
-3. 1~5장 규칙대로 범위별로 나눠 커밋합니다. 코드가 바뀌었으면 커밋 전에 빌드·테스트가 통과해야 합니다(`./gradlew test`, `npm run build`·`npm run lint`).
-4. `git pull --rebase`로 원격 변경을 받아 옵니다. 충돌이 나면 `git rebase --abort`로 되돌리고 멈춰서 사용자에게 알립니다(마음대로 한쪽을 버리지 않음).
-5. 현재 브랜치를 push합니다. 강제 push(`--force`)는 하지 않습니다.
-6. 답변 끝에 커밋 해시와 push 결과를 한 줄로 알립니다.
+**작업을 시작할 때**
 
-## 11. 나눠 하기 기간 (2026-12-01 ~ 합치는 날)
+1. `git status`와 현재 브랜치를 확인합니다.
+   - 미커밋 변경이 있으면 멈추고 사용자에게 알립니다(남의 작업일 수 있음).
+   - 지금 브랜치가 아직 merge되지 않은 작업 브랜치이고 그 작업을 이어 하는 중이면, 그 브랜치에서 계속합니다.
+2. 새 작업이면 최신 `main`을 받아 브랜치를 땁니다.
 
-⑦부터 두 PC가 각자 계획 문서대로 따로 진행하고 끝난 뒤 한 번에 합칩니다(사용자 결정). 이 기간에는 8·10장 대신 아래를 따릅니다.
+   ```powershell
+   git switch main
+   git pull --ff-only
+   git switch -c feat/be-stats
+   ```
 
-| PC (`hostname`) | 작업 브랜치 | 계획 문서 |
-|---|---|---|
-| `DESKTOP-5LOEJIJ` | `sihyeon` | [dev/docs/plan-sihyeon.md](dev/docs/plan-sihyeon.md) |
-| `DESKTOP-N7S53BG` | `hyunbin` | [dev/docs/plan-hyunbin.md](dev/docs/plan-hyunbin.md) |
+3. 전에 쓰던 작업 브랜치의 PR이 merge되었으면(`gh pr view <브랜치> --json state`가 `MERGED`) 로컬 브랜치를 지웁니다(`git branch -D <브랜치>`). Squash merge라 `git branch -d`로는 지워지지 않습니다. merge되지 않은 브랜치는 지우지 않습니다.
 
-- 작업은 이 PC의 작업 브랜치에서만 합니다. 10장의 자동 커밋은 그대로 하되, push는 **`origin/<작업 브랜치>`** 로 합니다(`main`에 push하지 않음). 브랜치 push는 백업이자 상대가 진행을 보는 창구입니다.
-- 이 기간에는 `main`이 바뀌지 않으므로 `git pull --rebase`(10장 4번)는 하지 않습니다. 자기 브랜치는 자기만 push하므로 받아 올 것도 없습니다.
-- 두 PC가 함께 고치는 공용 파일(설계 문서, `ErrorCode`, `SecurityConfig`, `router.jsx` 등)은 **덧붙이기만** 합니다. 세부는 각 계획 문서 3장입니다.
-- 합치는 날(두 PC가 모두 끝난 때, 늦어도 12/6)의 순서는 각 계획 문서 5장입니다. 합친 뒤에는 다시 8·10장(`main` 직접 push)으로 돌아갑니다.
+**작업이 끝났을 때**
+
+4. `git status`로 비밀 값(6장)·빌드 결과물이 없는지 확인합니다.
+5. 이번 작업에서 바꾼 파일만 경로를 지정해 `git add`합니다(`git add -A`·`git add .` 금지). 내가 만들지 않은 미커밋 변경과 편집 중인 Word 파일은 사용자가 말하지 않으면 넣지 않습니다.
+6. 1~5장 규칙대로 범위별로 나눠 커밋합니다. 코드가 바뀌었으면 커밋 전에 빌드·테스트가 통과해야 합니다(`./gradlew test`, `npm run build`·`npm run lint`).
+7. 그사이 `main`이 바뀌었으면 받아 옵니다: `git fetch origin` → `git rebase origin/main`. 충돌이 나면 `git rebase --abort`로 되돌리고 멈춰서 사용자에게 알립니다(마음대로 한쪽을 버리지 않음). 이미 push한 브랜치를 rebase했으면 `git push --force-with-lease`로만 올립니다(`--force` 금지).
+8. `git push -u origin <브랜치>` 후 `gh pr create --base main`으로 PR을 엽니다(11장).
+9. 답변 끝에 PR 링크와 CI 상태를 알리고, merge는 사람이 한다고 안내합니다.
+
+**merge된 뒤**
+
+10. 다음 작업을 시작할 때 1~3번이 최신 `main`을 받아 오므로 따로 할 일은 없습니다. 다른 PC도 작업을 시작할 때 같은 순서로 받아 옵니다.
+
+`gh`(GitHub CLI)가 PC에 있어야 합니다. 없으면 `winget install --id GitHub.cli`로 설치하고 새 터미널에서 `gh auth login`을 한 번 실행합니다(로그인은 사람이 합니다).
+
+## 11. PR 쓰는 법
+
+- **제목은 커밋 제목 형식**(`<타입>(<범위>): <한국어 제목>`)으로 씁니다. Squash merge하면 PR 제목이 `main`의 커밋 제목이 됩니다. 여러 범위에 걸치면 가장 큰 쪽을 범위로 씁니다(예: BE·FE·문서를 함께 바꾼 기능은 `feat(be): ...`).
+- **설명은 [.github/pull_request_template.md](.github/pull_request_template.md) 틀**을 채웁니다: 무엇을 바꿨는지, 왜, 확인한 것, 관련 `plan.md` 항목, 리뷰어가 볼 곳.
+- PR은 작게 엽니다. 묶음 하나가 너무 크면 [BE]와 [FE]로 나눕니다.
+- 리뷰 요청에 답하며 고칠 때는 같은 브랜치에 커밋을 더해 push합니다. PR을 새로 열지 않습니다.
+- 실수로 연 PR은 **Close pull request**로 닫습니다(삭제는 안 됨, 나중에 Reopen 가능).
+
+## 12. CI (GitHub Actions)
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml)이 `main`으로 향하는 PR과 `main` push마다 돌아갑니다. `dev/` 아래가 바뀐 경우에만 돕니다.
+
+| 작업 | 하는 일 |
+|---|---|
+| `backend` | MySQL 8.0 컨테이너를 띄우고 `./gradlew test` (Java 25). 외부 API 키는 가짜 값이라 실제 호출 테스트(`BOOKTALK_LIVE_*`)는 건너뜀 |
+| `frontend` | `npm ci` → `npm run lint` → `npm run build` (Node 24) |
+
+CI가 빨간색이면 merge하지 않고 같은 브랜치에서 고쳐 다시 push합니다. 실패 로그는 PR의 **Checks** 탭 또는 `gh pr checks`로 봅니다.
 
 ## 변경 이력
+
+- 2026-12-01: 나눠 하기 기간 종료(두 브랜치를 `main`에 합침). 8장을 GitHub Flow(작업 브랜치 + PR, 사람이 Squash merge)로, 10장을 시작(최신 `main`에서 브랜치)부터 PR 열기까지의 Claude 작업 흐름으로 다시 씀. 11장 PR 쓰는 법, 12장 CI 추가(사용자 결정). 예전에 PR 방식을 되돌린 이유(`gh` 없음, 사람 확인 없음)는 `gh` 설치와 사람 merge로 해결
 
 - 2026-12-01: 11장 추가. ⑦부터 합치는 날까지 PC별 작업 브랜치(`sihyeon`, `hyunbin`)와 PC별 계획 문서로 따로 진행하고, `main`에는 합치는 날 한 번에 올림(사용자 결정)
 - 2026-12-01: 8장을 실제 방식에 맞춤. 기능 브랜치+PR 규칙을 지우고 `main` 직접 커밋·push를 기본으로 적음(그동안 실제로 이렇게 해 왔음)
