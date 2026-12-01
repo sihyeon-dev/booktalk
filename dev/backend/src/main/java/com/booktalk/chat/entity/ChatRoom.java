@@ -95,6 +95,21 @@ public class ChatRoom extends BaseTimeEntity {
         this.owner = newOwner;
     }
 
+    /** 방장의 방 설정 변경. null인 값은 그대로 둔다. 최대 인원 ≥ 참여자 수 검증은 서비스가 한다. */
+    public void changeSettings(String newTitle, Integer newMaxMembers) {
+        if (newTitle != null) {
+            this.title = newTitle;
+        }
+        if (newMaxMembers != null) {
+            this.maxMembers = newMaxMembers;
+        }
+    }
+
+    /** 방장이 종료한다. 참여자는 그대로 남아 지난 메시지를 읽는다(prd.md 4.3). */
+    public void endByOwner() {
+        this.status = RoomStatus.ENDED;
+    }
+
     /** 남은 참여자가 없어 종료한다. 방장도 비운다. */
     public void endBecauseEmpty() {
         this.status = RoomStatus.ENDED;

@@ -3,9 +3,11 @@ package com.booktalk.chat.service;
 import com.booktalk.book.entity.Edition;
 import com.booktalk.book.service.BookService;
 import com.booktalk.chat.dto.ChatMessageResponse;
+import com.booktalk.chat.dto.ParticipantResponse;
 import com.booktalk.chat.dto.RoomCardResponse;
 import com.booktalk.chat.dto.RoomCreateRequest;
 import com.booktalk.chat.dto.RoomListCondition;
+import com.booktalk.chat.dto.RoomUpdateRequest;
 import com.booktalk.chat.entity.ChatMessage;
 import com.booktalk.chat.entity.ChatParticipant;
 import com.booktalk.chat.entity.ChatRoom;
@@ -17,10 +19,13 @@ import com.booktalk.chat.repository.ChatRoomTagRepository;
 import com.booktalk.chat.repository.RoomCount;
 import com.booktalk.common.exception.BusinessException;
 import com.booktalk.common.exception.ErrorCode;
+import com.booktalk.common.response.CursorResponse;
 import com.booktalk.common.response.SliceResponse;
 import com.booktalk.member.entity.Member;
+import com.booktalk.member.entity.Role;
 import com.booktalk.member.service.MemberService;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -31,13 +36,14 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 대화방 (prd.md 4.3, api-spec.md 4.1): 목록·카드·개설·입장·나가기.
+ * 대화방 (prd.md 4.3, api-spec.md 4.1): 목록·카드·개설·입장·나가기, 메시지 이어 불러오기·참여자 목록, 방 설정·종료(방장).
  * 작품·판본은 BookService로, 회원은 MemberService로만 얻는다(개발_적용_가이드.md 2장 ⑥).
  * 상태가 바뀌면 시스템 메시지를 저장하고 ChatMessageCreatedEvent를 발행한다. 방 안 사람들에게 보내는 일은
  * 커밋 뒤 STOMP 발행기가 한다(architecture.md 3.2).
@@ -165,6 +171,88 @@ public class ChatRoomService {
                     room.endBecauseEmpty();
                     sendSystemMessage(room, "참여자가 없어 대화방이 종료되었습니다.", RoomEvent.ROOM_ENDED);
                 });
+    }
+
+    /**
+     * 메시지 이어 불러오기 (api-spec.md 1.3 커서). before보다 오래된 메시지를 size건, 오래된 순서로 돌려준다.
+     * 참여 중인 사람과 관리자만 읽는다. 종료·폐쇄된 방도 참여 중이면 읽을 수 있다(prd.md 4.3).
+     */
+    public CursorResponse<ChatMessageResponse> getMessages(Long roomId, Long before, int size, Long memberId) {
+        checkCanRead(roomId, memberId);
+        List<ChatMessageResponse> newestFirst = messageRepository
+                .findNewestFirst(roomId, before, PageRequest.of(0, size + 1)).stream()
+                .map(ChatMessageResponse::from)
+                .toList();
+        return CursorResponse.fromNewestFirst(newestFirst, size);
+    }
+
+    /** 참여자 목록. 방장을 맨 앞에 두고 나머지는 들어온 순서. 참여 중인 사람과 관리자만. */
+    public List<ParticipantResponse> getParticipants(Long roomId, Long memberId) {
+        ChatRoom room = checkCanRead(roomId, memberId);
+        return participantRepository.findActiveWithMember(roomId).stream()
+                .map(p -> ParticipantResponse.from(p, room.isOwnedBy(p.getMember().getId())))
+                .sorted(Comparator.comparing(ParticipantResponse::owner).reversed())   // 정렬이 안정적이라 입장순 유지
+                .toList();
+    }
+
+    /**
+     * 방 설정 변경 (방장). 보낸 값만 바꾸고, tags를 보내면 통째로 바꾼다.
+     * 방장이 아니면 403 FORBIDDEN, 종료·폐쇄된 방은 409 ROOM_CLOSED,
+     * 최대 인원이 지금 참여자 수보다 작으면 400 INVALID_MAX_MEMBERS. 입장과 겹치지 않도록 방 행을 잠근다.
+     */
+    @Transactional
+    public RoomCardResponse updateSettings(Long roomId, RoomUpdateRequest request, Long memberId) {
+        ChatRoom room = lockRoom(roomId);
+        checkOwner(room, memberId);
+        if (!room.isOpen()) {
+            throw new BusinessException(ErrorCode.ROOM_CLOSED);
+        }
+        if (request.title() == null && request.tags() == null && request.maxMembers() == null) {
+            return toCard(roomId, memberId);
+        }
+        if (request.maxMembers() != null
+                && request.maxMembers() < participantRepository.countByRoomIdAndLeftAtIsNull(roomId)) {
+            throw new BusinessException(ErrorCode.INVALID_MAX_MEMBERS);
+        }
+        room.changeSettings(request.title() == null ? null : request.title().strip(), request.maxMembers());
+        if (request.tags() != null) {
+            tagRepository.deleteAllByRoomId(roomId);
+            normalizeTags(request.tags()).forEach(tag -> tagRepository.save(ChatRoomTag.of(room, tag)));
+        }
+        sendSystemMessage(room, "방장이 방 설정을 바꿨습니다.", RoomEvent.ROOM_UPDATED);
+        return toCard(roomId, memberId);
+    }
+
+    /** 방 종료 (방장). 참여자는 남아 지난 메시지를 읽는다. 이미 종료·폐쇄된 방이면 409 ROOM_CLOSED. */
+    @Transactional
+    public void end(Long roomId, Long memberId) {
+        ChatRoom room = lockRoom(roomId);
+        checkOwner(room, memberId);
+        if (!room.isOpen()) {
+            throw new BusinessException(ErrorCode.ROOM_CLOSED);
+        }
+        room.endByOwner();
+        sendSystemMessage(room, "방장이 대화방을 종료했습니다.", RoomEvent.ROOM_ENDED);
+    }
+
+    /**
+     * 참여 중인 사람이거나 관리자인지. 관리자 여부는 토큰이 아니라 DB에서 본다(바뀔 수 있는 값은 DB 기준,
+     * 개발_적용_가이드.md 2장 ⑥). 참여자가 아닐 때만 회원을 조회한다.
+     */
+    private ChatRoom checkCanRead(Long roomId, Long memberId) {
+        ChatRoom room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        if (participantRepository.existsByRoomIdAndMemberIdAndLeftAtIsNull(roomId, memberId)
+                || memberService.getMember(memberId).getRole() == Role.ADMIN) {
+            return room;
+        }
+        throw new BusinessException(ErrorCode.NOT_PARTICIPANT);
+    }
+
+    private static void checkOwner(ChatRoom room, Long memberId) {
+        if (!room.isOwnedBy(memberId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN);
+        }
     }
 
     /** 트랜잭션의 첫 조회여야 한다. 뒤의 참여자 수 조회가 잠금 이후(다른 입장이 커밋된 뒤)의 값을 보게 하기 위해서다. */

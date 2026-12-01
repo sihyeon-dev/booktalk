@@ -15,6 +15,16 @@ public interface ChatParticipantRepository extends JpaRepository<ChatParticipant
 
     long countByRoomIdAndLeftAtIsNull(Long roomId);
 
+    boolean existsByRoomIdAndMemberIdAndLeftAtIsNull(Long roomId, Long memberId);
+
+    /** 참여자 목록(오른쪽 영역). 방장을 앞에 두는 정렬은 서비스가 한다. */
+    @Query("""
+            select p from ChatParticipant p join fetch p.member
+            where p.room.id = :roomId and p.leftAt is null
+            order by p.joinedAt asc, p.id asc
+            """)
+    List<ChatParticipant> findActiveWithMember(@Param("roomId") Long roomId);
+
     /** 방장 위임 대상: 나가는 사람을 뺀 참여자 중 가장 먼저 들어온 사람 (prd.md 4.3). */
     @Query("""
             select p from ChatParticipant p join fetch p.member
