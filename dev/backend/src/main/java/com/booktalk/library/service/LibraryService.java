@@ -3,23 +3,33 @@ package com.booktalk.library.service;
 import com.booktalk.book.entity.Edition;
 import com.booktalk.book.service.BookService;
 import com.booktalk.common.exception.BusinessException;
+import com.booktalk.common.response.SliceResponse;
 import com.booktalk.common.exception.ErrorCode;
+import com.booktalk.common.storage.FileStorage;
+import com.booktalk.common.storage.UploadProperties;
 import com.booktalk.library.dto.ShelfBookAddRequest;
 import com.booktalk.library.dto.ShelfBookFinishResponse;
 import com.booktalk.library.dto.ShelfBookResponse;
 import com.booktalk.library.dto.ShelfBookUpdateRequest;
+import com.booktalk.library.dto.ShelfCardResponse;
 import com.booktalk.library.dto.ShelfResponse;
+import com.booktalk.library.dto.ShelfUpdateRequest;
+import com.booktalk.library.dto.ShelfViewResponse;
 import com.booktalk.library.dto.UnlockedResponse;
 import com.booktalk.library.entity.Bookshelf;
 import com.booktalk.library.entity.CoverSource;
 import com.booktalk.library.entity.ReadStatus;
 import com.booktalk.library.entity.ShelfBook;
 import com.booktalk.library.entity.ShelfStage;
+import com.booktalk.library.repository.BookshelfLikeRepository;
 import com.booktalk.library.repository.BookshelfRepository;
 import com.booktalk.library.repository.ReadingHistoryRepository;
 import com.booktalk.library.repository.ShelfBookRepository;
+import com.booktalk.library.support.CoverImage;
 import com.booktalk.library.support.ShelfProperties;
 import com.booktalk.member.entity.Member;
+import com.booktalk.member.entity.Role;
+import com.booktalk.member.repository.MemberRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -32,7 +42,12 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -52,12 +67,30 @@ public class LibraryService {
     /** 완독일·이번 달의 기준 시간대 (api-spec.md 1.1) */
     private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
 
+    /** 서재 탐색 카드의 책등 미리보기 권수 (api-spec.md 5.2) */
+    private static final int SPINE_PREVIEW_SIZE = 5;
+
     private final BookshelfRepository bookshelfRepository;
     private final ShelfBookRepository shelfBookRepository;
     private final ReadingHistoryRepository readingHistoryRepository;
+    /** 서재 정보의 liked(내가 좋아요 했는지)만 읽는다. 좋아요를 바꾸는 일은 ShelfSocialService가 한다. */
+    private final BookshelfLikeRepository bookshelfLikeRepository;
     private final BookService bookService;
     private final ShelfProperties shelfProperties;
+    /** 꾸미기(단계·아이템·자리). 서재 정보의 decor와 완독 때 아이템 해금을 맡긴다. */
+    private final ShelfDecorService shelfDecorService;
     private final TransactionTemplate transactionTemplate;
+    /**
+     * 비공개 서재를 관리자가 볼 수 있는지 DB 권한으로 확인한다(토큰의 권한은 발급 뒤 바뀌었을 수 있음).
+     * MemberService는 가입 때 이 서비스를 부르므로(서재 생성) 거꾸로 부르면 순환 의존이 생겨 리포지토리를 직접 읽는다.
+     */
+    private final MemberRepository memberRepository;
+    /** 표지 업로드 파일 저장소(api-spec.md 5.1). 개발·시연은 LocalFileStorage */
+    private final FileStorage fileStorage;
+    private final UploadProperties uploadProperties;
+
+    /** 표지 파일을 두는 저장소 폴더 이름 → 주소 /files/covers/... */
+    private static final String COVER_DIRECTORY = "covers";
 
     /** 회원가입 트랜잭션 안에서 부른다(db-design.md 7장: member 추가 + bookshelf 생성). */
     @Transactional
@@ -67,14 +100,59 @@ public class LibraryService {
 
     public ShelfResponse getMyShelf(Long memberId) {
         Bookshelf shelf = findShelf(memberId);
-        YearMonth thisMonth = YearMonth.now(KOREA);
-        ShelfResponse.Stats stats = new ShelfResponse.Stats(
-                shelf.getBookCount(),
-                countReadBooks(shelf),
-                readingHistoryRepository.countFinished(shelf.getId(), thisMonth.atDay(1), thisMonth.atEndOfMonth()),
-                shelf.getLikeCount());
-        return ShelfResponse.of(shelf, stats,
-                ShelfResponse.Decor.of(shelf.getMaxReadCount(), shelfProperties.stageThresholds()));
+        return ShelfResponse.of(shelf, stats(shelf), decor(shelf));
+    }
+
+    /**
+     * 내 서재 설정 변경: 공개 설정 (api-spec.md 5.1). 바꿀 값이 없으면 그대로 돌려준다.
+     * 다른 변경과 같이 서재 행을 먼저 잠그고, 갱신 시각을 올린다(서재 탐색 최근 갱신순).
+     */
+    @Transactional
+    public ShelfResponse updateMyShelf(Long memberId, ShelfUpdateRequest request) {
+        Bookshelf shelf = lockShelf(memberId);
+        if (!request.isEmpty()) {
+            shelf.changeVisibility(request.isPublic());
+            touch(shelf);
+        }
+        return ShelfResponse.of(shelf, stats(shelf), decor(shelf));
+    }
+
+    // ---------- 서재 탐색과 다른 사람의 서재 (api-spec.md 5.2) ----------
+
+    /**
+     * 서재 탐색: 공개이면서 책이 1권 이상인 서재. sort = RECENT(최근 갱신순, 기본) | LIKES(좋아요순).
+     * 카드의 책등 미리보기는 한 번의 쿼리로 모든 카드 몫을 읽는다.
+     */
+    public SliceResponse<ShelfCardResponse> getShelves(String sort, int page, int size) {
+        PageRequest pageable = PageRequest.of(page, size);
+        Slice<Bookshelf> shelves = "LIKES".equals(sort)
+                ? bookshelfRepository.findExploreByLikes(pageable)
+                : bookshelfRepository.findExploreByRecent(pageable);
+        List<Long> ids = shelves.getContent().stream().map(Bookshelf::getId).toList();
+        Map<Long, List<ShelfCardResponse.Spine>> spines = ids.isEmpty() ? Map.of()
+                : shelfBookRepository.findRecentSpines(ids, SPINE_PREVIEW_SIZE).stream()
+                        .collect(Collectors.groupingBy(ShelfBookRepository.SpineRow::getShelfId,
+                                Collectors.mapping(row -> new ShelfCardResponse.Spine(row.getTitle(), row.getSpineColor()),
+                                        Collectors.toList())));
+        return SliceResponse.from(shelves,
+                shelf -> ShelfCardResponse.of(shelf, spines.getOrDefault(shelf.getId(), List.of())));
+    }
+
+    /** 다른 사람(또는 내)의 서재 정보. 비공개면 주인·관리자만 본다(아니면 403 PRIVATE_SHELF). */
+    public ShelfViewResponse getShelf(Long shelfId, Long viewerId) {
+        Bookshelf shelf = findViewableShelf(shelfId, viewerId);
+        boolean mine = isOwner(shelf, viewerId);
+        boolean liked = viewerId != null && !mine
+                && bookshelfLikeRepository.existsByBookshelfIdAndMemberId(shelf.getId(), viewerId);
+        return ShelfViewResponse.of(shelf, stats(shelf), decor(shelf), liked, mine);
+    }
+
+    /** 그 서재의 책장(읽기 전용, 꽂힌 순서). 권한은 서재 정보와 같다. */
+    public List<ShelfBookResponse> getShelfBooks(Long shelfId, Long viewerId) {
+        Bookshelf shelf = findViewableShelf(shelfId, viewerId);
+        return shelfBookRepository.findShelf(shelf.getId()).stream()
+                .map(ShelfBookResponse::from)
+                .toList();
     }
 
     public List<ShelfBookResponse> getMyBooks(Long memberId) {
@@ -127,7 +205,9 @@ public class LibraryService {
             shelfBook.writeReview(request.oneLineReview());
         }
         if (request.coverSource() != null) {
+            String uploaded = shelfBook.uploadedCoverUrl();
             shelfBook.changeCover(CoverSource.valueOf(request.coverSource()));
+            cleanUpFiles(null, uploaded); // 올린 표지에서 카카오·기본 표지로 바꾸면 그 파일은 커밋 뒤 지운다
         }
         UnlockedResponse unlocked = null;
         ReadStatus status = request.readStatus();
@@ -173,9 +253,45 @@ public class LibraryService {
     @Transactional
     public void removeBook(Long memberId, Long shelfBookId) {
         Bookshelf shelf = lockShelf(memberId);
-        shelfBookRepository.delete(findMyBook(shelf, shelfBookId));
+        ShelfBook shelfBook = findMyBook(shelf, shelfBookId);
+        cleanUpFiles(null, shelfBook.uploadedCoverUrl());
+        shelfBookRepository.delete(shelfBook);
         shelf.removeBook();
         touch(shelf);
+    }
+
+    /**
+     * 표지 업로드(api-spec.md 5.1): 검사한 이미지를 서버가 정한 이름으로 저장하고 표지 출처를 UPLOAD로 바꾼다.
+     * 파일 검사는 잠그기 전에 한다(DB 조회가 없어 잠금이 첫 조회라는 규칙은 그대로). 이전에 올린 표지 파일은
+     * 커밋 뒤 지우고, 트랜잭션이 실패하면 방금 저장한 파일을 지운다.
+     */
+    @Transactional
+    public ShelfBookResponse uploadCover(Long memberId, Long shelfBookId, MultipartFile file) {
+        CoverImage image = CoverImage.of(file, uploadProperties.coverMaxSize());
+        Bookshelf shelf = lockShelf(memberId);
+        ShelfBook shelfBook = findMyBook(shelf, shelfBookId);
+        String previous = shelfBook.uploadedCoverUrl();
+        String stored = fileStorage.store(COVER_DIRECTORY, image.type().extension(), image.content());
+        cleanUpFiles(stored, previous);
+        shelfBook.useUploadedCover(stored);
+        touch(shelf);
+        return ShelfBookResponse.from(shelfBook);
+    }
+
+    /**
+     * 파일은 DB 트랜잭션에 묶이지 않으므로 끝난 결과를 보고 정리한다: 커밋되면 더 쓰지 않는 파일(stale)을,
+     * 되돌려지면 이번에 새로 저장한 파일(created)을 지운다. 둘 다 null이면 아무것도 하지 않는다.
+     */
+    private void cleanUpFiles(String created, String stale) {
+        if (created == null && stale == null) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                fileStorage.delete(status == STATUS_COMMITTED ? stale : created);
+            }
+        });
     }
 
     // ---------- 책 검색·상세 화면 조합용 조회 (architecture.md 4.2) ----------
@@ -195,14 +311,53 @@ public class LibraryService {
 
     // ---------- 내부 ----------
 
-    /** 완독 한 번을 기록하고, 읽은 권수가 최고 기록을 넘으면 갱신한다. 단계가 올랐으면 그 단계를 알린다. */
+    /**
+     * 완독 한 번을 기록하고, 읽은 권수가 최고 기록을 넘으면 갱신한다. 단계가 올랐으면 그 단계를,
+     * 새로 열린 아이템이 있으면 그 아이템을 알린다(같은 트랜잭션·서재 잠금 안).
+     */
     private UnlockedResponse recordFinish(Bookshelf shelf, ShelfBook shelfBook) {
         List<Integer> thresholds = shelfProperties.stageThresholds();
         ShelfStage before = ShelfStage.of(shelf.getMaxReadCount(), thresholds);
         readingHistoryRepository.save(shelfBook.finishReading(LocalDate.now(KOREA)));
         shelf.recordReadCount((int) countReadBooks(shelf));
         ShelfStage after = ShelfStage.of(shelf.getMaxReadCount(), thresholds);
-        return UnlockedResponse.stageOnly(after != before ? after : null);
+        return new UnlockedResponse(after != before ? after : null, shelfDecorService.unlockNewItems(shelf));
+    }
+
+    private ShelfResponse.Stats stats(Bookshelf shelf) {
+        YearMonth thisMonth = YearMonth.now(KOREA);
+        return new ShelfResponse.Stats(
+                shelf.getBookCount(),
+                countReadBooks(shelf),
+                readingHistoryRepository.countFinished(shelf.getId(), thisMonth.atDay(1), thisMonth.atEndOfMonth()),
+                shelf.getLikeCount());
+    }
+
+    private ShelfResponse.Decor decor(Bookshelf shelf) {
+        return shelfDecorService.decor(shelf);
+    }
+
+    /**
+     * 없는 서재 404 → 비공개인데 주인·관리자가 아니면 403 PRIVATE_SHELF (비회원 포함).
+     * 좋아요·방명록(ShelfSocialService)도 같은 규칙을 쓰도록 패키지 안에 연다.
+     */
+    Bookshelf findViewableShelf(Long shelfId, Long viewerId) {
+        Bookshelf shelf = bookshelfRepository.findWithMemberById(shelfId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        if (!shelf.isPublicShelf() && !isOwner(shelf, viewerId) && !isAdmin(viewerId)) {
+            throw new BusinessException(ErrorCode.PRIVATE_SHELF);
+        }
+        return shelf;
+    }
+
+    static boolean isOwner(Bookshelf shelf, Long viewerId) {
+        return viewerId != null && shelf.getMember().getId().equals(viewerId);
+    }
+
+    boolean isAdmin(Long viewerId) {
+        return viewerId != null && memberRepository.findById(viewerId)
+                .map(member -> member.getRole() == Role.ADMIN)
+                .orElse(false);
     }
 
     private long countReadBooks(Bookshelf shelf) {

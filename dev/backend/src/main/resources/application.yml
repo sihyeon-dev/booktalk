@@ -45,6 +45,7 @@ booktalk:
     stage-thresholds: 6, 21               # 서재 성장 단계 경계값 (prd.md 4.4)
   upload:
     dir: uploads
+    cover-max-size: 2MB                   # 서재 표지 한 장 최대 크기 (api-spec.md 5.1)
   gemini:                                 # 재독 가이드 AI (architecture.md 6장)
     api-key: ${GEMINI_API_KEY:}           # 비어 있어도 서버는 뜨고, 재독 가이드 생성만 502 AI_API_ERROR
     base-url: https://generativelanguage.googleapis.com
@@ -56,3 +57,8 @@ booktalk:
     limit:                                # 재독 가이드 생성 횟수 제한 (제안, 무료 등급 한도 보호)
       member-per-day: 10
       total-per-day: 300
+
+# 업로드 요청 한도. 표지 2MB 판정은 서비스가 하고(오류 FILE_TOO_LARGE), 서버 한도는 그보다 넉넉히 둔다.
+# 기존 spring: 블록을 건드리지 않도록 점 표기 키로 덧붙인다(같은 설정으로 읽힘).
+spring.servlet.multipart.max-file-size: 5MB
+spring.servlet.multipart.max-request-size: 6MB

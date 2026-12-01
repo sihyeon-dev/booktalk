@@ -9,6 +9,7 @@ import { RoomFormModal } from '../chat/RoomFormModal'
 import { useSliceList } from '../chat/useSliceList'
 import { BookCover } from '../components/BookCover'
 import { formatDate, formatPeople, formatPrice, spineColor } from '../components/bookFormat'
+import { WorkPostList } from '../components/community/WorkPostList'
 import { PagePlaceholder } from '../components/PagePlaceholder'
 import { AddToShelfButton } from '../components/shelf/AddToShelfButton'
 
@@ -16,7 +17,7 @@ import { AddToShelfButton } from '../components/shelf/AddToShelfButton'
  * 책 상세 W-04 (prd.md 4.2·4.3, api-spec.md 3장). 누구나 볼 수 있고, 대화방 만들기·서재 담기는 회원만.
  * 상세를 열어도 책을 저장하지 않는다(저장은 책을 고른 시점, api-spec.md 1.5).
  * 대화방 만들기는 개설 팝업 W-05, 이 책의 대화방은 GET /api/works/{workId}/rooms(④).
- * 서재 담기는 AddToShelfButton(⑤), 추천글은 ⑦에서 연결한다.
+ * 서재 담기는 AddToShelfButton(⑤), 추천글은 GET /api/works/{workId}/posts(⑦, WorkPostList).
  */
 export function BookDetailPage() {
   const { isbn13 } = useParams()
@@ -134,7 +135,7 @@ export function BookDetailPage() {
         {book.workId == null ? (
           <PagePlaceholder title="아직 추천글이 없습니다" description="커뮤니티에서 이 책을 처음으로 추천해 보세요." />
         ) : (
-          <PagePlaceholder title="추천글 준비 중" description="이 책의 추천글은 ⑦ 작업에서 연결합니다." />
+          <WorkPostList workId={book.workId} />
         )}
       </section>
     </>

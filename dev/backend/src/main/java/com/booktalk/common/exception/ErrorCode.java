@@ -48,7 +48,11 @@ public enum ErrorCode {
     // 5xx
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다."),
     BOOK_API_ERROR(HttpStatus.BAD_GATEWAY, "책 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."),
-    AI_API_ERROR(HttpStatus.BAD_GATEWAY, "재독 가이드를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    AI_API_ERROR(HttpStatus.BAD_GATEWAY, "재독 가이드를 만들지 못했습니다. 잠시 후 다시 시도해 주세요."),
+
+    // 400 (표지 업로드, api-spec.md 5.1)
+    FILE_TOO_LARGE(HttpStatus.BAD_REQUEST, "파일이 너무 큽니다. 표지 이미지는 2MB 이하만 올릴 수 있습니다."),
+    INVALID_FILE_TYPE(HttpStatus.BAD_REQUEST, "jpg·png·webp 이미지만 올릴 수 있습니다.");
 
     private final HttpStatus status;
     private final String message;

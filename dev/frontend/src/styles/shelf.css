@@ -336,3 +336,735 @@
   border-color: var(--cloth);
   background: var(--cloth-soft);
 }
+
+/* ── 서재 탐색 W-13: 카드 그리드 ── */
+.shelf-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+
+.shelf-card {
+  display: flex;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  color: inherit;
+  text-decoration: none;
+}
+
+.shelf-card:hover {
+  border-color: var(--line-strong);
+}
+
+.shelf-card:focus-visible {
+  outline: 2px solid var(--cloth);
+  outline-offset: 2px;
+}
+
+/* 책등 미리보기: 작은 선반 위에 최근 담은 책 5권 */
+.shelf-card-spines {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 76px;
+  height: 72px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-bottom: 5px solid var(--shelf);
+  box-shadow: 0 1px 0 var(--shelf-edge);
+}
+
+.shelf-card-spines i {
+  display: block;
+  width: 11px;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+}
+
+.shelf-card-spines i:nth-child(1) { height: 64px; }
+.shelf-card-spines i:nth-child(2) { height: 56px; }
+.shelf-card-spines i:nth-child(3) { height: 60px; }
+.shelf-card-spines i:nth-child(4) { height: 52px; }
+.shelf-card-spines i:nth-child(5) { height: 62px; }
+
+.shelf-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  justify-content: center;
+}
+
+.shelf-card-name {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf-card-meta {
+  display: flex;
+  gap: var(--space-3);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-card-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shelf-card-meta b {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.shelf-card-meta .bt-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.shelf-card-recent {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 홈 위젯처럼 좁은 곳 */
+.shelf-card-compact {
+  padding: var(--space-2) var(--space-3);
+  gap: var(--space-3);
+}
+
+.shelf-card-compact .shelf-card-spines {
+  width: 56px;
+  height: 44px;
+  padding: 0 4px;
+  border-bottom-width: 4px;
+}
+
+.shelf-card-compact .shelf-card-spines i {
+  width: 8px;
+}
+
+.shelf-card-compact .shelf-card-spines i:nth-child(odd) { height: 38px; }
+.shelf-card-compact .shelf-card-spines i:nth-child(even) { height: 32px; }
+
+.shelf-widget-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.shelf-widget-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ── 다른 사람의 서재 W-14 ── */
+.shelf-back {
+  margin: 0 0 var(--space-4) calc(-1 * var(--space-3));
+}
+
+.shelf-private-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--ink-subtle);
+}
+
+.shelf-review-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 24px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.shelf-view-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 오른쪽 패널(320px) 안의 대화방 카드는 표지 받침을 줄인다 */
+.shelf-view-rooms .bt-room {
+  padding: var(--space-3);
+  gap: var(--space-3);
+}
+
+.shelf-view-rooms .bt-room .bt-mat {
+  display: none;
+}
+
+/* ── 다른 사람의 서재 W-14: 좋아요·방명록 ── */
+.shelf-liked,
+.shelf-liked:hover {
+  background: var(--cloth-soft);
+  border-color: var(--cloth);
+  color: var(--cloth);
+}
+
+/* 누른 상태는 하트를 채운다(bt-icon은 fill: none) */
+.shelf-liked .bt-icon {
+  fill: currentColor;
+}
+
+.shelf-guestbook {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-7);
+}
+
+.shelf-guestbook-count {
+  color: var(--cloth);
+}
+
+.shelf-guestbook-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* bt-input(한 줄, 44px)을 두 줄 입력칸으로 */
+.bt-input.shelf-guestbook-input {
+  flex: none;
+  width: 100%;
+  height: auto;
+  padding: var(--space-3);
+  line-height: 24px;
+  resize: vertical;
+}
+
+.shelf-guestbook-input:read-only {
+  cursor: pointer;
+}
+
+.shelf-guestbook-form .bt-help {
+  margin: 0;
+}
+
+.shelf-guestbook-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shelf-guestbook-length {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-guestbook-empty {
+  margin: 0;
+  padding: var(--space-5) 0;
+  text-align: center;
+  font-size: 15px;
+  color: var(--ink-muted);
+}
+
+.shelf-guestbook-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.shelf-guestbook-item {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.shelf-guestbook-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+.shelf-guestbook-writer {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.shelf-guestbook-time {
+  font-size: 13px;
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-guestbook-delete {
+  margin-left: auto;
+}
+
+.shelf-guestbook-content {
+  margin: var(--space-1) 0 0;
+  font-size: 15px;
+  line-height: 24px;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.shelf-guestbook .bt-pages {
+  justify-content: center;
+}
+
+/* ── 서재 꾸미기: 성장 단계·방 그림·보관함 (W-11·W-14, ⑧) ──
+ * 방 그림은 decorView.js의 자리 좌표(%)에 맞춰 그린다. 단계마다 가구가 늘어난다: 책상 → +작은 책장 → 큰 책장·도서관 벽. */
+.shelf-decor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+}
+
+.shelf-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.shelf-stage-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.shelf-stage-desc,
+.shelf-stage-next {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+.shelf-stage-bar {
+  height: 6px;
+  max-width: 320px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.shelf-stage-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cloth);
+}
+
+.shelf-room {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  aspect-ratio: 16 / 7;
+  min-height: 220px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface);
+  isolation: isolate;
+}
+
+.shelf-room > div {
+  position: absolute;
+}
+
+.shelf-room-wall {
+  inset: 0 0 38% 0;
+  background: color-mix(in srgb, var(--shelf) 30%, var(--surface));
+}
+
+.shelf-room-floor {
+  inset: 62% 0 0 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), var(--shelf-edge) calc(12.5% - 1px) 12.5%),
+    var(--shelf);
+  border-top: 3px solid var(--shelf-edge);
+}
+
+.shelf-room-window {
+  left: 6%;
+  width: 18%;
+  top: 10%;
+  height: 42%;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 2px), var(--surface) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)),
+    linear-gradient(180deg, transparent calc(50% - 2px), var(--surface) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)),
+    linear-gradient(180deg, var(--cloth-soft), color-mix(in srgb, var(--cloth-soft) 60%, var(--surface)));
+  border: 4px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--shelf-edge), 0 6px 0 -1px var(--shelf-edge);
+  border-radius: var(--radius-xs);
+}
+
+.shelf-room-desk {
+  left: 32%;
+  width: 36%;
+  top: 56%;
+  height: 26%;
+  background:
+    linear-gradient(var(--spine-7), var(--spine-7)) left 6% top 0 / 5% 100% no-repeat,
+    linear-gradient(var(--spine-7), var(--spine-7)) right 6% top 0 / 5% 100% no-repeat;
+  z-index: 1;
+}
+
+.shelf-room-desk::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 18%;
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--spine-7) 85%, var(--ink));
+}
+
+/* 책상 위에 놓인 책 몇 권 (책상 단계의 "책이 놓인 책상") */
+.shelf-room-desk-books {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 12%;
+  height: 26px;
+  transform: translateX(-50%);
+  background:
+    linear-gradient(var(--spine-1), var(--spine-1)) 0 100% / 100% 7px no-repeat,
+    linear-gradient(var(--spine-4), var(--spine-4)) 20% calc(100% - 7px) / 86% 7px no-repeat,
+    linear-gradient(var(--spine-2), var(--spine-2)) 40% calc(100% - 14px) / 92% 7px no-repeat;
+}
+
+.shelf-room-bookcase {
+  left: 67%;
+  width: 22%;
+  top: 18%;
+  bottom: 38%;
+  box-sizing: border-box;
+  border: 5px solid var(--spine-7);
+  border-bottom-width: 8px;
+  background:
+    linear-gradient(var(--spine-7), var(--spine-7)) 0 33% / 100% 4px no-repeat,
+    linear-gradient(var(--spine-7), var(--spine-7)) 0 66% / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, var(--spine-1) 0 9px, var(--spine-4) 9px 15px, var(--spine-3) 15px 24px, var(--spine-5) 24px 30px, var(--spine-2) 30px 39px, var(--spine-6) 39px 46px),
+    var(--surface-sunken);
+}
+
+/* 도서관: 큰 책장, 벽에도 책장이 늘어선다 */
+.shelf-room-at-library .shelf-room-wall {
+  background:
+    linear-gradient(color-mix(in srgb, var(--spine-7) 85%, var(--ink)), color-mix(in srgb, var(--spine-7) 85%, var(--ink))) 0 45% / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, var(--spine-3) 0 10px, var(--spine-5) 10px 16px, var(--spine-1) 16px 26px, var(--spine-8) 26px 32px, var(--spine-2) 32px 41px, var(--spine-4) 41px 47px) 0 48% / 100% 52% no-repeat,
+    color-mix(in srgb, var(--shelf) 45%, var(--surface));
+}
+
+.shelf-room-at-library .shelf-room-bookcase {
+  left: 64%;
+  width: 34%;
+  top: 16%;
+}
+
+.shelf-room-at-library .shelf-room-window {
+  top: 6%;
+  height: 46%;
+  border-radius: 999px 999px var(--radius-xs) var(--radius-xs);
+}
+
+/* 독서등을 놓으면 밤 조명 */
+.shelf-room-night .shelf-room-wall,
+.shelf-room-night .shelf-room-floor {
+  filter: brightness(0.62) saturate(0.8);
+}
+
+.shelf-room-night .shelf-room-window {
+  filter: brightness(0.45);
+}
+
+.shelf-room-night::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--spine-4) 45%, transparent), transparent 42%);
+}
+
+.shelf-room-item,
+.shelf-room-slot {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.shelf-room-slot {
+  padding: 0;
+  border: 1px dashed transparent;
+  border-radius: 50%;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.shelf-room-slot:disabled {
+  cursor: default;
+}
+
+/* 편집 중 빈 자리는 옅은 점선으로만 보여 준다 */
+.shelf-room-slot:not(.shelf-room-slot-filled) {
+  border-color: color-mix(in srgb, var(--ink-muted) 40%, transparent);
+}
+
+.shelf-room-night .shelf-room-slot:not(.shelf-room-slot-filled) {
+  border-color: color-mix(in srgb, var(--surface) 45%, transparent);
+}
+
+.shelf-room-slot-filled:not(:disabled):hover {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  border-color: var(--line-strong);
+}
+
+.shelf-room-picking .shelf-room-slot:disabled:not(.shelf-room-slot-picked) {
+  opacity: 0.35;
+}
+
+.shelf-room-slot-open {
+  border: 2px solid var(--cloth) !important;
+  background: color-mix(in srgb, var(--cloth-soft) 80%, transparent) !important;
+}
+
+.shelf-room-slot-picked {
+  border: 2px solid var(--live) !important;
+  background: color-mix(in srgb, var(--live-soft) 80%, transparent) !important;
+}
+
+.shelf-room-slot:focus-visible {
+  outline: 2px solid var(--cloth);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shelf-room-slot-open {
+    animation: shelf-slot-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes shelf-slot-pulse {
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--cloth) 18%, transparent); }
+}
+
+.shelf-decor-picking {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--cloth-soft);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.shelf-decor-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+.shelf-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.shelf-drawer-title {
+  margin: 0 0 var(--space-2);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.shelf-drawer-title span {
+  margin-left: 2px;
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf-item-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+button.shelf-item-chip {
+  cursor: pointer;
+}
+
+button.shelf-item-chip[aria-pressed="true"] {
+  border-color: var(--cloth);
+  background: var(--cloth-soft);
+  color: var(--cloth);
+}
+
+.shelf-item-chip small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-subtle);
+}
+
+.shelf-item-locked {
+  border-style: dashed;
+  border-color: var(--line);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+}
+
+.shelf-item-locked .shelf-item-glyph {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.shelf-item-glyph {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.shelf-unlock p {
+  margin: 0 0 var(--space-3);
+}
+
+.shelf-unlock-stage {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.shelf-unlock-sub {
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.shelf-unlock-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.shelf-unlock-items li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--live-soft);
+  color: var(--live-text);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .shelf-room {
+    min-height: 180px;
+    aspect-ratio: 4 / 3;
+  }
+
+  .shelf-room-item,
+  .shelf-room-slot {
+    width: 36px;
+    height: 36px;
+    font-size: 22px;
+  }
+}
+
+/* ── 표지 업로드 (W-12 직접 올리기, 내 서재 표지 바꾸기) ── */
+.shelf-cover-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.shelf-cover-option:has(input:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.shelf-cover-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shelf-cover-upload .bt-help {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-aside .shelf-cover-editor {
+  flex: none;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* 좁은 팝업(공통 Modal)에서도 표지 선택지 셋이 넘치지 않게: fieldset 기본 min-width(내용 폭)를 풀고 줄인다 */
+.shelf-fieldset {
+  min-width: 0;
+}
+
+.shelf-covers .shelf-cover-option {
+  flex: 0 1 128px;
+  min-width: 0;
+}

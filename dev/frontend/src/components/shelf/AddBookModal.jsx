@@ -1,9 +1,10 @@
 import { Search, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { searchBooks } from '../../api/books'
-import { addShelfBook } from '../../api/shelves'
+import { addShelfBook, uploadShelfCover } from '../../api/shelves'
 import { BookCover } from '../BookCover'
 import { formatDate, formatPeople } from '../bookFormat'
+import { CoverChoices } from './CoverChoices'
 import { READ_STATUSES } from './shelfFormat'
 import '../../styles/shelf.css'
 
@@ -12,9 +13,11 @@ const LAST_PAGE = 49 // 카카오는 50페이지까지만 준다(api-spec.md 3�
 
 /**
  * 책 추가 팝업 W-12 (prd.md 4.4): ① 검색으로 판본 고르기 → ② 표지 → ③ 읽기 상태 → 담기.
- * 책 상세(W-04)에서는 initialBook을 주어 ②부터 시작한다. 표지 업로드는 후순위라 두지 않는다.
+ * 책 상세(W-04)에서는 initialBook을 주어 ②부터 시작한다.
+ * 표지를 직접 올리면 기본 표지로 담은 뒤 업로드 API를 부른다(담기 API는 UPLOAD를 받지 않음, api-spec.md 5.1).
  *
- * @param onAdded 담은 서재 책을 받는다. 팝업을 닫는 것은 부르는 쪽이 한다.
+ * @param onAdded (서재 책, { coverError }) 담은 서재 책을 받는다. 담기는 됐지만 표지 업로드가 실패하면 coverError에
+ *   문구가 온다(책은 기본 표지로 담겨 있음). 팝업을 닫는 것은 부르는 쪽이 한다.
  * @param onAlreadyAdded 이미 담은 책이라는 응답(409)을 받았을 때(화면의 표시를 맞추는 데 씀)
  */
 export function AddBookModal({ initialBook, onClose, onAdded, onAlreadyAdded }) {
@@ -210,6 +213,7 @@ function ResultRow({ book, onPick }) {
 function ConfirmStep({ book, submitting, setSubmitting, onBack, onClose, onAdded, onAlreadyAdded }) {
   const hasThumbnail = Boolean(book.thumbnailUrl)
   const [coverSource, setCoverSource] = useState(hasThumbnail ? 'KAKAO' : 'NONE')
+  const [coverFile, setCoverFile] = useState(null)
   const [readStatus, setReadStatus] = useState('BEFORE')
   const [error, setError] = useState(null)
   const people = formatPeople(book.authors, book.translators)
@@ -220,9 +224,26 @@ function ConfirmStep({ book, submitting, setSubmitting, onBack, onClose, onAdded
     setSubmitting(true)
     setError(null)
     try {
-      const added = await addShelfBook({ isbn13: book.isbn13, coverSource, readStatus })
-      setSubmitting(false)
-      onAdded(added)
+      const uploading = coverSource === 'UPLOAD' && coverFile
+      const added = await addShelfBook({
+        isbn13: book.isbn13,
+        coverSource: uploading ? 'NONE' : coverSource,
+        readStatus,
+      })
+      if (!uploading) {
+        setSubmitting(false)
+        onAdded(added, {})
+        return
+      }
+      try {
+        const uploaded = await uploadShelfCover(added.shelfBookId, coverFile)
+        setSubmitting(false)
+        // 완독으로 담았으면 해금 알림(unlocked)은 담기 응답에만 있다
+        onAdded({ ...uploaded, unlocked: added.unlocked }, {})
+      } catch (e) {
+        setSubmitting(false)
+        onAdded(added, { coverError: e.message })
+      }
     } catch (e) {
       setSubmitting(false)
       setError(e.message)
@@ -248,20 +269,18 @@ function ConfirmStep({ book, submitting, setSubmitting, onBack, onClose, onAdded
 
         <fieldset className="shelf-fieldset">
           <legend className="bt-label">서재에서 보일 표지</legend>
-          <div className="shelf-covers">
-            {hasThumbnail && (
-              <CoverOption
-                label="검색 결과 표지"
-                checked={coverSource === 'KAKAO'}
-                onChange={() => setCoverSource('KAKAO')}
-              >
-                <BookCover isbn13={book.isbn13} title={book.title} thumbnailUrl={book.thumbnailUrl} />
-              </CoverOption>
-            )}
-            <CoverOption label="기본 표지" checked={coverSource === 'NONE'} onChange={() => setCoverSource('NONE')}>
-              <BookCover isbn13={book.isbn13} title={book.title} thumbnailUrl={null} />
-            </CoverOption>
-          </div>
+          <CoverChoices
+            isbn13={book.isbn13}
+            title={book.title}
+            kakaoUrl={hasThumbnail ? book.thumbnailUrl : null}
+            value={coverSource}
+            file={coverFile}
+            disabled={submitting}
+            onChange={(value, file) => {
+              setCoverSource(value)
+              setCoverFile(file)
+            }}
+          />
         </fieldset>
 
         <fieldset className="shelf-fieldset">
@@ -296,15 +315,5 @@ function ConfirmStep({ book, submitting, setSubmitting, onBack, onClose, onAdded
         </button>
       </div>
     </form>
-  )
-}
-
-function CoverOption({ label, checked, onChange, children }) {
-  return (
-    <label className="shelf-cover-option">
-      <input type="radio" name="cover" checked={checked} onChange={onChange} />
-      {children}
-      <span>{label}</span>
-    </label>
   )
 }

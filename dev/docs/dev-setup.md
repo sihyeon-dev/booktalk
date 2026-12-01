@@ -194,6 +194,7 @@ cd dev; npm create vite@latest frontend -- --template react
 | 관리자(⑦) | `api/admin.js`, `pages/AdminPage.jsx`(W-18, 탭은 `?tab=`, `SimplePages`가 다시 내보내 `router.jsx`는 그대로), `components/admin/`(신고·회원·게시글·댓글·대화방 탭, 버튼형 페이지 번호·검색·필터 부품 `adminParts.jsx`, 목록 상태 `useAdminList.js`), `styles/admin.css` |
 | 재독 가이드(⑧) | `api/rereadGuides.js`(만들기는 AI를 기다리므로 요청 시간 제한 60초), `components/note/RereadGuide.jsx`(W-16, 책 패널 안. 생성 전·생성 중·실패·결과, 다시 만들기 확인 팝업, Gemini 전송 안내), 스타일은 `styles/note.css` 끝 |
 | 마이페이지(⑧) | `api/members.js`, `pages/MyPage.jsx`(W-17, 활동 내역 탭·페이지는 `?tab=&page=`, `SimplePages`가 다시 내보내 `router.jsx`는 그대로), `components/mypage/`(닉네임·비밀번호 폼, 활동 내역 `ActivitySection`, 칸 도움말 `FieldHelp`), `styles/mypage.css`. 닉네임을 바꾸면 `AuthProvider`의 `updateMember`로 저장된 내 정보를 맞춤 |
+| 서재 탐색(⑦ H1) | `pages/ShelfPages.jsx`의 `ShelvesPage`(W-13)·`OtherShelfPage`(W-14), `components/shelf/`의 `ShelfCard`(탐색 카드)·`ShelfBookView`(다른 사람 서재의 읽기 전용 책 패널)·`ShelvesWidget`(홈 "구경해 볼 서재" 부품, 홈에는 합친 뒤 넣음), `api/shelves.js`의 탐색·공개 설정 함수. 화면 경로 `/shelves/:shelfId`(누구나, 탐색 정렬은 `?sort=LIKES`) |
 
 | 화면 경로 | 레이아웃 | 권한 |
 |---|---|---|
@@ -241,6 +242,7 @@ cd dev; npm create vite@latest frontend -- --template react
 - 2026-12-01(sihyeon PC): 5장 프론트 폴더 표에 마이페이지(⑧) 줄 추가.
 - 2026-12-01(sihyeon PC): 5장 프론트 폴더 표에 관리자(⑦) 줄 추가.
 - 2026-12-01(sihyeon PC): 5장 프론트 폴더 표에 신고·공지(⑦) 줄 추가.
+- 2026-12-01(H1): 5.2에 서재 탐색 파일과 `/shelves/:shelfId` 경로 줄 추가.
 - 2026-12-01: ④ 대화방 FE 반영. `chat/` 폴더, `api/rooms.js`, `Modal`, 화면 경로 `/rooms/:roomId`(회원), 홈 목록 조건 주소.
 - 2026-11-30(⑤ 서재): 5장에 드래그 라이브러리를 쓰지 않기로 한 이유, 5.2에 서재 파일 추가.
 - 2026-11-30(⑥ 커뮤니티): 4.1 `TEXT` 매핑 확인, 5.2에 커뮤니티 파일과 화면 경로 추가.

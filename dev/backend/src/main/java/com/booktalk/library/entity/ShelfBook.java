@@ -92,6 +92,17 @@ public class ShelfBook extends BaseTimeEntity {
         }
     }
 
+    /** 직접 올린 표지로 바꾼다. url은 FileStorage가 돌려준 주소(/files/covers/...). */
+    public void useUploadedCover(String url) {
+        this.coverSource = CoverSource.UPLOAD;
+        this.coverUrl = url;
+    }
+
+    /** 지금 표지가 직접 올린 것이면 그 파일 주소, 아니면 null. 표지를 바꾸거나 책을 뺄 때 지울 파일을 고른다. */
+    public String uploadedCoverUrl() {
+        return coverSource == CoverSource.UPLOAD ? coverUrl : null;
+    }
+
     /** 읽기 전·읽는 중으로 바꾼다. 지난 완독 기록(회독 수·최근 완독일)은 남는다. 완독은 finishReading으로만. */
     public void changeStatus(ReadStatus status) {
         if (status == ReadStatus.DONE) {

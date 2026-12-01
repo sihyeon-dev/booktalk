@@ -64,3 +64,15 @@ export async function updateComment(commentId, content) {
 export async function deleteComment(commentId) {
   await api.delete(`/api/comments/${commentId}`)
 }
+
+/** 이번 주 인기글(최근 7일, 추천 수 순, 추천 0개 제외) → [{ postId, category, title, nickname, commentCount, likeCount, viewCount, createdAt }] */
+export async function fetchWeeklyPopular({ size = 5 } = {}, { signal } = {}) {
+  const { data } = await api.get('/api/posts/weekly-popular', { params: { size }, signal })
+  return data
+}
+
+/** 이 작품의 추천글(최신순, 무한 스크롤) → { items, page, size, hasNext }. 항목은 글 목록과 같다. */
+export async function fetchWorkPosts(workId, { page = 0, size = 20 } = {}, { signal } = {}) {
+  const { data } = await api.get(`/api/works/${encodeURIComponent(workId)}/posts`, { params: { page, size }, signal })
+  return data
+}

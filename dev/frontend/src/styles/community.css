@@ -545,3 +545,140 @@
   line-height: 20px;
   color: var(--ink-muted);
 }
+
+/* ── 이번 주 인기글 (커뮤니티 오른쪽 영역) ── */
+.weekly-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.weekly-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.weekly-item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.weekly-rank {
+  flex: none;
+  width: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cloth);
+  text-align: center;
+}
+
+.weekly-link {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.weekly-link:hover .weekly-title {
+  text-decoration: underline;
+}
+
+.weekly-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.weekly-meta {
+  display: flex;
+  gap: var(--space-2);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+.weekly-likes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.weekly-likes .bt-icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* ── 책 상세의 추천글 (W-04) ── */
+.work-posts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.work-posts li + li {
+  border-top: 1px solid var(--line);
+}
+
+.work-post {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.work-post:hover .work-post-title {
+  text-decoration: underline;
+}
+
+.work-post-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.work-post-meta {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+/* ── 글 상세 오른쪽 영역: 이 책의 대화방 ── */
+.post-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 오른쪽 패널(320px) 안의 대화방 카드는 표지 받침을 빼고 여백을 줄인다(서재 책 패널과 같은 방식) */
+.post-rooms .bt-room {
+  padding: var(--space-3);
+  gap: var(--space-3);
+}
+
+.post-rooms .bt-room .bt-mat {
+  display: none;
+}
+
+.post-rooms-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}

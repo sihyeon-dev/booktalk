@@ -129,7 +129,7 @@ com.booktalk                (패키지 루트, dev-setup.md 2장)
 ├─ member/    내 정보, 닉네임·비밀번호 변경
 ├─ book/      카카오 검색, 작품·판본 저장 (BookSearchClient)
 ├─ chat/      대화방, 참여자, 메시지, STOMP 컨트롤러
-├─ library/   서재, 서재 책, 완독 이력, 좋아요, 방명록 (FileStorage)
+├─ library/   서재, 서재 책, 완독 이력, 좋아요, 방명록 (FileStorage를 씀. 저장소 구현은 common.storage, 6장)
 ├─ note/      독서 노트, 재독 가이드 (AI 클라이언트)
 ├─ post/      게시글, 댓글, 추천
 ├─ notice/    공지
@@ -255,10 +255,18 @@ flowchart TD
 | 인터페이스 | 지금 구현 | 바뀔 수 있는 경우 | 보호 장치 |
 |---|---|---|---|
 | `BookSearchClient` | 카카오 도서 검색 API | 다른 도서 API로 교체 | 검색 결과 짧게 캐시(Spring Cache, 서버 메모리), 검색 호출 제한 인터셉터, 책을 고른 시점에 DB 저장 후 이후에는 DB에서 읽기 |
-| `FileStorage` | `LocalFileStorage` (서버 `uploads/covers/`, `/files/**`로 제공) | 배포 시 S3 등 | jpg·png·webp, 2MB 이하 (미확정) |
+| `FileStorage` | `LocalFileStorage` (서버 `uploads/covers/`, `/files/**`로 제공) | 배포 시 S3 등 | jpg·png·webp, 2MB 이하, 확장자·Content-Type·매직 바이트 확인(2026-12-01 구현, 아래) |
 | `RereadGuideClient` (`note`) | `GeminiRereadGuideClient`: Google Gemini API 무료 등급(`gemini-3.5-flash-lite`, `generateContent`, 키는 `x-goog-api-key` 헤더, 답 모양은 JSON 스키마로 지정) (2026-12-01) | 다른 생성형 AI나 유료 등급으로 교체 | 결과는 DB에 저장해 다시 부르지 않음, 회원별·전체 하루 생성 횟수 제한, AI 호출 중에는 트랜잭션을 잡지 않음, 실패 시 `502 AI_API_ERROR`·한도 초과는 `429`(api-spec.md 6장), 다시 시도 안 함, 로그에 키·노트 내용 안 남김 |
 
 - 외부 호출 실패는 서비스에서 `BusinessException`(`BOOK_API_ERROR`, `AI_API_ERROR`)으로 바꿔 던지고, 원인은 로그에만 남깁니다.
+
+**파일 저장 구현 (2026-12-01, ⑧ 표지 업로드)**
+
+- **위치**: 인터페이스 `FileStorage`와 `LocalFileStorage`, 설정 `UploadProperties`(`booktalk.upload.dir`·`cover-max-size`), 정적 제공 `FileStorageWebConfig`는 `common.storage`에 둡니다. 저장소는 서재에 묶인 규칙이 없는 기반 부품이고, 나중에 다른 업로드(프로필 등)가 생겨도 같은 것을 쓰게 하려는 것입니다. "무엇을 받을지"(형식·크기 검사, `CoverImage`)와 "언제 지울지"는 `library`가 정합니다.
+- **인터페이스**: `store(폴더, 확장자, 내용) → 주소`, `delete(주소)` 둘뿐입니다. 서비스는 돌려받은 주소(`/files/covers/<UUID>.png`)를 `shelf_book.cover_url`에 그대로 저장하고 응답에도 그대로 줍니다. S3로 바꾸면 구현이 전체 URL을 돌려주고 `delete`가 그 URL을 알아보면 되며, 서비스·DB·프론트는 그대로입니다(프론트는 `/`로 시작하는 주소에만 백엔드 주소를 붙임).
+- **파일 이름·경로**: 서버가 UUID + 확인한 형식의 확장자로 정합니다. 사용자 파일 이름은 쓰지 않습니다. 폴더·확장자·지울 주소는 정해진 모양(정규식)만 받고, 합친 경로를 정규화해 저장 폴더 밖이면 거절합니다. `/files/**` 제공은 Spring 정적 리소스 처리(폴더 밖 경로 거절)이고 파일 이름이 바뀌지 않으므로 30일 캐시합니다.
+- **파일과 트랜잭션**: 파일 쓰기는 DB 트랜잭션에 묶이지 않으므로 트랜잭션이 끝난 결과를 보고 정리합니다(`TransactionSynchronization.afterCompletion`). 커밋되면 더 쓰지 않는 이전 업로드 파일을, 되돌려지면 방금 저장한 파일을 지웁니다. 서버가 그 사이에 죽으면 쓰이지 않는 파일이 남을 수 있지만(되돌릴 DB 값은 없음) 화면에는 영향이 없어 정리 작업은 두지 않았습니다.
+- **고르지 않은 안**: DB에 이미지 저장(BLOB)은 서재 책 목록을 읽을 때마다 큰 칸을 다루게 되고 정적 캐시를 못 씁니다. 사용자 파일 이름 유지는 경로 조작·겹침 위험이 있고 화면에 쓸 일이 없습니다. 지금 바로 S3는 배포 환경이 정해지지 않아(8장) 미룹니다.
 - 키는 서버 환경변수(`.env.local`의 값)에서만 읽습니다.
 
 ## 7. 주요 설계 결정
@@ -283,6 +291,7 @@ flowchart TD
 ## 변경 이력
 
 - 2026-12-01(sihyeon PC): 6장 AI 클라이언트 줄을 Gemini 구현으로 확정(`RereadGuideClient`). 8장 미확정의 AI 줄 정리는 합친 뒤.
+- 2026-12-01(4, ⑧ 표지 업로드): 6장 `FileStorage` 구현 확정(`common.storage` 배치, 서버가 정하는 UUID 이름·경로 조작 방어, 커밋 뒤 이전 파일 정리, 고르지 않은 안). 4.1 `library` 줄의 저장소 위치 표시.
 - 2026-12-01(3): 5.2 대화방 채팅 화면의 흐름 추가(여는 순서, 재연결, 거부, 내 메시지, 사건 알림, 한글 입력, 스크롤).
 - 2026-12-01(2): 3.2 STOMP 구현 반영(커밋 후 발행을 이벤트 리스너로, 인터셉터·설정의 패키지 배치).
 - 2026-12-01: SockJS를 쓰지 않기로 확정(3.2, 8장에서 제거).

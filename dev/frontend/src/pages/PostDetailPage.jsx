@@ -11,6 +11,7 @@ import { listSearch, readListParams } from '../components/community/listParams'
 import { Loading, Notice } from '../components/community/ListStates'
 import { CATEGORY_LABELS, formatDateTime } from '../components/community/postFormat'
 import { PostList } from '../components/community/PostList'
+import { PostWorkRooms } from '../components/community/PostWorkRooms'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ReportButton } from '../components/report/ReportButton'
 import { useToast } from '../components/toastContext'
@@ -114,14 +115,7 @@ function PostBody({ postId, listPath, onCountChange }) {
       <CommentSection postId={post.postId} onCountChange={onCountChange} />
       {post.book && (
         <AsideExtra>
-          <section className="bt-panel" aria-label="이 책의 대화방">
-            <h2 className="bt-panel-title">이 책의 대화방</h2>
-            {/* 대화방 목록(GET /api/works/{workId}/rooms)은 ④에서 붙인다 */}
-            <p className="aside-text">대화방 목록은 ④ 대화방 작업에서 연결합니다.</p>
-            <Link className="bt-btn bt-btn-sm" to={`/books/${post.book.isbn13}`}>
-              책 상세 보기
-            </Link>
-          </section>
+          <PostWorkRooms key={post.book.workId} book={post.book} />
         </AsideExtra>
       )}
     </>
