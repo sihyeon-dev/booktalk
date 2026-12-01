@@ -47,8 +47,33 @@ public interface BookshelfRepository extends JpaRepository<Bookshelf, Long> {
     @Query("select b from Bookshelf b where b.member.id = :memberId")
     Optional<Bookshelf> findByMemberIdForUpdate(@Param("memberId") Long memberId);
 
+    /**
+     * 서재 행을 id로 잠그고 읽는다. 좋아요·취소가 같은 서재에서 한 줄로 서게 한다(ShelfSocialService).
+     * 같은 유니크 키를 동시에 넣으면 InnoDB가 교착(deadlock)으로 한쪽을 실패시키므로 그 전에 줄을 세운다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Bookshelf b where b.id = :id")
+    Optional<Bookshelf> findByIdForUpdate(@Param("id") Long id);
+
     /** 서재 책만 바뀐 경우에도 서재의 갱신 시각(서재 탐색 정렬)을 올린다. 쌓인 변경을 먼저 반영한 뒤 실행한다. */
     @Modifying(flushAutomatically = true)
     @Query("update Bookshelf b set b.updatedAt = :now where b.id = :id")
     void touch(@Param("id") Long id, @Param("now") LocalDateTime now);
+
+    /**
+     * 좋아요 수 +1 (api-spec.md 5.2). 행을 읽어 고치지 않고 한 문장으로 올려 동시에 눌러도 빠지지 않는다.
+     * 갱신 시각은 올리지 않는다(서재 탐색 "최근 갱신"은 주인이 서재를 바꾼 때만).
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("update Bookshelf b set b.likeCount = b.likeCount + 1 where b.id = :id")
+    int increaseLikeCount(@Param("id") Long id);
+
+    /** 좋아요 수 -1. 0 밑으로 내려가지 않는다. */
+    @Modifying(flushAutomatically = true)
+    @Query("update Bookshelf b set b.likeCount = b.likeCount - 1 where b.id = :id and b.likeCount > 0")
+    int decreaseLikeCount(@Param("id") Long id);
+
+    /** 바꾼 뒤의 좋아요 수(영속성 컨텍스트에 남은 옛 값이 아니라 DB 값) */
+    @Query("select b.likeCount from Bookshelf b where b.id = :id")
+    int findLikeCount(@Param("id") Long id);
 }

@@ -19,6 +19,7 @@ import com.booktalk.library.entity.CoverSource;
 import com.booktalk.library.entity.ReadStatus;
 import com.booktalk.library.entity.ShelfBook;
 import com.booktalk.library.entity.ShelfStage;
+import com.booktalk.library.repository.BookshelfLikeRepository;
 import com.booktalk.library.repository.BookshelfRepository;
 import com.booktalk.library.repository.ReadingHistoryRepository;
 import com.booktalk.library.repository.ShelfBookRepository;
@@ -66,6 +67,8 @@ public class LibraryService {
     private final BookshelfRepository bookshelfRepository;
     private final ShelfBookRepository shelfBookRepository;
     private final ReadingHistoryRepository readingHistoryRepository;
+    /** 서재 정보의 liked(내가 좋아요 했는지)만 읽는다. 좋아요를 바꾸는 일은 ShelfSocialService가 한다. */
+    private final BookshelfLikeRepository bookshelfLikeRepository;
     private final BookService bookService;
     private final ShelfProperties shelfProperties;
     private final TransactionTemplate transactionTemplate;
@@ -124,7 +127,10 @@ public class LibraryService {
     /** 다른 사람(또는 내)의 서재 정보. 비공개면 주인·관리자만 본다(아니면 403 PRIVATE_SHELF). */
     public ShelfViewResponse getShelf(Long shelfId, Long viewerId) {
         Bookshelf shelf = findViewableShelf(shelfId, viewerId);
-        return ShelfViewResponse.of(shelf, stats(shelf), decor(shelf), isOwner(shelf, viewerId));
+        boolean mine = isOwner(shelf, viewerId);
+        boolean liked = viewerId != null && !mine
+                && bookshelfLikeRepository.existsByBookshelfIdAndMemberId(shelf.getId(), viewerId);
+        return ShelfViewResponse.of(shelf, stats(shelf), decor(shelf), liked, mine);
     }
 
     /** 그 서재의 책장(읽기 전용, 꽂힌 순서). 권한은 서재 정보와 같다. */
@@ -276,8 +282,11 @@ public class LibraryService {
         return ShelfResponse.Decor.of(shelf.getMaxReadCount(), shelfProperties.stageThresholds());
     }
 
-    /** 없는 서재 404 → 비공개인데 주인·관리자가 아니면 403 PRIVATE_SHELF (비회원 포함) */
-    private Bookshelf findViewableShelf(Long shelfId, Long viewerId) {
+    /**
+     * 없는 서재 404 → 비공개인데 주인·관리자가 아니면 403 PRIVATE_SHELF (비회원 포함).
+     * 좋아요·방명록(ShelfSocialService)도 같은 규칙을 쓰도록 패키지 안에 연다.
+     */
+    Bookshelf findViewableShelf(Long shelfId, Long viewerId) {
         Bookshelf shelf = bookshelfRepository.findWithMemberById(shelfId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         if (!shelf.isPublicShelf() && !isOwner(shelf, viewerId) && !isAdmin(viewerId)) {
@@ -286,11 +295,11 @@ public class LibraryService {
         return shelf;
     }
 
-    private boolean isOwner(Bookshelf shelf, Long viewerId) {
+    static boolean isOwner(Bookshelf shelf, Long viewerId) {
         return viewerId != null && shelf.getMember().getId().equals(viewerId);
     }
 
-    private boolean isAdmin(Long viewerId) {
+    boolean isAdmin(Long viewerId) {
         return viewerId != null && memberRepository.findById(viewerId)
                 .map(member -> member.getRole() == Role.ADMIN)
                 .orElse(false);
