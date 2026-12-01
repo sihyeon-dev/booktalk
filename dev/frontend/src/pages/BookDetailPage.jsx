@@ -11,7 +11,6 @@ import { BookCover } from '../components/BookCover'
 import { formatDate, formatPeople, formatPrice, spineColor } from '../components/bookFormat'
 import { PagePlaceholder } from '../components/PagePlaceholder'
 import { AddToShelfButton } from '../components/shelf/AddToShelfButton'
-import { useToast } from '../components/toastContext'
 
 /**
  * 책 상세 W-04 (prd.md 4.2·4.3, api-spec.md 3장). 누구나 볼 수 있고, 대화방 만들기·서재 담기는 회원만.
@@ -145,7 +144,6 @@ export function BookDetailPage() {
 /** 책 상세 머리: 책등 색 받침 위 큰 표지 + 제목·사람·출판·가격·읽은 회원 수 + 동작 버튼 */
 function BookHead({ book, onShelved }) {
   const { isMember, requireLogin } = useAuth()
-  const { showToast } = useToast()
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
   const people = formatPeople(book.authors, book.translators)
