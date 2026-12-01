@@ -50,6 +50,11 @@ public class ChatMessage extends BaseCreatedEntity {
         this.content = content;
     }
 
+    /** 참여자가 보낸 일반 메시지. 카드의 메시지 수·최근 메시지, 인기 정렬은 이것만 센다. */
+    public static ChatMessage talk(ChatRoom room, Member sender, String content) {
+        return new ChatMessage(room, sender, MessageType.TALK, content);
+    }
+
     /** 개설·입장·나가기·방장 위임 같은 사건 알림 (api-spec.md 4.1). 방의 last_message_at은 바꾸지 않는다. */
     public static ChatMessage system(ChatRoom room, String content) {
         return new ChatMessage(room, null, MessageType.SYSTEM, content);

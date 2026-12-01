@@ -96,4 +96,44 @@ class ChatRoomServiceConcurrencyTest {
                 "SELECT COUNT(*) FROM chat_participant WHERE room_id = ? AND left_at IS NULL", Long.class, roomId);
         assertThat(active).isEqualTo(2);
     }
+
+    /**
+     * 같은 방에 여러 명이 동시에 보내도 모두 저장된다. 방 행을 먼저 잠그지 않으면 메시지 INSERT(외래 키 확인으로 방 행 공유 잠금)와
+     * last_message_at UPDATE(배타 잠금)가 서로 기다려 MySQL 교착 상태(1213)로 일부가 실패한다.
+     */
+    @Test
+    void 같은_방에_동시에_보내도_모두_저장된다() throws Exception {
+        String isbn = support.registerBook(905, "동시전송책");
+        Member owner = support.member();
+        Long roomId = chatRoomService.create(new RoomCreateRequest(isbn, "동시 전송", List.of(), 30), owner.getId())
+                .roomId();
+        List<Member> senders = new ArrayList<>();
+        for (int i = 0; i < THREADS; i++) {
+            Member sender = support.member();
+            chatRoomService.join(roomId, sender.getId());
+            senders.add(sender);
+        }
+
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(THREADS);
+        List<Future<?>> results = new ArrayList<>();
+        for (Member sender : senders) {
+            results.add(pool.submit(() -> {
+                start.await();
+                for (int i = 0; i < 4; i++) {
+                    chatRoomService.sendMessage(roomId, sender.getId(), "메시지 " + i);
+                }
+                return null;
+            }));
+        }
+        start.countDown();
+        for (Future<?> result : results) {
+            result.get();   // 하나라도 실패하면 여기서 예외
+        }
+        pool.shutdown();
+
+        Long talks = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM chat_message WHERE room_id = ? AND type = 'TALK'", Long.class, roomId);
+        assertThat(talks).isEqualTo(THREADS * 4L);
+    }
 }

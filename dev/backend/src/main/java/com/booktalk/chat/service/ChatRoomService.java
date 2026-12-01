@@ -3,6 +3,7 @@ package com.booktalk.chat.service;
 import com.booktalk.book.entity.Edition;
 import com.booktalk.book.service.BookService;
 import com.booktalk.chat.dto.ChatMessageResponse;
+import com.booktalk.chat.dto.ChatSendRequest;
 import com.booktalk.chat.dto.ParticipantResponse;
 import com.booktalk.chat.dto.RoomCardResponse;
 import com.booktalk.chat.dto.RoomCreateRequest;
@@ -17,6 +18,7 @@ import com.booktalk.chat.repository.ChatParticipantRepository;
 import com.booktalk.chat.repository.ChatRoomRepository;
 import com.booktalk.chat.repository.ChatRoomTagRepository;
 import com.booktalk.chat.repository.RoomCount;
+import com.booktalk.common.config.JpaConfig;
 import com.booktalk.common.exception.BusinessException;
 import com.booktalk.common.exception.ErrorCode;
 import com.booktalk.common.response.CursorResponse;
@@ -109,7 +111,7 @@ public class ChatRoomService {
         // 돌려받은 판본은 작품을 함께 읽어 둔 객체다. 다시 조회하지 않고 그대로 연관관계에 넣는다(BookService 설명).
         ChatRoom room = roomRepository.save(ChatRoom.open(edition, creator, request.title().strip(), maxMembers));
         normalizeTags(request.tags()).forEach(tag -> tagRepository.save(ChatRoomTag.of(room, tag)));
-        participantRepository.save(ChatParticipant.join(room, creator, LocalDateTime.now()));
+        participantRepository.save(ChatParticipant.join(room, creator, JpaConfig.now()));
         sendSystemMessage(room, creator.getNickname() + " 님이 대화방을 만들었습니다.", null);
         return toCard(room.getId(), memberId);
     }
@@ -134,9 +136,9 @@ public class ChatRoomService {
         }
         Member member = memberService.getMember(memberId);
         if (participant == null) {
-            participantRepository.save(ChatParticipant.join(room, member, LocalDateTime.now()));
+            participantRepository.save(ChatParticipant.join(room, member, JpaConfig.now()));
         } else {
-            participant.rejoin(LocalDateTime.now());
+            participant.rejoin(JpaConfig.now());
         }
         sendSystemMessage(room, member.getNickname() + " 님이 들어왔습니다.", RoomEvent.JOIN);
         return toCard(roomId, memberId);
@@ -153,7 +155,7 @@ public class ChatRoomService {
         ChatParticipant participant = participantRepository.findByRoomIdAndMemberId(roomId, memberId)
                 .filter(ChatParticipant::isActive)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_PARTICIPANT));
-        participant.leave(LocalDateTime.now());
+        participant.leave(JpaConfig.now());
         if (!room.isOpen()) {
             return;
         }
@@ -233,6 +235,36 @@ public class ChatRoomService {
         }
         room.endByOwner();
         sendSystemMessage(room, "방장이 대화방을 종료했습니다.", RoomEvent.ROOM_ENDED);
+    }
+
+    /**
+     * 메시지 보내기 (api-spec.md 4.2, STOMP). 저장 + 방의 최근 메시지 시각 갱신을 한 트랜잭션에서 하고,
+     * 커밋 뒤 발행은 ChatMessageCreatedEvent를 받은 쪽이 한다.
+     * 방 행을 먼저 잠근다. 잠그지 않으면 두 사람이 동시에 보낼 때, 메시지 INSERT가 외래 키 확인으로 방 행에 공유 잠금을
+     * 걸고 last_message_at UPDATE가 같은 행의 배타 잠금을 기다리며 서로 막혀 MySQL 교착 상태(1213)가 난다.
+     * 같은 잠금으로 방장의 종료와 겹친 전송도 ROOM_CLOSED로 정확히 걸러진다.
+     */
+    @Transactional
+    public void sendMessage(Long roomId, Long memberId, String content) {
+        String text = content == null ? "" : content.strip();
+        if (text.isEmpty() || text.length() > ChatSendRequest.MAX_CONTENT_LENGTH) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "메시지는 1~1000자입니다.");
+        }
+        ChatRoom room = lockRoom(roomId);
+        ChatParticipant participant = participantRepository.findByRoomIdAndMemberId(roomId, memberId)
+                .filter(ChatParticipant::isActive)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_PARTICIPANT));
+        if (!room.isOpen()) {
+            throw new BusinessException(ErrorCode.ROOM_CLOSED);
+        }
+        ChatMessage message = messageRepository.save(ChatMessage.talk(room, participant.getMember(), text));
+        room.recordTalk(message.getCreatedAt());
+        eventPublisher.publishEvent(new ChatMessageCreatedEvent(roomId, ChatMessageResponse.from(message), null));
+    }
+
+    /** STOMP 구독 확인용 (StompAuthChannelInterceptor). 나가기를 누르지 않은 참여자면 true. */
+    public boolean isActiveParticipant(Long roomId, Long memberId) {
+        return participantRepository.existsByRoomIdAndMemberIdAndLeftAtIsNull(roomId, memberId);
     }
 
     /**

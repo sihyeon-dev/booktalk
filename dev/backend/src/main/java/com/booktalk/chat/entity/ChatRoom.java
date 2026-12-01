@@ -95,6 +95,11 @@ public class ChatRoom extends BaseTimeEntity {
         this.owner = newOwner;
     }
 
+    /** 일반 메시지가 저장됨. 내 대화방 정렬·인기 동률 정렬에 쓴다. */
+    public void recordTalk(LocalDateTime sentAt) {
+        this.lastMessageAt = sentAt;
+    }
+
     /** 방장의 방 설정 변경. null인 값은 그대로 둔다. 최대 인원 ≥ 참여자 수 검증은 서비스가 한다. */
     public void changeSettings(String newTitle, Integer newMaxMembers) {
         if (newTitle != null) {
