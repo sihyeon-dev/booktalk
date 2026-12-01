@@ -6,7 +6,12 @@ import java.util.Objects;
 
 public class PasswordConfirmedValidator implements ConstraintValidator<PasswordConfirmed, PasswordConfirmable> {
 
-    private static final String FIELD = "passwordConfirm";
+    private String field;
+
+    @Override
+    public void initialize(PasswordConfirmed annotation) {
+        this.field = annotation.field();
+    }
 
     @Override
     public boolean isValid(PasswordConfirmable value, ConstraintValidatorContext context) {
@@ -19,7 +24,7 @@ public class PasswordConfirmedValidator implements ConstraintValidator<PasswordC
         }
         context.disableDefaultConstraintViolation();
         context.buildConstraintViolationWithTemplate(context.getDefaultConstraintMessageTemplate())
-                .addPropertyNode(FIELD)
+                .addPropertyNode(field)
                 .addConstraintViolation();
         return false;
     }

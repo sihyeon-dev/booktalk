@@ -13,10 +13,8 @@ function SimplePage({ title, description }) {
   )
 }
 
-/** 마이페이지 W-17 (회원 전용) */
-export function MyPage() {
-  return <SimplePage title="마이페이지" description="내 정보 수정과 활동 내역은 후순위 작업에서 연결합니다." />
-}
+/** 마이페이지 W-17 (회원 전용). 화면은 MyPage.jsx, router.jsx는 그대로 여기서 가져간다. */
+export { MyPage } from './MyPage'
 
 /** 관리자 페이지 W-18 (관리자 전용). 화면은 AdminPage.jsx, router.jsx는 그대로 여기서 가져간다. */
 export { AdminPage } from './AdminPage'

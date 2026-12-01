@@ -65,6 +65,15 @@ export function AuthProvider({ children }) {
     setAuthVersion((v) => v + 1)
   }, [])
 
+  /**
+   * 마이페이지에서 닉네임을 바꾼 뒤 저장된 내 정보(헤더·로그인 영역의 닉네임)를 맞춘다.
+   * 토큰에는 닉네임이 없어 다시 로그인하지 않아도 되고, 화면을 다시 불러오지도 않는다(authVersion 그대로).
+   */
+  const updateMember = useCallback((member) => {
+    const picked = saveMember(member)
+    setSession((s) => (s ? { ...s, member: picked } : s))
+  }, [])
+
   // API 클라이언트가 401 LOGIN_REQUIRED를 받으면 여기로 알린다.
   useEffect(
     () =>
@@ -121,8 +130,9 @@ export function AuthProvider({ children }) {
       logout,
       requireLogin,
       clearLoginPrompt,
+      updateMember,
     }
-  }, [session, sessionEnd, authVersion, loginPrompt, login, logout, requireLogin, clearLoginPrompt])
+  }, [session, sessionEnd, authVersion, loginPrompt, login, logout, requireLogin, clearLoginPrompt, updateMember])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

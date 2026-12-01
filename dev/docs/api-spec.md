@@ -107,7 +107,8 @@
 | GET | `/api/auth/check-nickname?nickname=` | 누구나 | 닉네임 중복 확인 | 핵심 |
 | POST | `/api/auth/signup` | 누구나 | 회원가입. 서재도 함께 생성 | 핵심 |
 | POST | `/api/auth/login` | 누구나 | 로그인, 토큰 발급 | 핵심 |
-| GET | `/api/members/me` | 회원 | 내 정보(오른쪽 내 정보 영역, 마이페이지) | 핵심 |
+| GET | `/api/members/me` | 회원 | 내 정보(오른쪽 내 정보 영역) | 핵심 |
+| GET | `/api/members/me/profile` | 회원 | 마이페이지 내 정보(이메일·가입일 포함) | 후순위 |
 | PATCH | `/api/members/me` | 회원 | 닉네임 변경 | 후순위 |
 | PATCH | `/api/members/me/password` | 회원 | 비밀번호 변경 | 후순위 |
 | GET | `/api/members/me/posts?page=&size=` | 회원 | 내가 쓴 글(페이지 번호) | 후순위 |
@@ -145,9 +146,38 @@
 **내 정보** `GET /api/members/me` → `200`: `{ "memberId": 1, "nickname": "책벌레", "role": "USER" }`. 로그인 응답의 `member`와 **같은 DTO**를 씁니다(이름이 어긋나지 않게). 프론트는 새로고침 후 이 값으로 저장된 닉네임·권한을 맞추므로 이름을 바꾸지 않습니다(dev-setup.md 5.1).
 - `role`은 토큰이 아니라 **DB에서 읽습니다.** 관리자로 바꾼 직후에도 내 정보에는 `ADMIN`이 보입니다. 다만 관리자 API(`/api/admin/**`) 통과는 토큰의 `role`로 판정하므로 다시 로그인해야 합니다(`db/03_make_admin.sql` 안내와 같음).
 - 토큰은 맞지만 회원이 DB에 없으면(DB를 초기화한 뒤 남은 토큰 등) `404`가 아니라 **`401 LOGIN_REQUIRED`** 입니다. 프론트는 `401`에서만 토큰을 지우므로, `404`면 없는 회원으로 로그인된 상태가 남기 때문입니다.
-- 이메일·가입일은 넣지 않습니다. 쓰는 화면이 마이페이지(W-17, 후순위)뿐이라 그때 더합니다(2026-11-30 확정).
+- 이메일·가입일은 넣지 않습니다. 쓰는 화면이 마이페이지(W-17)뿐이라 마이페이지용 `GET /api/members/me/profile`을 따로 둡니다(2026-12-01 확정, 아래). 이 DTO는 로그인 응답의 `member`이기도 해서, 여기에 이메일을 넣으면 로그인할 때마다 이메일이 브라우저 저장소에 실리기 때문입니다.
 
-**비밀번호 변경** `PATCH /api/members/me/password` → `204`: `{ "currentPassword", "newPassword", "newPasswordConfirm" }`. 현재 비밀번호가 틀리면 `400 INVALID_INPUT`.
+**마이페이지 W-17 (2026-12-01 구현에 맞춰 확정, sihyeon PC)**
+
+**마이페이지 내 정보** `GET /api/members/me/profile` → `200`
+
+```json
+{ "memberId": 1, "email": "reader@example.com", "nickname": "책벌레", "role": "USER", "createdAt": "2026-11-30T10:12:00" }
+```
+
+**닉네임 변경** `PATCH /api/members/me` → `200`: 요청 `{ "nickname": "새닉네임" }`, 응답은 내 정보와 같은 `{ "memberId", "nickname", "role" }`(프론트가 저장된 닉네임을 바로 맞춤).
+- 규칙은 가입과 같습니다(2~12자, 한글·영문·숫자). 틀리면 `400 INVALID_INPUT`(`errors[].field = "nickname"`).
+- **지금 닉네임과 같으면 `200`으로 그대로 돌려줍니다**(내 닉네임을 중복으로 보지 않음). 다른 회원이 쓰고 있으면 `409 DUPLICATE_NICKNAME`(동시에 같은 값으로 바꿔 유니크 키에 걸린 경우도 같음).
+- 중복 확인 API(`check-nickname`)를 따로 부르지 않아도 됩니다. 변경 요청에서 서버가 다시 보므로, 화면은 "닉네임 변경" 버튼 하나로 처리합니다.
+- 토큰에는 닉네임이 없어 다시 로그인하지 않아도 됩니다.
+
+**비밀번호 변경** `PATCH /api/members/me/password` → `204`: `{ "currentPassword", "newPassword", "newPasswordConfirm" }`.
+- 새 비밀번호 규칙은 가입과 같습니다. 틀리면 `400 INVALID_INPUT`(`errors[].field = "newPassword"`), 확인이 다르면 `errors[].field = "newPasswordConfirm"`, 빈칸은 그 칸 이름으로 `필수 입력입니다.`
+- 현재 비밀번호가 틀리면 `400 INVALID_INPUT`이고 `errors` 없이 `message`가 `현재 비밀번호가 올바르지 않습니다.`입니다. 프론트는 `errors`가 없는 `INVALID_INPUT`을 현재 비밀번호 칸에 붙입니다(오류 코드를 새로 만들지 않음).
+- 바꿔도 발급한 토큰은 그대로 쓸 수 있습니다(재발급·강제 로그아웃 없음, 1.2).
+
+**내가 쓴 글** `GET /api/members/me/posts?page=&size=` → `200` 페이지 번호 방식(1.3). `size`는 `15`·`30`·`50`(기본 15, 다른 값은 `400`), `page`는 0~100000.
+
+```json
+{ "items": [{ "postId": 12, "category": "GENERAL", "title": "글 제목", "commentCount": 3, "likeCount": 1, "viewCount": 20,
+              "createdAt": "2026-12-01T14:03:00" }],
+  "page": 0, "size": 15, "totalElements": 1, "totalPages": 1 }
+```
+
+**내 댓글** `GET /api/members/me/comments?page=&size=` → `200` 같은 방식. 한 줄은 `{ "commentId", "postId", "postTitle", "content", "createdAt" }`(글 상세로 가도록 글 id·제목을 함께 줌).
+- 둘 다 최신순(id 내림차순)이고 **삭제된 글, 삭제된 댓글, 삭제된 글에 단 댓글은 빠집니다**(눌러도 없는 글이 되는 줄을 보여 주지 않음).
+- 담당 패키지: 조회는 `member` 패키지(`MyActivityRepository`)에 둡니다. 의존 방향이 `post → member`라서 `member`는 `post` 클래스를 import하지 않고 JPQL 문자열과 DTO 생성자 조회로만 읽습니다(`category`가 enum이 아니라 문자열인 이유). architecture.md 4장 대응표는 `post`로 적혀 있어 합친 뒤 고칩니다.
 
 ## 3. 책 (`book`)
 
@@ -759,6 +789,7 @@
 
 ## 변경 이력
 
+- 2026-12-01(sihyeon PC): 2장 마이페이지 W-17 구현에 맞춰 확정. 마이페이지 내 정보 `GET /api/members/me/profile` 추가(이메일·가입일), 닉네임 변경 응답·같은 닉네임은 200, 비밀번호 변경 오류 칸(`newPassword`·`newPasswordConfirm`, 현재 비밀번호 불일치는 errors 없는 400), 내가 쓴 글·내 댓글 응답 모양·`size` 15·30·50·삭제된 글과 댓글 제외, 조회는 `member` 패키지.
 - 2026-12-01(sihyeon PC): 9장 관리자 1차(신고 처리·반려, 글·댓글 삭제, 방 폐쇄, 회원·글·댓글·방 표) 구현에 맞춰 확정. 응답 모양, 기본 페이지 크기 20, 이미 처리된 대상은 다시 해도 204, 처리 대기가 아닌 신고는 400, 폐쇄 시 ROOM_CLOSED 시스템 메시지.
 - 2026-12-01(sihyeon PC): 8장 신고·공지 구현에 맞춰 확정. 신고 응답 모양, 기타 내용·대상 확인(없거나 삭제된 대상 404, 내 글·댓글 400, 종료·폐쇄된 방은 신고 가능), 중복은 유니크 키로 409. 공지 목록은 페이지 번호·본문 없음, `display` 선택·`BOTH` 포함, 상세 모양.
 - 2026-12-01(sihyeon PC): 6장 독서 노트 구현에 맞춰 확정. 노트 한 건 응답 모양(작품 정보·출처 방), 목록은 무한 스크롤, 입력 규칙, 서재에 없는 책에도 작성 가능, 빠른 메모는 참여 중인 방·같은 작품만, 남의 노트는 404.

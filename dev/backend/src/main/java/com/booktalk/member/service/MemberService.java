@@ -3,11 +3,16 @@ package com.booktalk.member.service;
 import com.booktalk.common.exception.BusinessException;
 import com.booktalk.common.exception.ErrorCode;
 import com.booktalk.member.dto.MemberResponse;
+import com.booktalk.member.dto.MyProfileResponse;
+import com.booktalk.member.dto.NicknameUpdateRequest;
+import com.booktalk.member.dto.PasswordChangeRequest;
 import com.booktalk.member.entity.Member;
 import com.booktalk.member.repository.MemberRepository;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 회원 (prd.md 4.1). member 테이블은 이 서비스만 다룬다. auth는 가입·로그인 때 이 서비스를 거친다
  * (개발_적용_가이드.md 2장 ⑥).
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -22,7 +28,10 @@ public class MemberService {
 
     private static final String EMAIL_UNIQUE_KEY = "uk_member_email";
 
+    private static final String WRONG_PASSWORD_MESSAGE = "현재 비밀번호가 올바르지 않습니다.";
+
     private final MemberRepository memberRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public boolean isEmailAvailable(String email) {
         return !memberRepository.existsByEmail(email);
@@ -81,5 +90,50 @@ public class MemberService {
     public Member getLoginMember(Long memberId) {
         return memberRepository.findById(memberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.LOGIN_REQUIRED));
+    }
+
+    /** 마이페이지 내 정보 (W-17). 이메일·가입일을 더한 모양이다. */
+    public MyProfileResponse getProfile(Long memberId) {
+        return MyProfileResponse.from(getMember(memberId));
+    }
+
+    /**
+     * 닉네임 변경 (prd.md 4.1). 지금 닉네임과 같으면 바꾸지 않고 그대로 돌려준다(내 닉네임을 중복으로 보지 않음).
+     * 다른 회원이 쓰고 있으면 409. 동시에 같은 값으로 바꾸면 둘 다 확인을 통과할 수 있어 유니크 키 위반도 409로 바꾼다.
+     * 토큰에는 닉네임이 없으므로 다시 로그인하지 않아도 된다.
+     */
+    @Transactional
+    public MemberResponse changeNickname(Long memberId, NicknameUpdateRequest request) {
+        Member member = getMember(memberId);
+        String nickname = request.nickname();
+        if (nickname.equals(member.getNickname())) {
+            return MemberResponse.from(member);
+        }
+        if (memberRepository.existsByNickname(nickname)) {
+            throw new BusinessException(ErrorCode.DUPLICATE_NICKNAME);
+        }
+        member.changeNickname(nickname);
+        try {
+            memberRepository.saveAndFlush(member);
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(ErrorCode.DUPLICATE_NICKNAME);
+        }
+        log.info("닉네임 변경 memberId={}", memberId);
+        return MemberResponse.from(member);
+    }
+
+    /**
+     * 비밀번호 변경 (prd.md 4.1). 현재 비밀번호가 틀리면 400 INVALID_INPUT(문구로 어느 칸인지 알림, api-spec.md 2장).
+     * 발급한 토큰은 그대로 쓴다(재발급·강제 로그아웃 없음, api-spec.md 1.2).
+     */
+    @Transactional
+    public void changePassword(Long memberId, PasswordChangeRequest request) {
+        Member member = getMember(memberId);
+        if (!passwordEncoder.matches(request.currentPassword(), member.getPassword())) {
+            log.warn("비밀번호 변경 실패: 현재 비밀번호 불일치 memberId={}", memberId);
+            throw new BusinessException(ErrorCode.INVALID_INPUT, WRONG_PASSWORD_MESSAGE);
+        }
+        member.changePassword(passwordEncoder.encode(request.newPassword()));
+        log.info("비밀번호 변경 memberId={}", memberId);
     }
 }

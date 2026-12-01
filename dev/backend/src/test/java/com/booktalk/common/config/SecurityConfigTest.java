@@ -36,7 +36,7 @@ class SecurityConfigTest {
     @Test
     void 회원_토큰이면_회원_경로를_통과한다() throws Exception {
         // 아직 만들지 않은 회원 경로로 본다. /api/members/me는 구현돼 DB의 회원 유무에 따라 결과가 달라진다.
-        mockMvc.perform(get("/api/members/me/posts").header("Authorization", bearer(Role.USER)))
+        mockMvc.perform(get("/api/members/me/unknown").header("Authorization", bearer(Role.USER)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }

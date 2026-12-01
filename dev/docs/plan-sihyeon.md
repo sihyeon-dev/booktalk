@@ -9,8 +9,8 @@
 | 항목 | 상태 |
 |---|---|
 | 작업 브랜치 | `sihyeon` (2026-12-01 `main` 최신에서 시작). 합치는 날까지 `main`에 push하지 않음(4장) |
-| 지금 하던 일 | 없음 (시작 준비 완료: 원격에 `sihyeon`이 없어 12/1 `main` 최신 `135402d`에서 새로 만들어 push. S0·S1·S2·S3 완료, 1장 필수 항목 끝) |
-| 다음 할 일 | 1장 "시간이 남으면" 항목: 마이페이지 W-17(정보 수정, 활동 내역)부터. 재독 가이드 W-16은 AI 서비스 결정이 필요해 뒤로 미룸. hyunbin이 끝나면 5장 합치는 순서대로 |
+| 지금 하던 일 | 없음 (시작 준비 완료: 원격에 `sihyeon`이 없어 12/1 `main` 최신 `135402d`에서 새로 만들어 push. S0·S1·S2·S3 완료, 1장 필수 항목 끝. 시간이 남으면 항목 중 마이페이지 W-17 완료) |
+| 다음 할 일 | 1장 "시간이 남으면" 항목: 관리자 공지 관리(api-spec 9장). 재독 가이드 W-16은 AI 서비스 결정이 필요해 뒤로 미룸. hyunbin이 끝나면 5장 합치는 순서대로 |
 | 합치는 날 | 두 PC가 모두 1장을 끝낸 때, 늦어도 **12/6** (plan.md 4장 기능 동결) |
 
 ## 1. 맡은 일 (위에서부터)
@@ -36,7 +36,9 @@
 시간이 남으면 (plan.md ⑧, 4장 기준을 지킬 때만, 위에서부터 하나씩):
 
 - [ ] 재독 가이드 W-16 (AI 서비스 결정 필요, api-spec 6장)
-- [ ] 마이페이지 W-17 (정보 수정, 활동 내역, prd 4.1)
+- [x] 마이페이지 W-17 (정보 수정, 활동 내역, prd 4.1)
+  - 2026-12-01 완료: BE `member` 패키지에 마이페이지 내 정보(`GET /api/members/me/profile`, 이메일·가입일)·닉네임 변경(`PATCH /api/members/me`)·비밀번호 변경(`PATCH /api/members/me/password`)·내가 쓴 글·내 댓글(`GET /api/members/me/posts`·`/comments`, 페이지 번호 15·30·50). 활동 내역 조회는 `member/repository/MyActivityRepository`(JPQL 문자열 + DTO 생성자 조회라 `post` 클래스를 import하지 않음, `post` 패키지 파일은 안 고침). `auth`의 `@PasswordConfirmed`에 오류 칸 이름(`field`) 속성 추가. DB 스키마·`ErrorCode`·`SecurityConfig` 그대로. api-spec 2장 확정. 테스트 13개 추가(`MyPageControllerTest`) + `SecurityConfigTest`의 "아직 없는 회원 경로" 예시를 `/me/posts` → `/me/unknown`으로(경로가 생겨서), 전체 224개 중 223개 통과·1개는 원래 건너뛰는 실제 카카오 테스트. FE `pages/MyPage.jsx`, `components/mypage/`(닉네임·비밀번호 폼, 활동 내역, 도움말), `api/members.js`, `styles/mypage.css`, `AuthProvider`에 `updateMember`(닉네임을 바꾸면 헤더·로그인 영역 바로 반영). `SimplePages.jsx`의 `MyPage`는 새 파일을 다시 내보내는 한 줄이라 `router.jsx`는 그대로. 빌드·린트 통과, 브라우저에서 닉네임 변경(중복·형식 오류·성공 후 헤더 반영), 비밀번호 변경(빈칸·현재 비밀번호 틀림·확인 불일치·성공 후 새 비밀번호로만 로그인), 활동 내역(17개 글 2페이지·`?page=2`, 내 댓글 탭 `?tab=comments`, 글 링크·뒤로 가기, 참여한 대화방 → `/?scope=MINE`), 빈 상태 확인
+  - 확인용 데이터가 이 PC DB에 남아 있음: 회원 `w17-a-649138@booktalk.dev`(닉네임을 `새닉649138`로 바꿈, 비밀번호도 바꿈)·`w17-b-649138@booktalk.dev`, 글 291~307(`W17 확인 글 1~17`), 그 글에 단 댓글 2개. 비밀번호는 세션 안에서만 썼으므로 다시 쓰려면 새로 가입
 - [ ] 관리자 공지 관리 (api-spec 9장)
 
 ## 2. 고쳐도 되는 곳과 피할 곳
@@ -85,10 +87,12 @@
 - [ ] 홈 오른쪽에 "구경해 볼 서재" 위젯 넣기 (hyunbin의 부품 + 이 PC의 `HomePage`)
 - [ ] 커뮤니티 "공지" 탭을 공지 API에 연결 (이 PC의 공지 API + hyunbin의 `CommunityPage`)
 - [ ] 글 상세에서 관리자가 글·댓글을 지울 때 관리자 API 부르기 (이 PC의 관리자 API + hyunbin의 `PostDetailPage`)
+- [ ] architecture.md 4장 "URL 앞부분과 패키지" 표의 `/api/members/me/posts`, `/me/comments` 담당을 `post` → `member`로 고치기(마이페이지에서 `member` 패키지에 둠, 이유는 api-spec 2장. 공용 문서라 나눠 하기 기간에는 고치지 않음)
 - [ ] plan.md ⑦·⑧ 체크와 0장을 5단계로 갱신, 이 문서와 plan-hyunbin.md를 "종료"로 표시
 
 ## 변경 이력
 
+- 2026-12-01: 시간이 남으면 항목 중 마이페이지 W-17 BE·FE 완료. 다음은 관리자 공지 관리. 5장 합친 뒤 할 일에 architecture.md 담당 패키지 표 고치기 추가.
 - 2026-12-01: S3 관리자 1차 BE·FE 완료. 1장 필수 항목 끝, 다음은 시간이 남으면 항목(마이페이지 W-17).
 - 2026-12-01: S2 신고·공지 BE·FE 완료. 다음은 S3.
 - 2026-12-01: S1 독서 노트 BE·FE 완료. 다음은 S2.

@@ -1,0 +1,194 @@
+/* 마이페이지 W-17: 내 정보 수정(패널 2개), 활동 내역(탭 + 목록). 디자인 시스템 토큰으로 조립 */
+
+.mypage-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-7);
+}
+
+.mypage-section-title {
+  margin: 0;
+}
+
+/* ── 내 정보 수정 ── */
+.mypage-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* bt-panel 기본 너비(aside 320px) 대신 칸 너비. 폼 패널에도 걸리도록 부모를 붙여 우선순위를 올린다 */
+.mypage-info .mypage-panel {
+  width: auto;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.mypage-panel .bt-help,
+.mypage-form .bt-help {
+  margin: 0;
+}
+
+/* 입력칸(44px) 옆 버튼 높이를 맞춘다(bt-btn 기본 40px) */
+.mypage-form .bt-input-row .bt-btn {
+  height: 44px;
+  white-space: nowrap;
+}
+
+.mypage-form > .bt-btn {
+  align-self: flex-start;
+}
+
+.mypage-account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.mypage-account > div {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.mypage-account dt {
+  flex: none;
+  width: 56px;
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.mypage-account dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  word-break: break-all;
+}
+
+.mypage-note {
+  font-size: 12px;
+}
+
+/* ── 활동 내역 탭: bt-switch 모양을 링크에 입힘(탭과 페이지가 주소에 남도록 링크로 둠) ── */
+.mypage-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 40px;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mypage-tab:hover {
+  border-color: var(--line-strong);
+}
+
+.mypage-tab[aria-current='page'] {
+  background: var(--cloth-soft);
+  border-color: var(--cloth-soft);
+  color: var(--cloth);
+}
+
+.mypage-tab .bt-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* ── 목록 ── */
+.mypage-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.mypage-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.mypage-row:last-child {
+  border-bottom: 0;
+}
+
+.mypage-row-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mypage-row-title {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mypage-row-title:hover,
+.mypage-row-post:hover {
+  text-decoration: underline;
+}
+
+.mypage-comment {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.mypage-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.mypage-row-post {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mypage-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+}
+
+.mypage-empty p {
+  margin: 0;
+}
