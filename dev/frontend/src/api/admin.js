@@ -64,3 +64,22 @@ export async function listAdminRooms({ status, keyword, page = 0 }, { signal } =
 export async function closeAdminRoom(roomId) {
   await api.post(`/api/admin/rooms/${roomId}/close`)
 }
+
+// ===== 공지 관리 (목록·상세는 누구나 쓰는 api/notices.js의 listNotices·fetchNotice를 쓴다) =====
+
+/** 공지 작성 { title, content, display: 'HOME'|'COMMUNITY'|'BOTH' } → 공지 상세 */
+export async function createNotice(notice) {
+  const { data } = await api.post('/api/admin/notices', notice)
+  return data
+}
+
+/** 공지 수정 (세 칸 모두 보냄) → 공지 상세 */
+export async function updateNotice(noticeId, notice) {
+  const { data } = await api.patch(`/api/admin/notices/${noticeId}`, notice)
+  return data
+}
+
+/** 공지 삭제 (실제 삭제, 되돌릴 수 없음) */
+export async function deleteNotice(noticeId) {
+  await api.delete(`/api/admin/notices/${noticeId}`)
+}

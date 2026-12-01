@@ -1,9 +1,9 @@
 import { useSearchParams } from 'react-router'
 import { AdminContentsTab } from '../components/admin/AdminContentsTab'
 import { AdminMembersTab } from '../components/admin/AdminMembersTab'
+import { AdminNoticesTab } from '../components/admin/AdminNoticesTab'
 import { AdminReportsTab } from '../components/admin/AdminReportsTab'
 import { AdminRoomsTab } from '../components/admin/AdminRoomsTab'
-import { PagePlaceholder } from '../components/PagePlaceholder'
 import '../styles/admin.css'
 
 const TABS = [
@@ -46,12 +46,7 @@ export function AdminPage() {
         {tab === 'members' && <AdminMembersTab />}
         {tab === 'contents' && <AdminContentsTab />}
         {tab === 'rooms' && <AdminRoomsTab />}
-        {tab === 'notices' && (
-          <PagePlaceholder
-            title="공지 관리는 준비 중입니다"
-            description="공지 작성·수정·삭제는 다음 작업에서 연결합니다. 지금 올라간 공지는 홈 공지사항에서 볼 수 있습니다."
-          />
-        )}
+        {tab === 'notices' && <AdminNoticesTab />}
       </div>
     </>
   )

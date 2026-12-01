@@ -19,7 +19,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * notice 테이블 (db-design.md 4장). 게시글과 별도 테이블이고, 관리자가 쓴다.
- * 작성·수정·삭제는 관리자 공지 관리(api-spec.md 9장)에서 만든다. 지금은 조회만 한다.
+ * 작성·수정·삭제는 관리자 공지 관리(api-spec.md 9장, admin 패키지의 AdminNoticeService)가 한다.
  */
 @Getter
 @Entity
@@ -54,5 +54,12 @@ public class Notice extends BaseTimeEntity {
 
     public static Notice write(Member admin, String title, String content, NoticeDisplay display) {
         return new Notice(admin, title, content, display);
+    }
+
+    /** 관리자 수정. 폼이 늘 세 칸을 모두 보내므로 셋 다 바꾼다. 작성 관리자는 처음 쓴 사람 그대로 둔다. */
+    public void update(String title, String content, NoticeDisplay display) {
+        this.title = title;
+        this.content = content;
+        this.display = display;
     }
 }

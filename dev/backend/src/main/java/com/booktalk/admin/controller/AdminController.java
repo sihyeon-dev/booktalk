@@ -2,26 +2,33 @@ package com.booktalk.admin.controller;
 
 import com.booktalk.admin.dto.AdminCommentItem;
 import com.booktalk.admin.dto.AdminMemberItem;
+import com.booktalk.admin.dto.AdminNoticeRequest;
 import com.booktalk.admin.dto.AdminPostItem;
 import com.booktalk.admin.dto.AdminReportItem;
 import com.booktalk.admin.dto.AdminRoomItem;
 import com.booktalk.admin.service.AdminActionService;
+import com.booktalk.admin.service.AdminNoticeService;
 import com.booktalk.admin.service.AdminQueryService;
 import com.booktalk.auth.jwt.LoginMember;
 import com.booktalk.chat.entity.RoomStatus;
 import com.booktalk.common.response.PageResponse;
+import com.booktalk.notice.dto.NoticeDetail;
 import com.booktalk.report.entity.ReportStatus;
 import com.booktalk.report.entity.ReportTargetType;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -41,6 +48,7 @@ public class AdminController {
 
     private final AdminQueryService queryService;
     private final AdminActionService actionService;
+    private final AdminNoticeService noticeService;
 
     // ===== 신고 =====
 
@@ -134,6 +142,28 @@ public class AdminController {
     public ResponseEntity<Void> closeRoom(@PathVariable Long roomId,
                                           @AuthenticationPrincipal LoginMember loginMember) {
         actionService.closeRoom(roomId, loginMember.memberId());
+        return ResponseEntity.noContent().build();
+    }
+
+    // ===== 공지 (목록·상세는 누구나 쓰는 /api/notices를 그대로 쓴다, 8장) =====
+
+    @PostMapping("/notices")
+    public ResponseEntity<NoticeDetail> createNotice(@RequestBody @Valid AdminNoticeRequest request,
+                                                     @AuthenticationPrincipal LoginMember loginMember) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(noticeService.create(request, loginMember.memberId()));
+    }
+
+    @PatchMapping("/notices/{noticeId}")
+    public ResponseEntity<NoticeDetail> updateNotice(@PathVariable Long noticeId,
+                                                     @RequestBody @Valid AdminNoticeRequest request,
+                                                     @AuthenticationPrincipal LoginMember loginMember) {
+        return ResponseEntity.ok(noticeService.update(noticeId, request, loginMember.memberId()));
+    }
+
+    @DeleteMapping("/notices/{noticeId}")
+    public ResponseEntity<Void> deleteNotice(@PathVariable Long noticeId,
+                                             @AuthenticationPrincipal LoginMember loginMember) {
+        noticeService.delete(noticeId, loginMember.memberId());
         return ResponseEntity.noContent().build();
     }
 }

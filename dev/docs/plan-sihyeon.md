@@ -9,8 +9,8 @@
 | 항목 | 상태 |
 |---|---|
 | 작업 브랜치 | `sihyeon` (2026-12-01 `main` 최신에서 시작). 합치는 날까지 `main`에 push하지 않음(4장) |
-| 지금 하던 일 | 없음 (시작 준비 완료: 원격에 `sihyeon`이 없어 12/1 `main` 최신 `135402d`에서 새로 만들어 push. S0·S1·S2·S3 완료, 1장 필수 항목 끝. 시간이 남으면 항목 중 마이페이지 W-17 완료) |
-| 다음 할 일 | 1장 "시간이 남으면" 항목: 관리자 공지 관리(api-spec 9장). 재독 가이드 W-16은 AI 서비스 결정이 필요해 뒤로 미룸. hyunbin이 끝나면 5장 합치는 순서대로 |
+| 지금 하던 일 | 없음 (시작 준비 완료: 원격에 `sihyeon`이 없어 12/1 `main` 최신 `135402d`에서 새로 만들어 push. S0·S1·S2·S3 완료, 1장 필수 항목 끝. 시간이 남으면 항목 중 마이페이지 W-17·관리자 공지 관리 완료) |
+| 다음 할 일 | 남은 "시간이 남으면" 항목은 재독 가이드 W-16뿐인데 AI 서비스 결정 대기라 시작하지 않음. hyunbin이 1장을 끝내면 5장 합치는 순서대로 |
 | 합치는 날 | 두 PC가 모두 1장을 끝낸 때, 늦어도 **12/6** (plan.md 4장 기능 동결) |
 
 ## 1. 맡은 일 (위에서부터)
@@ -39,7 +39,9 @@
 - [x] 마이페이지 W-17 (정보 수정, 활동 내역, prd 4.1)
   - 2026-12-01 완료: BE `member` 패키지에 마이페이지 내 정보(`GET /api/members/me/profile`, 이메일·가입일)·닉네임 변경(`PATCH /api/members/me`)·비밀번호 변경(`PATCH /api/members/me/password`)·내가 쓴 글·내 댓글(`GET /api/members/me/posts`·`/comments`, 페이지 번호 15·30·50). 활동 내역 조회는 `member/repository/MyActivityRepository`(JPQL 문자열 + DTO 생성자 조회라 `post` 클래스를 import하지 않음, `post` 패키지 파일은 안 고침). `auth`의 `@PasswordConfirmed`에 오류 칸 이름(`field`) 속성 추가. DB 스키마·`ErrorCode`·`SecurityConfig` 그대로. api-spec 2장 확정. 테스트 13개 추가(`MyPageControllerTest`) + `SecurityConfigTest`의 "아직 없는 회원 경로" 예시를 `/me/posts` → `/me/unknown`으로(경로가 생겨서), 전체 224개 중 223개 통과·1개는 원래 건너뛰는 실제 카카오 테스트. FE `pages/MyPage.jsx`, `components/mypage/`(닉네임·비밀번호 폼, 활동 내역, 도움말), `api/members.js`, `styles/mypage.css`, `AuthProvider`에 `updateMember`(닉네임을 바꾸면 헤더·로그인 영역 바로 반영). `SimplePages.jsx`의 `MyPage`는 새 파일을 다시 내보내는 한 줄이라 `router.jsx`는 그대로. 빌드·린트 통과, 브라우저에서 닉네임 변경(중복·형식 오류·성공 후 헤더 반영), 비밀번호 변경(빈칸·현재 비밀번호 틀림·확인 불일치·성공 후 새 비밀번호로만 로그인), 활동 내역(17개 글 2페이지·`?page=2`, 내 댓글 탭 `?tab=comments`, 글 링크·뒤로 가기, 참여한 대화방 → `/?scope=MINE`), 빈 상태 확인
   - 확인용 데이터가 이 PC DB에 남아 있음: 회원 `w17-a-649138@booktalk.dev`(닉네임을 `새닉649138`로 바꿈, 비밀번호도 바꿈)·`w17-b-649138@booktalk.dev`, 글 291~307(`W17 확인 글 1~17`), 그 글에 단 댓글 2개. 비밀번호는 세션 안에서만 썼으므로 다시 쓰려면 새로 가입
-- [ ] 관리자 공지 관리 (api-spec 9장)
+- [x] 관리자 공지 관리 (api-spec 9장)
+  - 2026-12-01 완료: BE `admin` 패키지에 `AdminNoticeService`(작성·수정·삭제, 관리자 행위 로그)·`AdminNoticeRequest`(제목 100자·본문 10,000자·노출 위치 필수, 앞뒤 공백 제거), `AdminController` 맨 끝에 `POST /api/admin/notices`(201)·`PATCH /{noticeId}`(200)·`DELETE /{noticeId}`(204). `notice` 패키지는 `Notice.update`만 덧붙임. 목록·상세는 8장 공개 API를 그대로 씀. 삭제는 실제 삭제(`deleted_at` 없음). DB 스키마·`ErrorCode`·`SecurityConfig` 그대로. api-spec 9장 확정. 테스트 6개 추가(`AdminNoticeControllerTest`), 전체 230개 중 229개 통과·1개는 원래 건너뛰는 실제 카카오 테스트. FE `components/admin/AdminNoticesTab.jsx`(목록·삭제 확인)·`AdminNoticeForm.jsx`(작성·수정 팝업, 칸 오류), `adminFormat.js`에 노출 위치 목록, `api/admin.js` 끝에 공지 함수 3개, `styles/admin.css` 끝에 폼 스타일, `AdminPage.jsx`의 공지 탭 자리를 새 탭으로. 커뮤니티 "공지" 탭(hyunbin `CommunityPage`)은 손대지 않음(5장). 빌드·린트 통과, 브라우저에서 관리자 계정으로 빈칸 오류, 홈 공지 작성 → 홈 위젯·본문 팝업(줄바꿈) 표시, 커뮤니티 전용 공지는 홈 위젯에 안 나옴, 제목·노출 위치 수정 → 위젯 반영, 삭제 확인 → 위젯에서 사라짐 확인
+  - 확인용 데이터가 이 PC DB에 남아 있음: 관리자 `ntc-admin-152324@booktalk.dev`(2081, 비밀번호는 세션 임시 폴더에만 있어 다시 쓰려면 `db/03_make_admin.sql`로 새 계정을 관리자로), 공지 92 `[공지관리 확인] 커뮤니티 전용`(COMMUNITY, 합친 뒤 커뮤니티 공지 탭 확인용). 공지 91은 확인 중 삭제함
 
 ## 2. 고쳐도 되는 곳과 피할 곳
 
@@ -92,6 +94,7 @@
 
 ## 변경 이력
 
+- 2026-12-01: 시간이 남으면 항목 중 관리자 공지 관리 BE·FE 완료. 남은 항목은 재독 가이드 W-16(AI 서비스 결정 대기), 다음은 hyunbin이 끝나면 5장 합치기.
 - 2026-12-01: 시간이 남으면 항목 중 마이페이지 W-17 BE·FE 완료. 다음은 관리자 공지 관리. 5장 합친 뒤 할 일에 architecture.md 담당 패키지 표 고치기 추가.
 - 2026-12-01: S3 관리자 1차 BE·FE 완료. 1장 필수 항목 끝, 다음은 시간이 남으면 항목(마이페이지 W-17).
 - 2026-12-01: S2 신고·공지 BE·FE 완료. 다음은 S3.
