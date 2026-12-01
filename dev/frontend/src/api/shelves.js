@@ -2,7 +2,7 @@ import { api } from './client'
 
 // 내 서재 API (api-spec.md 5.1). 모두 회원 전용이다.
 
-/** 내 서재 정보 → { shelfId, nickname, isPublic, theme, stats, decor } */
+/** 내 서재 정보 → { shelfId, nickname, isPublic, theme, stats, decor: { stage, maxReadCount, nextStage, slots, placedItems } } */
 export async function fetchMyShelf({ signal } = {}) {
   const { data } = await api.get('/api/shelves/me', { signal })
   return data
@@ -26,7 +26,7 @@ export async function updateShelfBook(shelfBookId, changes) {
   return data
 }
 
-/** 완독 +1 → { shelfBook, unlocked } */
+/** 완독 +1 → { shelfBook, unlocked: { stage, items } } */
 export async function finishShelfBook(shelfBookId) {
   const { data } = await api.post(`/api/shelves/me/books/${shelfBookId}/finish`)
   return data
@@ -45,6 +45,23 @@ export async function removeShelfBook(shelfBookId) {
 /** 공개 설정 변경(api-spec.md 5.1 PATCH /api/shelves/me) → 내 서재 정보 */
 export async function updateMyShelf({ isPublic }) {
   const { data } = await api.patch('/api/shelves/me', { isPublic })
+  return data
+}
+
+// 서재 꾸미기 (api-spec.md 5.1). 회원 전용. 그리는 방식은 components/shelf/decorView.js가 정한다.
+
+/**
+ * 아이템 전부(잠긴 것 포함, 해금 순서)
+ * → [{ itemId, code, name, slotType, minStage, unlockType, unlockValue, unlocked, slot }]
+ */
+export async function fetchMyShelfItems({ signal } = {}) {
+  const { data } = await api.get('/api/shelves/me/items', { signal })
+  return data
+}
+
+/** 아이템 놓기·옮기기(slot 이름), 보관함으로(null) → 바뀐 아이템 한 개. 400 ITEM_LOCKED·SLOT_NOT_ALLOWED */
+export async function placeShelfItem(itemId, slot) {
+  const { data } = await api.put(`/api/shelves/me/items/${itemId}/slot`, { slot })
   return data
 }
 
