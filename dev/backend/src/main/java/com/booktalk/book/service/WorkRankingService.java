@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * "책" 메뉴 첫 화면: 지금 대화가 많은 책, 북톡에서 많이 읽은 책 (api-spec.md 3장, prd.md 4.2).
+ * "책" 메뉴 첫 화면: 지금 대화가 많은 책, 회원들이 많이 완독한 책 (api-spec.md 3장, prd.md 4.2).
  * 저장된 작품만 세고 카카오는 부르지 않는다. 아무것도 저장하지 않는 읽기 전용 서비스다.
  *
  * <p>누구나 여는 화면이라 결과를 서버 메모리에 짧게(기본 1분) 담아 둔다. 다른 캐시(검색 10분)와 유지 시간이
