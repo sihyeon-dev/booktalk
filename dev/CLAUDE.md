@@ -10,7 +10,7 @@ Word·노션·녹취록·제출 규칙은 여기서 다루지 않습니다(필�
 | `frontend/` | React 19 + Vite. `npm run dev`(5173)·`npm run build`·`npm run lint`. 라이브러리·폴더 구조는 `docs/dev-setup.md` 5장 |
 | `backend/` | Spring Boot 4.2 + Gradle Wrapper. 테이블은 Flyway 마이그레이션(`src/main/resources/db/migration/V*.sql`)이 앱 시작 시 만듦 |
 | `docs/` | 개발 설계 문서 |
-| `db/` | DB SQL: `00_init_db_and_user.sql`(DB·계정, root 1회), `01_drop_all_tables.sql`(테이블 전부 삭제, DB를 처음 상태로 되돌릴 때만), `03_make_admin.sql`(가입한 회원을 관리자로) |
+| `db/` | DB SQL: `00_init_db_and_user.sql`(DB·계정, root 1회), `01_drop_all_tables.sql`(테이블 전부 삭제, DB를 처음 상태로 되돌릴 때만), `02_erd_for_da.sql`(DA# 역공학용 ERD 스크립트, 실행용 아님. V1에서 생성, 테이블이 바뀌면 다시 만듦), `03_make_admin.sql`(가입한 회원을 관리자로) |
 | `.env.local` | 비밀 값(`KAKAO_REST_API_KEY`, `NL_API_KEY`, `DB_PASSWORD`, `JWT_SECRET`). 값은 출력·커밋 금지. 키 이름 목록은 `.env.example` |
 
 ## 문서 라우팅
@@ -34,7 +34,7 @@ Word·노션·녹취록·제출 규칙은 여기서 다루지 않습니다(필�
 - 기능이 바뀌면 `docs/prd.md`를 먼저 맞추고 코드를 고칩니다. 개발 중 확정된 적용 방식은 `docs/개발_적용_가이드.md`에 갱신합니다.
 - **설계 근거는 북톡 자체에서 찾습니다.** dev 문서에는 교수님 요구·수업 예제·발표·제출 같은 학교 쪽 근거를 쓰지 않고, 북톡의 기능·데이터·규모(2명, 18일, 서버 1대)에서 나온 이유와 고르지 않은 안의 이유를 적습니다. 학교 요건과의 대응은 school 쪽이 dev 문서를 읽어 정리합니다.
 - **세션을 시작하면 `docs/plan.md` 0장("지금 하던 일·다음 할 일")과 `git log`를 먼저 확인합니다.** 사용 한도가 차면 다른 계정에서 이어서 하므로 이전 대화·메모리가 없을 수 있습니다.
-- 묶음 하나를 끝내면 `docs/plan.md`의 해당 항목을 `[x]`로 바꾸고 0장을 갱신합니다. 중간에 멈출 때도 0장에 어디까지 했는지 적습니다(plan.md 5장). plan.md에는 기능 설명을 쓰지 않고 다른 문서의 장 번호로만 연결합니다.
+- 묶음 하나를 끝내면 `docs/plan.md`의 해당 항목을 `[x]`로 바꾸고 0장을 갱신한 뒤, **묻지 않고 커밋하고 push합니다**(`../COMMIT_CONVENTION.md` 10장). 중간에 멈출 때도 0장에 어디까지 했는지 적습니다(plan.md 5장). plan.md에는 기능 설명을 쓰지 않고 다른 문서의 장 번호로만 연결합니다.
 - 테이블·칼럼을 바꾸면 `docs/db-design.md`, 새 Flyway 파일(`V다음번호__설명.sql`), 엔티티를 함께 고칩니다(JPA는 `ddl-auto: validate`). **이미 적용된 V 파일은 고치지 않습니다**(체크섬 오류). `db/01_drop_all_tables.sql`은 데이터를 지우므로 실행하기 전에 사용자에게 알립니다.
 - 불확실한 내용은 사실처럼 쓰지 않고 `(미확정)`으로 표시합니다. 바뀐 점은 문서 맨 아래 "변경 이력"에 `날짜: 한 줄 요약`으로 남깁니다.
 - **DB 접속**: 로컬 MySQL 8.0(서비스 `MySQL80`, 3306)에 `"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" --login-path=booktalk booktalk -e "..."`로 접속합니다. 계정은 `booktalk` DB 전용인 `booktalk_dev`이고, 비밀번호는 `mysql_config_editor`가 암호화해 저장하므로 명령·파일에 비밀번호를 쓰지 않습니다. root 계정은 쓰지 않습니다.
