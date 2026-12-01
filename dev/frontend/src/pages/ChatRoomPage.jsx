@@ -8,6 +8,8 @@ import { formatDay, formatTime, isComposingEnter, MESSAGE_MAX } from '../chat/ro
 import { useRoomSocket } from '../chat/useRoomSocket'
 import { AsideExtra } from '../components/AsideExtra'
 import { BookCover } from '../components/BookCover'
+import { QuickMemo } from '../components/note/QuickMemo'
+import { ReportButton } from '../components/report/ReportButton'
 import { spineColor } from '../components/bookFormat'
 import { useToast } from '../components/toastContext'
 
@@ -312,6 +314,15 @@ function ChatRoom({ roomId }) {
               <LogOut className="bt-icon" aria-hidden="true" />
               나가기
             </button>
+            {/* 방장은 자기 방을 신고하지 않는다(방장이 아니면 진행·종료·폐쇄 상관없이 신고 가능) */}
+            {!room.owner && (
+              <ReportButton
+                targetType="ROOM"
+                targetId={room.roomId}
+                targetLabel={room.title}
+                className="bt-btn bt-btn-quiet bt-btn-sm"
+              />
+            )}
           </div>
         </div>
       </header>
@@ -333,6 +344,7 @@ function ChatRoom({ roomId }) {
 
       <AsideExtra>
         <ParticipantPanel participants={participants} myId={member?.memberId} count={room.participantCount} />
+        <QuickMemo roomId={room.roomId} workId={room.book.workId} />
       </AsideExtra>
 
       {modal === 'settings' && (

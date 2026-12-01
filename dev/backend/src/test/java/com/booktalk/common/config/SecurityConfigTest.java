@@ -36,7 +36,7 @@ class SecurityConfigTest {
     @Test
     void 회원_토큰이면_회원_경로를_통과한다() throws Exception {
         // 아직 만들지 않은 회원 경로로 본다. /api/members/me는 구현돼 DB의 회원 유무에 따라 결과가 달라진다.
-        mockMvc.perform(get("/api/members/me/posts").header("Authorization", bearer(Role.USER)))
+        mockMvc.perform(get("/api/members/me/unknown").header("Authorization", bearer(Role.USER)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
@@ -50,8 +50,9 @@ class SecurityConfigTest {
 
     @Test
     void 관리자_토큰이면_관리자_경로를_통과한다() throws Exception {
+        // S3에서 관리자 신고 목록이 생겨 404(경로 없음) 대신 200이 된다. 통과 여부만 본다.
         mockMvc.perform(get("/api/admin/reports").header("Authorization", bearer(Role.ADMIN)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
     }
 
     @Test

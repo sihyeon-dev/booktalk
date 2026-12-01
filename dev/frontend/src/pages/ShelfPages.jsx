@@ -8,6 +8,7 @@ import { AddBookModal } from '../components/shelf/AddBookModal'
 import { Bookcase } from '../components/shelf/Bookcase'
 import { BookPanel } from '../components/shelf/BookPanel'
 import { useMyShelf } from '../components/shelf/useMyShelf'
+import { ShelfTabs } from '../components/note/ShelfTabs'
 import { useToast } from '../components/toastContext'
 import '../styles/shelf.css'
 
@@ -97,7 +98,7 @@ export function MyShelfPage() {
           </button>
         </div>
       ) : (
-        <>
+        <ShelfTabs>
           <ShelfStats stats={shelf.shelf.stats} />
           {shelf.books.length === 0 ? (
             <div className="bt-empty">
@@ -124,7 +125,7 @@ export function MyShelfPage() {
               />
             </section>
           )}
-        </>
+        </ShelfTabs>
       )}
 
       {adding && (

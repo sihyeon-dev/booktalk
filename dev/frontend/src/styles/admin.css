@@ -1,0 +1,191 @@
+/* 관리자 페이지 W-18: 탭, 도구 줄, 표(디자인 시스템에 아직 없는 "관리자 표"를 토큰으로 조립) */
+
+.admin-tabs {
+  margin-bottom: var(--space-4);
+}
+
+.admin-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.admin-search {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.admin-search .bt-input {
+  width: 240px;
+  height: 36px;
+}
+
+.admin-search .bt-btn .bt-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-total {
+  font-size: 13px;
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.admin-table th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-table td {
+  padding: var(--space-3);
+  word-break: keep-all;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin-table th.admin-num {
+  text-align: right;
+}
+
+.admin-date {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-target {
+  min-width: 140px;
+  max-width: 260px;
+}
+
+.admin-target .bt-badge {
+  margin-bottom: var(--space-1);
+}
+
+.admin-target-text {
+  display: block;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.admin-target-text:hover {
+  text-decoration: underline;
+}
+
+.admin-sub {
+  display: block;
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.admin-actions {
+  display: flex;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.admin-row-deleted td {
+  background: var(--surface-sunken);
+}
+
+.admin-row-deleted .admin-target-text {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.admin-error {
+  color: var(--danger, var(--ink));
+}
+
+/* 페이지 번호: 디자인 시스템 .bt-pages의 링크 모양을 버튼에도 입힌다 */
+.admin-pages {
+  justify-content: center;
+}
+
+.admin-pages button {
+  min-width: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.admin-pages button:hover:not(:disabled) {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+
+.admin-pages button[aria-current='page'] {
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+}
+
+.admin-pages button:disabled {
+  color: var(--line-strong);
+  cursor: default;
+}
+
+/* 공지 관리 탭: 작성·수정 팝업의 칸 */
+.admin-notice-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.admin-notice-form .admin-notice-textarea {
+  flex: none;
+  width: 100%;
+  height: auto;
+  padding: var(--space-2) var(--space-3);
+  line-height: 22px;
+  resize: vertical;
+}

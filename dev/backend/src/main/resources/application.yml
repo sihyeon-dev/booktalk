@@ -45,3 +45,14 @@ booktalk:
     stage-thresholds: 6, 21               # 서재 성장 단계 경계값 (prd.md 4.4)
   upload:
     dir: uploads
+  gemini:                                 # 재독 가이드 AI (architecture.md 6장)
+    api-key: ${GEMINI_API_KEY:}           # 비어 있어도 서버는 뜨고, 재독 가이드 생성만 502 AI_API_ERROR
+    base-url: https://generativelanguage.googleapis.com
+    model: gemini-3.5-flash-lite          # 무료 등급에서 쓰는 안정 모델 (2026-12-01 실제 호출 확인)
+    max-output-tokens: 2048
+    connect-timeout: 3s
+    read-timeout: 30s
+  reread-guide:
+    limit:                                # 재독 가이드 생성 횟수 제한 (제안, 무료 등급 한도 보호)
+      member-per-day: 10
+      total-per-day: 300

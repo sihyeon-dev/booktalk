@@ -256,7 +256,7 @@ flowchart TD
 |---|---|---|---|
 | `BookSearchClient` | 카카오 도서 검색 API | 다른 도서 API로 교체 | 검색 결과 짧게 캐시(Spring Cache, 서버 메모리), 검색 호출 제한 인터셉터, 책을 고른 시점에 DB 저장 후 이후에는 DB에서 읽기 |
 | `FileStorage` | `LocalFileStorage` (서버 `uploads/covers/`, `/files/**`로 제공) | 배포 시 S3 등 | jpg·png·webp, 2MB 이하 (미확정) |
-| AI 클라이언트 (이름 미정) | (미확정, 서비스 미정) | 다른 생성형 AI로 교체 | 실패 시 `502 AI_API_ERROR`, 결과는 DB에 저장해 다시 부르지 않음 |
+| `RereadGuideClient` (`note`) | `GeminiRereadGuideClient`: Google Gemini API 무료 등급(`gemini-3.5-flash-lite`, `generateContent`, 키는 `x-goog-api-key` 헤더, 답 모양은 JSON 스키마로 지정) (2026-12-01) | 다른 생성형 AI나 유료 등급으로 교체 | 결과는 DB에 저장해 다시 부르지 않음, 회원별·전체 하루 생성 횟수 제한, AI 호출 중에는 트랜잭션을 잡지 않음, 실패 시 `502 AI_API_ERROR`·한도 초과는 `429`(api-spec.md 6장), 다시 시도 안 함, 로그에 키·노트 내용 안 남김 |
 
 - 외부 호출 실패는 서비스에서 `BusinessException`(`BOOK_API_ERROR`, `AI_API_ERROR`)으로 바꿔 던지고, 원인은 로그에만 남깁니다.
 - 키는 서버 환경변수(`.env.local`의 값)에서만 읽습니다.
@@ -282,6 +282,7 @@ flowchart TD
 
 ## 변경 이력
 
+- 2026-12-01(sihyeon PC): 6장 AI 클라이언트 줄을 Gemini 구현으로 확정(`RereadGuideClient`). 8장 미확정의 AI 줄 정리는 합친 뒤.
 - 2026-12-01(3): 5.2 대화방 채팅 화면의 흐름 추가(여는 순서, 재연결, 거부, 내 메시지, 사건 알림, 한글 입력, 스크롤).
 - 2026-12-01(2): 3.2 STOMP 구현 반영(커밋 후 발행을 이벤트 리스너로, 인터셉터·설정의 패키지 배치).
 - 2026-12-01: SockJS를 쓰지 않기로 확정(3.2, 8장에서 제거).

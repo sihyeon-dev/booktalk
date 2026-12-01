@@ -107,7 +107,8 @@
 | GET | `/api/auth/check-nickname?nickname=` | 누구나 | 닉네임 중복 확인 | 핵심 |
 | POST | `/api/auth/signup` | 누구나 | 회원가입. 서재도 함께 생성 | 핵심 |
 | POST | `/api/auth/login` | 누구나 | 로그인, 토큰 발급 | 핵심 |
-| GET | `/api/members/me` | 회원 | 내 정보(오른쪽 내 정보 영역, 마이페이지) | 핵심 |
+| GET | `/api/members/me` | 회원 | 내 정보(오른쪽 내 정보 영역) | 핵심 |
+| GET | `/api/members/me/profile` | 회원 | 마이페이지 내 정보(이메일·가입일 포함) | 후순위 |
 | PATCH | `/api/members/me` | 회원 | 닉네임 변경 | 후순위 |
 | PATCH | `/api/members/me/password` | 회원 | 비밀번호 변경 | 후순위 |
 | GET | `/api/members/me/posts?page=&size=` | 회원 | 내가 쓴 글(페이지 번호) | 후순위 |
@@ -145,9 +146,38 @@
 **내 정보** `GET /api/members/me` → `200`: `{ "memberId": 1, "nickname": "책벌레", "role": "USER" }`. 로그인 응답의 `member`와 **같은 DTO**를 씁니다(이름이 어긋나지 않게). 프론트는 새로고침 후 이 값으로 저장된 닉네임·권한을 맞추므로 이름을 바꾸지 않습니다(dev-setup.md 5.1).
 - `role`은 토큰이 아니라 **DB에서 읽습니다.** 관리자로 바꾼 직후에도 내 정보에는 `ADMIN`이 보입니다. 다만 관리자 API(`/api/admin/**`) 통과는 토큰의 `role`로 판정하므로 다시 로그인해야 합니다(`db/03_make_admin.sql` 안내와 같음).
 - 토큰은 맞지만 회원이 DB에 없으면(DB를 초기화한 뒤 남은 토큰 등) `404`가 아니라 **`401 LOGIN_REQUIRED`** 입니다. 프론트는 `401`에서만 토큰을 지우므로, `404`면 없는 회원으로 로그인된 상태가 남기 때문입니다.
-- 이메일·가입일은 넣지 않습니다. 쓰는 화면이 마이페이지(W-17, 후순위)뿐이라 그때 더합니다(2026-11-30 확정).
+- 이메일·가입일은 넣지 않습니다. 쓰는 화면이 마이페이지(W-17)뿐이라 마이페이지용 `GET /api/members/me/profile`을 따로 둡니다(2026-12-01 확정, 아래). 이 DTO는 로그인 응답의 `member`이기도 해서, 여기에 이메일을 넣으면 로그인할 때마다 이메일이 브라우저 저장소에 실리기 때문입니다.
 
-**비밀번호 변경** `PATCH /api/members/me/password` → `204`: `{ "currentPassword", "newPassword", "newPasswordConfirm" }`. 현재 비밀번호가 틀리면 `400 INVALID_INPUT`.
+**마이페이지 W-17 (2026-12-01 구현에 맞춰 확정, sihyeon PC)**
+
+**마이페이지 내 정보** `GET /api/members/me/profile` → `200`
+
+```json
+{ "memberId": 1, "email": "reader@example.com", "nickname": "책벌레", "role": "USER", "createdAt": "2026-11-30T10:12:00" }
+```
+
+**닉네임 변경** `PATCH /api/members/me` → `200`: 요청 `{ "nickname": "새닉네임" }`, 응답은 내 정보와 같은 `{ "memberId", "nickname", "role" }`(프론트가 저장된 닉네임을 바로 맞춤).
+- 규칙은 가입과 같습니다(2~12자, 한글·영문·숫자). 틀리면 `400 INVALID_INPUT`(`errors[].field = "nickname"`).
+- **지금 닉네임과 같으면 `200`으로 그대로 돌려줍니다**(내 닉네임을 중복으로 보지 않음). 다른 회원이 쓰고 있으면 `409 DUPLICATE_NICKNAME`(동시에 같은 값으로 바꿔 유니크 키에 걸린 경우도 같음).
+- 중복 확인 API(`check-nickname`)를 따로 부르지 않아도 됩니다. 변경 요청에서 서버가 다시 보므로, 화면은 "닉네임 변경" 버튼 하나로 처리합니다.
+- 토큰에는 닉네임이 없어 다시 로그인하지 않아도 됩니다.
+
+**비밀번호 변경** `PATCH /api/members/me/password` → `204`: `{ "currentPassword", "newPassword", "newPasswordConfirm" }`.
+- 새 비밀번호 규칙은 가입과 같습니다. 틀리면 `400 INVALID_INPUT`(`errors[].field = "newPassword"`), 확인이 다르면 `errors[].field = "newPasswordConfirm"`, 빈칸은 그 칸 이름으로 `필수 입력입니다.`
+- 현재 비밀번호가 틀리면 `400 INVALID_INPUT`이고 `errors` 없이 `message`가 `현재 비밀번호가 올바르지 않습니다.`입니다. 프론트는 `errors`가 없는 `INVALID_INPUT`을 현재 비밀번호 칸에 붙입니다(오류 코드를 새로 만들지 않음).
+- 바꿔도 발급한 토큰은 그대로 쓸 수 있습니다(재발급·강제 로그아웃 없음, 1.2).
+
+**내가 쓴 글** `GET /api/members/me/posts?page=&size=` → `200` 페이지 번호 방식(1.3). `size`는 `15`·`30`·`50`(기본 15, 다른 값은 `400`), `page`는 0~100000.
+
+```json
+{ "items": [{ "postId": 12, "category": "GENERAL", "title": "글 제목", "commentCount": 3, "likeCount": 1, "viewCount": 20,
+              "createdAt": "2026-12-01T14:03:00" }],
+  "page": 0, "size": 15, "totalElements": 1, "totalPages": 1 }
+```
+
+**내 댓글** `GET /api/members/me/comments?page=&size=` → `200` 같은 방식. 한 줄은 `{ "commentId", "postId", "postTitle", "content", "createdAt" }`(글 상세로 가도록 글 id·제목을 함께 줌).
+- 둘 다 최신순(id 내림차순)이고 **삭제된 글, 삭제된 댓글, 삭제된 글에 단 댓글은 빠집니다**(눌러도 없는 글이 되는 줄을 보여 주지 않음).
+- 담당 패키지: 조회는 `member` 패키지(`MyActivityRepository`)에 둡니다. 의존 방향이 `post → member`라서 `member`는 `post` 클래스를 import하지 않고 JPQL 문자열과 DTO 생성자 조회로만 읽습니다(`category`가 enum이 아니라 문자열인 이유). architecture.md 4장 대응표는 `post`로 적혀 있어 합친 뒤 고칩니다.
 
 ## 3. 책 (`book`)
 
@@ -522,7 +552,55 @@
 ```
 
 - 대화방 빠른 메모로 저장할 때는 `sourceRoomId`를 함께 보냅니다(방의 작품이 `workId`).
-- 재독 가이드 응답 형식은 (미확정)입니다(db-design.md 8장). 초안: `{ "workId", "content", "createdAt" }`. AI 호출이 실패하면 `502 AI_API_ERROR`이고 화면은 "생성 실패" 상태입니다.
+
+**노트 한 건** (목록의 한 항목, 작성·수정 응답도 같은 모양. 2026-12-01 구현)
+
+```json
+{ "noteId": 31, "book": { "workId": 12, "title": "어린 왕자", "author": "앙투안 드 생텍쥐페리" },
+  "page": "12~15", "quote": "가장 중요한 것은 눈에 보이지 않아", "thought": "...",
+  "sourceRoom": { "roomId": 7, "title": "어린 왕자 다시 읽는 사람" },
+  "createdAt": "2026-12-01T13:00:00", "updatedAt": "2026-12-01T13:00:00" }
+```
+
+- `book`은 작품 정보만 줍니다. 노트는 판본이 아니라 작품에 붙으므로(db-design.md 8장) 표지가 없고, 화면은 책 패널(표지가 이미 보임)과 독서 노트 탭(책 제목만 보임)에서 씁니다. `sourceRoom`은 빠른 메모가 아니면 `null`, `page`·`quote`는 비었으면 `null`입니다.
+- **목록**: 무한 스크롤(`Slice`, 1.3) `{ items, page, size, hasNext }`. 최신순(같으면 id 내림차순). `size` 1~50(기본 20), `page` 0 이상. 노트가 없는 책이면 빈 목록입니다. 노트는 책 한 권에 몇 개, 전체로도 수십 개 수준이라 페이지 번호가 필요 없고, 책 패널·탭에서 "더 보기"로 이어 붙입니다.
+- **입력 규칙**: `workId` 필수. 쪽수 20자·구절 1,000자 이하(앞뒤 공백을 빼고 비면 `null`로 저장), 내 생각은 필수·10,000자 이하. 어기면 `400 INVALID_INPUT` + `errors`(`workId`, `page`, `quote`, `thought`). 없는 작품이면 `404`.
+- **책이 내 서재에 없어도 씁니다.** 서재에 담지 않은 책의 대화방에서도 빠른 메모를 남길 수 있어야 하기 때문입니다. 이런 노트는 독서 노트 탭에서 보이고, 나중에 그 책을 서재에 담으면 책 패널에도 보입니다(작품 단위).
+- **빠른 메모(`sourceRoomId`)**: 지금 참여 중인 방이어야 합니다(나가기를 누르지 않은 방. 종료된 방도 참여 중이면 됨). 아니면 `403 NOT_PARTICIPANT`, 없는 방은 `404`, 방의 작품과 `workId`가 다르면 `400 INVALID_INPUT`. 서버가 방에서 작품을 꺼내 쓰지 않고 둘을 비교하는 이유는, 프론트가 엉뚱한 책을 보낸 실수를 조용히 덮지 않기 위해서입니다.
+- **수정** `PATCH` → `200` 노트 한 건: `{ "page", "quote", "thought" }` 세 칸을 모두 보냅니다(빈 칸은 지운 것). 책과 출처 방은 바꾸지 않습니다. **삭제** `DELETE` → `204`(행을 지움, 되돌리기 없음).
+- **남의 노트를 고치거나 지우려 하면 `403`이 아니라 `404 NOT_FOUND`** 입니다. 노트는 누구에게도 공개되지 않으므로, `403`으로 그 번호의 노트가 있다는 사실까지 알려 줄 이유가 없습니다(게시글은 공개라 `403 FORBIDDEN`).
+
+**재독 가이드** (2026-12-01 구현, AI는 Google Gemini API 무료 등급, architecture.md 6장)
+
+`GET /api/works/{workId}/reread-guide` → `200` 저장된 가이드, `POST` 같은 경로(본문 없음) → `200` 새로 만든 가이드. 둘 다 같은 모양입니다.
+
+```json
+{ "workId": 9,
+  "perspectives": [ { "title": "관계와 책임", "description": "여우가 말한 '길들인다'를 ..." },
+                    { "title": "어른들의 별", "description": "..." } ],
+  "howToRead": "이번에는 속도를 늦추고 ...",
+  "questions": [ "내가 길들인 것은 무엇일까?", "..." ],
+  "createdAt": "2026-12-01T15:40:12.345678" }
+```
+
+- **모양**: prd.md 4.6 출력 그대로 주목할 관점(`perspectives`, 1~3개, `title`·`description`), 읽는 방법(`howToRead`), 생각해 볼 질문(`questions`, 1~3개)입니다. 화면이 칸별로 나눠 보여 주도록 글 하나가 아니라 칸으로 줍니다. `createdAt`은 마지막으로 만든 시각입니다.
+- **조회**: 내 가이드만 봅니다. 아직 만들지 않았거나 없는 작품이면 `404 NOT_FOUND`(화면은 "생성 전" 상태). 노트처럼 남의 가이드는 볼 수 없습니다.
+- **만들기·다시 만들기**: 회원·책마다 하나라 다시 만들면 같은 줄을 덮어씁니다. 새로 생기는 것처럼 보이지 않게 `201`이 아니라 `200`입니다. 책이 내 서재에 없어도 만들 수 있습니다(노트와 같은 이유).
+- **AI에 보내는 것**: 작품 제목·저자, 이 작품 판본의 책소개(있으면 먼저 저장된 판본 것), 이 책의 내 노트 최근 20개(쪽수·구절 300자·내 생각 500자로 자르고 합계 6,000자까지). 닉네임·이메일 같은 회원 정보는 보내지 않습니다. 노트가 없어도 만듭니다.
+- **횟수 제한(제안)**: 회원마다 하루 10번, 서버 전체 하루 300번(처음 만든 시각부터 하루, 서버 메모리에서 셈, 실패한 시도도 셈). 넘으면 `429 TOO_MANY_REQUESTS`(문구: "재독 가이드는 하루에 10번까지 …")이고 AI를 부르지 않습니다. Gemini 무료 등급 한도는 키(프로젝트) 하나에 걸리고 모델별 숫자가 공식 문서에 없어(AI Studio에서만 보임) 한 회원이 다 써 버리지 않게 우리 쪽에서 먼저 막습니다.
+- **오류**
+
+| 상황 | 응답 | 화면 |
+|---|---|---|
+| 없는 작품 | `404 NOT_FOUND` | — |
+| 우리 쪽 횟수 초과 | `429 TOO_MANY_REQUESTS` (`Retry-After` 없음) | 서버 문구 그대로 |
+| Gemini가 429(무료 등급 한도 초과) | `429 TOO_MANY_REQUESTS`, "지금은 AI 사용량이 많아 …" | 서버 문구 그대로 |
+| 서버에 키가 없음(`GEMINI_API_KEY` 비어 있음) | `502 AI_API_ERROR`, "재독 가이드 기능이 아직 준비되지 않았습니다 …" (Gemini를 부르지 않음) | 서버 문구 그대로 |
+| 연결 실패·시간 초과(연결 3초, 응답 30초) | `502 AI_API_ERROR`, "AI 응답이 늦어 …" | 서버 문구 그대로 |
+| Gemini 400·403·5xx, 답이 차단되거나(`blockReason`) 잘리거나(`finishReason`이 `STOP`이 아님) 모양이 틀림 | `502 AI_API_ERROR` 기본 문구 | 서버 문구 그대로 |
+
+  실패해도 저장된 가이드는 그대로입니다. 서버는 다시 시도하지 않고(무료 한도를 아낌) 사용자가 화면에서 다시 누릅니다. 새 오류 코드는 만들지 않고 1.4의 `TOO_MANY_REQUESTS`·`AI_API_ERROR`에 상황별 문구를 줍니다(1.4 표의 `429` 설명에 재독 가이드를 더하는 일은 합친 뒤).
+- **저장**: `reread_guide.content`에 위 세 칸을 JSON 글로 저장합니다(db-design.md 8장). 스키마는 그대로입니다.
 
 ## 7. 커뮤니티 (`post`)
 
@@ -637,6 +715,35 @@
 - `targetType`: `ROOM` / `POST` / `COMMENT`. `reason`: `SPAM` / `ABUSE` / `OBSCENE` / `OFF_TOPIC` / `ETC`(이때 `detail` 필수).
 - 같은 대상을 다시 신고하면 `409 ALREADY_REPORTED`(prd.md 4.8).
 
+구현(2026-12-01) 확정 내용:
+
+```json
+{ "reportId": 18, "targetType": "POST", "targetId": 31, "reason": "ETC", "status": "PENDING", "createdAt": "2026-12-01T13:04:00" }
+```
+
+- 응답은 접수된 신고 한 건이고 `status`는 항상 `PENDING`입니다(처리는 9장 관리자).
+- `detail`은 앞뒤 공백을 빼고 비면 `null`로 봅니다. 500자 넘으면 `400 INVALID_INPUT`(`errors[].field = "detail"`), `ETC`인데 비었으면 `400 INVALID_INPUT`(칸 오류 없이 메시지만). 다른 사유에도 적으면 그대로 남깁니다.
+- `targetType`·`reason`에 없는 값, `targetId` 누락·0 이하는 `400 INVALID_INPUT`.
+- 대상이 없으면 `404 NOT_FOUND`: 없는 방, 없거나 삭제된 글, 없거나 삭제된 댓글·삭제된 글의 댓글. 대화방은 종료·폐쇄돼도 신고할 수 있습니다(지난 대화가 남아 있으므로).
+- 내 글·댓글은 `400 INVALID_INPUT`(화면은 버튼을 숨김). 대화방은 방장도 신고할 수 있습니다(다른 참여자의 대화가 문제일 수 있음). 화면은 지금 방장에게만 버튼을 숨깁니다.
+- 중복 신고는 DB 유니크 키 `uk_report_reporter_target`으로 막습니다. 미리 조회하지 않아 같은 신고가 동시에 와도 한 건만 들어가고 나머지는 `409`입니다.
+
+**공지** 구현(2026-12-01) 확정 내용:
+
+```json
+// GET /api/notices?display=HOME&size=3  → 페이지 번호 방식(1.3)
+{ "items": [{ "noticeId": 26, "title": "커뮤니티 이용 규칙", "display": "BOTH", "createdAt": "2026-12-01T13:03:00" }],
+  "page": 0, "size": 3, "totalElements": 2, "totalPages": 1 }
+// GET /api/notices/{noticeId}
+{ "noticeId": 26, "title": "커뮤니티 이용 규칙", "content": "욕설과 광고는 신고해 주세요.", "display": "BOTH",
+  "createdAt": "2026-12-01T13:03:00", "updatedAt": "2026-12-01T13:03:00" }
+```
+
+- `display`는 선택입니다. `HOME`이면 `HOME`·`BOTH`, `COMMUNITY`면 `COMMUNITY`·`BOTH`, 빼면 전체. 다른 값은 `400 INVALID_INPUT`.
+- 최신순(`createdAt` 내림차순, 같으면 id 내림차순). `size`는 1~50, 기본 15(커뮤니티 목록과 같은 보기 개수). 홈 위젯은 `size=3`.
+- 목록에는 본문을 넣지 않고 상세에서만 줍니다(목록은 제목만 보여 주므로). 작성 관리자는 화면에 "관리자"로만 보여 응답에 넣지 않습니다.
+- 없는 공지는 `404 NOT_FOUND`. 공지 작성·수정·삭제는 9장 관리자 API입니다.
+
 ## 9. 관리자 (`admin`)
 
 모든 경로가 `/api/admin`으로 시작하고 **관리자만** 부를 수 있습니다(일반 회원은 `403 FORBIDDEN`). 표는 모두 페이지 번호 방식입니다.
@@ -660,6 +767,48 @@
 - 관리자의 글·댓글 삭제는 7장의 본인 삭제 API와 나눠 위의 `/api/admin/**` API로 합니다. 글 상세 화면에서 관리자가 지울 때도 프론트는 이 API를 부릅니다. 이유: 관리자 행위(삭제·폐쇄·신고 처리)를 `admin` 서비스 한 곳에 모아, `post`·`chat`이 `report`를 부르지 않게 하려는 것입니다(순환 의존 방지, architecture.md 4.2).
 - 관리자가 글·댓글을 직접 지우거나 방을 폐쇄하면 그 대상의 대기 중 신고도 함께 `RESOLVED`가 됩니다(prd.md 4.8, 제안). 신고 처리(`resolve`)도 같은 삭제·폐쇄 동작을 씁니다.
 - 관리자 행위는 모두 로그에 남깁니다(개발_적용_가이드.md 7장).
+
+**관리자 1차** 구현(2026-12-01, 공지 작성·수정·삭제 제외) 확정 내용:
+
+```json
+// GET /api/admin/reports?status=PENDING&targetType=POST&page=0&size=20  → 페이지 번호 방식(1.3)
+{ "items": [{ "reportId": 18, "targetType": "POST", "targetId": 99,
+    "target": { "text": "글 제목(댓글이면 내용 앞 80자)", "writerNickname": "작성자(방이면 방장, 없으면 null)",
+                "state": "ACTIVE", "postId": 99 },
+    "sameTargetCount": 2, "reason": "SPAM", "detail": null, "status": "PENDING", "reporterNickname": "신고자",
+    "createdAt": "2026-12-01T13:06:00", "processedByNickname": null, "processedAt": null }],
+  "page": 0, "size": 20, "totalElements": 1, "totalPages": 1 }
+// GET /api/admin/members → items: { memberId, email, nickname, role, createdAt }
+// GET /api/admin/posts → items: { postId, category, title, writerNickname, commentCount, createdAt, deletedAt }
+// GET /api/admin/comments → items: { commentId, postId, postTitle, content, writerNickname, createdAt, deletedAt }
+// GET /api/admin/rooms → items: { roomId, title, bookTitle, ownerNickname, participantCount, maxMembers, status, createdAt, lastMessageAt }
+```
+
+- 표는 모두 최신순(id 내림차순)이고 `page`는 0~100000, `size`는 1~50(기본 20)입니다. 범위를 벗어나면 `400 INVALID_INPUT`.
+- 신고 목록 `status`는 기본 `PENDING`(`RESOLVED`·`REJECTED` 선택), `targetType`은 빼면 전체입니다. `target.state`는 방이면 `OPEN`·`ENDED`·`CLOSED`, 글·댓글이면 `ACTIVE`·`DELETED`이고, `target.postId`는 화면에서 글 상세로 갈 때 씁니다(댓글이면 달린 글). `sameTargetCount`는 같은 대상의 신고 수(상태 무관)입니다. 대상 요약과 건수는 한 페이지의 대상 id를 모아 종류별로 한 번씩 읽습니다.
+- 검색: 회원은 닉네임·이메일, 게시글은 제목·작성자 닉네임, 댓글은 내용·작성자 닉네임, 대화방은 방 제목·책 제목. 대화방 `status`는 빼면 전체. 글·댓글 표에는 삭제된 것도 나오고(`deletedAt`), 대화방의 `ownerNickname`은 전원 퇴장으로 끝난 방이면 `null`입니다.
+- 처리·반려·삭제·폐쇄는 모두 `204 No Content`입니다. 처리(`resolve`)는 대상이 방이면 폐쇄, 글·댓글이면 삭제하고 **같은 대상의 대기 중 신고를 모두** `RESOLVED`(처리자·처리 시각 기록)로 바꿉니다. 반려(`reject`)는 그 신고 한 건만 `REJECTED`로 바꾸고 대상은 그대로 둡니다.
+- **이미 지운 글·댓글, 이미 폐쇄한 방**을 다시 지우거나 폐쇄해도 `204`입니다. 대상은 그대로 두고 남은 대기 중 신고만 처리 완료로 바꿉니다(신고가 여러 건 쌓인 대상을 처리하거나 두 관리자가 겹쳐 처리해도 한쪽이 오류를 보지 않게). 없는 신고·글·댓글·방은 `404 NOT_FOUND`, 처리 대기가 아닌 신고를 다시 처리·반려하면 `400 INVALID_INPUT`("이미 처리된 신고입니다.")입니다. 새 오류 코드는 만들지 않았습니다.
+- 댓글 삭제는 글의 댓글 수를 하나 줄입니다(글이 이미 지워졌으면 그대로). 방 폐쇄는 상태를 `CLOSED`로 바꾸고 시스템 메시지("관리자가 대화방을 폐쇄했습니다.")를 `event: "ROOM_CLOSED"`로 보냅니다(4.2). 종료(`ENDED`)된 방도 폐쇄할 수 있고, 참여자는 지난 메시지를 계속 읽습니다.
+- 글·댓글의 관리자 조회·삭제 쿼리는 `post` 패키지와 따로 `admin` 패키지 저장소에 둡니다(삭제된 행도 보여야 하고, 본인 글 기준으로 바뀌는 `post` 쪽 쿼리에 영향을 주지 않게).
+
+**공지 관리** 구현(2026-12-01) 확정 내용:
+
+```json
+// POST /api/admin/notices → 201, PATCH /api/admin/notices/{noticeId} → 200 (요청 모양은 둘이 같음)
+{ "title": "커뮤니티 이용 규칙", "content": "욕설과 광고는 신고해 주세요.", "display": "BOTH" }
+// 응답은 8장 공지 상세와 같은 모양
+{ "noticeId": 26, "title": "커뮤니티 이용 규칙", "content": "욕설과 광고는 신고해 주세요.", "display": "BOTH",
+  "createdAt": "2026-12-01T13:03:00", "updatedAt": "2026-12-01T15:24:00" }
+// DELETE /api/admin/notices/{noticeId} → 204
+```
+
+- 목록·상세용 관리자 API는 따로 두지 않고 8장 `GET /api/notices`(`display`를 빼면 전체)·`GET /api/notices/{noticeId}`를 씁니다. 관리자 화면도 같은 목록을 봅니다.
+- 수정도 세 칸을 모두 받습니다(화면 폼이 늘 전체를 보내므로 일부만 바꾸는 규칙을 두지 않음). 작성 관리자(`admin_id`)는 처음 쓴 사람 그대로입니다.
+- 제목·본문은 앞뒤 공백을 빼고 검사합니다. 제목 비었거나 100자 초과(`notice.title` 칼럼 길이), 본문 비었거나 10,000자 초과(게시글과 같은 한도), `display` 누락이면 `400 INVALID_INPUT`과 `errors[].field`(`title`·`content`·`display`). `display`에 없는 값은 `400 INVALID_INPUT`(칸 오류 없이 메시지만).
+- 삭제는 행을 실제로 지웁니다(`notice`에 `deleted_at`이 없음, db-design.md). 없는 공지를 수정·삭제하면 `404 NOT_FOUND`.
+- 목록 순서는 작성 시각(`createdAt`) 기준이라 수정해도 순서는 그대로이고 `updatedAt`만 바뀝니다.
+- 작성·수정·삭제는 `admin` 패키지의 `AdminNoticeService`가 하고(관리자 행위를 admin에 모으는 위 규칙), 로그를 남깁니다. DB 스키마·`ErrorCode`·`SecurityConfig`는 그대로입니다(`/api/admin/**`가 이미 관리자만).
 
 ## 10. 권한 한눈에 보기 (Spring Security 설정용)
 
@@ -689,6 +838,12 @@
 
 ## 변경 이력
 
+- 2026-12-01(sihyeon PC): 6장 재독 가이드 구현에 맞춰 확정. AI는 Google Gemini API 무료 등급, 응답 모양(관점·읽는 방법·질문 칸, `createdAt`), 만들기도 200, AI에 보내는 값, 회원별·전체 하루 횟수 제한(제안), 상황별 429·502 문구, 저장 형식(JSON).
+- 2026-12-01(sihyeon PC): 9장 공지 관리(작성·수정·삭제) 구현에 맞춰 확정. 요청·응답 모양(201·200·204), 수정도 세 칸 모두, 입력 검사와 오류 칸, 실제 삭제, 목록·상세는 8장 공개 API를 그대로 씀.
+- 2026-12-01(sihyeon PC): 2장 마이페이지 W-17 구현에 맞춰 확정. 마이페이지 내 정보 `GET /api/members/me/profile` 추가(이메일·가입일), 닉네임 변경 응답·같은 닉네임은 200, 비밀번호 변경 오류 칸(`newPassword`·`newPasswordConfirm`, 현재 비밀번호 불일치는 errors 없는 400), 내가 쓴 글·내 댓글 응답 모양·`size` 15·30·50·삭제된 글과 댓글 제외, 조회는 `member` 패키지.
+- 2026-12-01(sihyeon PC): 9장 관리자 1차(신고 처리·반려, 글·댓글 삭제, 방 폐쇄, 회원·글·댓글·방 표) 구현에 맞춰 확정. 응답 모양, 기본 페이지 크기 20, 이미 처리된 대상은 다시 해도 204, 처리 대기가 아닌 신고는 400, 폐쇄 시 ROOM_CLOSED 시스템 메시지.
+- 2026-12-01(sihyeon PC): 8장 신고·공지 구현에 맞춰 확정. 신고 응답 모양, 기타 내용·대상 확인(없거나 삭제된 대상 404, 내 글·댓글 400, 종료·폐쇄된 방은 신고 가능), 중복은 유니크 키로 409. 공지 목록은 페이지 번호·본문 없음, `display` 선택·`BOTH` 포함, 상세 모양.
+- 2026-12-01(sihyeon PC): 6장 독서 노트 구현에 맞춰 확정. 노트 한 건 응답 모양(작품 정보·출처 방), 목록은 무한 스크롤, 입력 규칙, 서재에 없는 책에도 작성 가능, 빠른 메모는 참여 중인 방·같은 작품만, 남의 노트는 404.
 - 2026-12-01(5): 3장 `GET /api/works/{workId}/rooms` 구현에 맞춰 확정(진행 중인 방만, 인기순, 없는 작품 404).
 - 2026-12-01(4): 4.2 실시간 채팅 구현에 맞춰 확정. 구독 주소로 오는 모양(`event` 포함), 보낸 사람도 같은 구독으로 받음, 보내기 오류 코드, 연결·구독 거부는 ERROR 프레임(`message` = 오류 코드, 본문 = 오류 JSON, 연결 닫힘), 보내기는 `/app/**`만·구독은 주소 전체 비교. 4.1 입장 순서를 "구독 → 메시지 불러오기"로 바로잡음(반대 순서는 그사이 메시지를 놓침).
 - 2026-12-01(3): 4.1 메시지 불러오기(`size` 1~100, 관리자는 DB 권한 기준, 나간 사람은 403), 참여자 목록 응답 모양(제안), 방 설정 변경(보낸 값만, 태그는 통째로, 종료된 방 409, 빈 요청은 변경 없음), 방 종료(204, 참여자는 남아 읽기) 구현에 맞춰 확정.

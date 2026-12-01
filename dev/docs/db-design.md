@@ -249,8 +249,8 @@
 | id | BIGINT | PK | |
 | member_id | BIGINT | NOT NULL, FK → member | |
 | work_id | BIGINT | NOT NULL, FK → work | |
-| content | TEXT | NOT NULL | AI 응답(관점·읽는 법·질문). 형식은 (미확정) |
-| created_at | DATETIME(6) | NOT NULL | 마지막 생성 시각 |
+| content | TEXT | NOT NULL | AI 응답(관점·읽는 법·질문). JSON 글 `{"perspectives":[{"title","description"}],"howToRead","questions":[]}` (2026-12-01, api-spec.md 6장) |
+| created_at | DATETIME(6) | NOT NULL | 마지막 생성 시각(다시 만들면 바뀜, 엔티티가 직접 채움) |
 
 유니크: `(member_id, work_id)`. 다시 생성하면 같은 줄을 덮어씁니다(제안).
 
@@ -427,6 +427,7 @@ erDiagram
 
 ## 변경 이력
 
+- 2026-12-01(sihyeon PC): `reread_guide.content` 저장 형식을 JSON으로 정함(테이블 변경 없음). 8장 미확정 줄 정리는 합친 뒤.
 - 2026-12-01(2): 7장에 방 설정 변경·방장 종료 묶음 추가(테이블 변경 없음).
 - 2026-12-01: ④ 대화방 BE(목록·카드·개설·입장·나가기) 구현. 방 제목 입력 1~30자, 7장에 입장 묶음과 방 행 잠금 추가, 나가며 종료될 때 `owner_id`를 비움(테이블 변경 없음).
 - 2026-11-30(⑤ 서재): 7장에 서재 변경의 행 잠금, `sort_order`·`spine_color` 값 규칙, `shelf_item`은 꾸미기에서 채운다는 점 추가(테이블 변경 없음).

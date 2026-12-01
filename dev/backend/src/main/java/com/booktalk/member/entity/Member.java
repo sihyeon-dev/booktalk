@@ -49,4 +49,14 @@ public class Member extends BaseTimeEntity {
     public static Member join(String email, String encodedPassword, String nickname) {
         return new Member(email, encodedPassword, nickname);
     }
+
+    /** 닉네임 변경 (prd.md 4.1 마이페이지). 형식·중복은 요청 DTO와 MemberService가 확인한다. */
+    public void changeNickname(String nickname) {
+        this.nickname = nickname;
+    }
+
+    /** 비밀번호 변경. BCrypt로 바꾼 값을 받는다. 현재 비밀번호 확인은 MemberService가 한다. */
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
+    }
 }
