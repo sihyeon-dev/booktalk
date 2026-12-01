@@ -31,6 +31,7 @@ backendPrd/
 - 제품 정의(기능, 권한, 화면, 데이터 모델)의 기준 문서는 `dev/docs/prd.md`입니다. school 쪽 문서는 이를 경로로 참조하고 복사하지 않습니다.
 - **커밋은 [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md)를 따릅니다.** 형식은 `<타입>(<범위>): <한국어 제목>`이고, `dev/`와 `school/` 변경은 커밋을 나눕니다.
 - **`main`에는 PR로만 올립니다(GitHub Flow).** 작업을 시작하면 `git switch main` → `git pull --ff-only`로 최신을 받고 작업 브랜치(`<이름>/<타입>-<범위>-<설명>`, 예: `sihyeon/feat-be-stats`)를 땁니다. `<이름>`은 `hostname`이 `DESKTOP-5LOEJIJ`면 `sihyeon`, `DESKTOP-N7S53BG`면 `hyunbin`입니다. `main`에 직접 커밋·push하지 않습니다([COMMIT_CONVENTION.md](COMMIT_CONVENTION.md) 8·10장).
+- **사용자가 "이어서", "다음 작업"처럼만 말해도** [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md) 10장 순서로 진행합니다: 열린 PR 확인 → `dev/docs/plan.md` 0장 "다음 할 일"에서 상대 PR과 겹치지 않는 작업 고르기 → 최신 `main`에서 브랜치 → 초안 PR로 작업을 잡았다고 알림 → 작업 → 리뷰 요청.
 - **작업 단위가 끝나면 묻지 않고 커밋 → 브랜치 push → PR 열기까지 합니다. merge는 사람이 합니다.** 작업 단위는 `dev/docs/plan.md`의 묶음 항목 하나(예: ⑧ 통계), 또는 school 작업 하나(문서 하나 작성·노션 반영 하나)입니다. 절차는 [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md) 10·11장(충돌·빌드 실패 시 멈추고 보고). 내가 만들지 않은 미커밋 변경과 편집 중인 Word 파일은 사용자가 말하지 않으면 함께 커밋하지 않습니다.
 - 두 폴더에 걸친 새 문서를 만들면 해당 폴더 `CLAUDE.md`의 라우팅 표에 한 줄을 추가합니다.
 - **CLAUDE.md 안내는 실제 구조와 항상 맞춥니다.** 폴더·문서를 만들거나 지우거나 옮기면, 그 작업 범위와 상관없이 같은 작업에서 루트·`dev/`·`school/`의 `CLAUDE.md`(폴더 구조, 라우팅 표)를 함께 고칩니다. 작업이 끝날 때 Stop 훅(`.claude/hooks/check-claude-md.mjs`)이 하위 폴더 누락, "아직 없음"으로 적힌 기존 폴더, 라우팅에 없는 `dev/docs` 문서, 끊어진 링크를 검사해 어긋나면 고치게 합니다. 직접 확인: `node .claude/hooks/check-claude-md.mjs --report`

@@ -119,14 +119,16 @@ git config commit.template .gitmessage
 
 ## 10. Claude의 작업 흐름 (시작 → PR까지 자동)
 
-사람이 따로 말하지 않아도 Claude는 작업마다 아래 순서를 따릅니다. 커밋·push·PR 열기까지는 묻지 않고 하고, merge는 사람이 합니다(8장).
+사람이 "이어서", "다음 작업 해 줘"처럼만 말해도 Claude는 작업마다 아래 순서를 따릅니다. 커밋·push·PR 열기까지는 묻지 않고 하고, merge는 사람이 합니다(8장).
 
 **작업을 시작할 때**
 
 1. `git status`와 현재 브랜치를 확인합니다.
    - 미커밋 변경이 있으면 멈추고 사용자에게 알립니다(남의 작업일 수 있음).
    - 지금 브랜치가 아직 merge되지 않은 작업 브랜치이고 그 작업을 이어 하는 중이면, 그 브랜치에서 계속합니다.
-2. 새 작업이면 최신 `main`을 받아 브랜치를 땁니다.
+   - `gh pr list`로 열린 PR(초안 포함)을 봅니다. 내 PR이 열려 있으면 그 작업을 이어 합니다.
+2. 할 일을 고릅니다. 사람이 작업을 말하지 않았으면 `dev/docs/plan.md` 0장 "다음 할 일"에서 위에서부터 고르되, **상대가 연 PR(초안 포함)과 같은 묶음·파일은 건너뜁니다.** 고를 것이 애매하면 사람에게 묻습니다.
+3. 최신 `main`을 받아 브랜치를 땁니다.
 
    ```powershell
    git switch main
@@ -134,22 +136,27 @@ git config commit.template .gitmessage
    git switch -c sihyeon/feat-be-stats
    ```
 
-3. 전에 쓰던 작업 브랜치의 PR이 merge되었으면(`gh pr view <브랜치> --json state`가 `MERGED`) 로컬 브랜치를 지웁니다(`git branch -D <브랜치>`). Squash merge라 `git branch -d`로는 지워지지 않습니다. merge되지 않은 브랜치는 지우지 않습니다.
+4. 전에 쓰던 작업 브랜치의 PR이 merge되었으면(`gh pr view <브랜치> --json state`가 `MERGED`) 로컬 브랜치를 지웁니다(`git branch -D <브랜치>`). Squash merge라 `git branch -d`로는 지워지지 않습니다. merge되지 않은 브랜치는 지우지 않습니다.
+5. **작업을 잡았다고 바로 알립니다.** 첫 커밋(예: `plan.md` 0장 "지금 하던 일"에 이 작업 적기)을 만들고 push한 뒤 **초안 PR**(`gh pr create --draft --base main`)을 엽니다. 상대 PC의 Claude가 2번에서 이 초안을 보고 같은 작업을 피합니다. 한도가 차서 다른 계정이 이어 받을 때도 이 PR이 출발점입니다.
+
+**작업 중**
+
+6. 의미 있는 단위마다 커밋하고 브랜치를 push해 둡니다(같은 초안 PR에 쌓임).
 
 **작업이 끝났을 때**
 
-4. `git status`로 비밀 값(6장)·빌드 결과물이 없는지 확인합니다.
-5. 이번 작업에서 바꾼 파일만 경로를 지정해 `git add`합니다(`git add -A`·`git add .` 금지). 내가 만들지 않은 미커밋 변경과 편집 중인 Word 파일은 사용자가 말하지 않으면 넣지 않습니다.
-6. 1~5장 규칙대로 범위별로 나눠 커밋합니다. 코드가 바뀌었으면 커밋 전에 빌드·테스트가 통과해야 합니다(`./gradlew test`, `npm run build`·`npm run lint`).
-7. 그사이 `main`이 바뀌었으면 받아 옵니다: `git fetch origin` → `git rebase origin/main`. 충돌이 나면 `git rebase --abort`로 되돌리고 멈춰서 사용자에게 알립니다(마음대로 한쪽을 버리지 않음). 이미 push한 브랜치를 rebase했으면 `git push --force-with-lease`로만 올립니다(`--force` 금지).
-8. `git push -u origin <브랜치>` 후 `gh pr create --base main`으로 PR을 엽니다(11장).
-9. 답변 끝에 PR 링크와 CI 상태를 알리고, merge는 사람이 한다고 안내합니다.
+7. `git status`로 비밀 값(6장)·빌드 결과물이 없는지 확인합니다.
+8. 이번 작업에서 바꾼 파일만 경로를 지정해 `git add`합니다(`git add -A`·`git add .` 금지). 내가 만들지 않은 미커밋 변경과 편집 중인 Word 파일은 사용자가 말하지 않으면 넣지 않습니다.
+9. 1~5장 규칙대로 범위별로 나눠 커밋합니다. 코드가 바뀌었으면 커밋 전에 빌드·테스트가 통과해야 합니다(`./gradlew test`, `npm run build`·`npm run lint`). `plan.md` 2장 체크와 0장 갱신도 같은 브랜치에서 합니다.
+10. 그사이 `main`이 바뀌었으면 받아 옵니다: `git fetch origin` → `git rebase origin/main`. 충돌이 나면 `git rebase --abort`로 되돌리고 멈춰서 사용자에게 알립니다(마음대로 한쪽을 버리지 않음). 이미 push한 브랜치를 rebase했으면 `git push --force-with-lease`로만 올립니다(`--force` 금지).
+11. push한 뒤 PR 제목·설명을 11장대로 채우고(`gh pr edit`) **초안을 리뷰 요청으로 바꿉니다**(`gh pr ready`).
+12. 답변 끝에 PR 링크와 CI 상태를 알리고, merge는 사람이 한다고 안내합니다.
 
 **merge된 뒤**
 
-10. 다음 작업을 시작할 때 1~3번이 최신 `main`을 받아 오므로 따로 할 일은 없습니다. 다른 PC도 작업을 시작할 때 같은 순서로 받아 옵니다.
+13. 다음 작업을 시작할 때 1~4번이 최신 `main`을 받아 오고 끝난 브랜치를 정리하므로 따로 할 일은 없습니다. 다른 PC도 작업을 시작할 때 같은 순서로 받아 옵니다.
 
-`gh`(GitHub CLI)가 PC에 있어야 합니다. 없으면 `winget install --id GitHub.cli`로 설치하고 새 터미널에서 `gh auth login`을 한 번 실행합니다(로그인은 사람이 합니다).
+`gh`(GitHub CLI)가 PC에 있어야 합니다. 없으면 `winget install --id GitHub.cli`로 설치하고 새 터미널에서 `gh auth login`을 한 번 실행합니다(로그인은 사람이 합니다). 설치 직후 이미 열려 있던 터미널·앱에서는 `gh`가 안 잡힐 수 있으니 `"C:\Program Files\GitHub CLI\gh.exe"` 전체 경로로 부르거나 앱을 다시 엽니다.
 
 ## 11. PR 쓰는 법
 
@@ -171,6 +178,8 @@ git config commit.template .gitmessage
 CI가 빨간색이면 merge하지 않고 같은 브랜치에서 고쳐 다시 push합니다. 실패 로그는 PR의 **Checks** 탭 또는 `gh pr checks`로 봅니다.
 
 ## 변경 이력
+
+- 2026-12-01: 10장 보완. "이어서"만으로 돌아가도록 할 일 고르는 단계(plan.md 0장, 상대 PR과 겹치지 않기) 추가, 시작하자마자 초안 PR로 작업을 잡고 끝나면 `gh pr ready`, `gh` 설치 직후 전체 경로 안내
 
 - 2026-12-01: 나눠 하기 기간 종료(두 브랜치를 `main`에 합침). 8장을 GitHub Flow(작업별 브랜치 `<이름>/<타입>-<범위>-<설명>` + PR, 사람이 Squash merge)로, 10장을 시작(최신 `main`에서 브랜치)부터 PR 열기까지의 Claude 작업 흐름으로 다시 씀. 11장 PR 쓰는 법, 12장 CI 추가(사용자 결정). 예전에 PR 방식을 되돌린 이유(`gh` 없음, 사람 확인 없음)는 `gh` 설치와 사람 merge로 해결
 
