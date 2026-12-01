@@ -403,6 +403,8 @@ erDiagram
 | 대화방 개설 | `work`·`edition` 없으면 추가 + `chat_room` + `chat_room_tag` + `chat_participant`(방장) + 시스템 메시지 |
 | 대화방 입장 | (방 행 잠금) 정원 확인 + `chat_participant` 추가 또는 같은 줄 `joined_at` 갱신·`left_at` 비움 + 시스템 메시지 |
 | 대화방 나가기 | (방 행 잠금) `chat_participant.left_at` + (방장이면) `chat_room.owner_id` 위임 + 시스템 메시지, 남은 사람이 없으면 `chat_room.status = ENDED`·`owner_id = NULL` |
+| 방 설정 변경 | (방 행 잠금) 방장 확인 + 최대 인원 ≥ 참여자 수 확인 + `chat_room` 제목·인원 + (`tags`를 보내면) `chat_room_tag` 모두 지우고 다시 추가 + 시스템 메시지 |
+| 방 종료(방장) | (방 행 잠금) `chat_room.status = ENDED` + 시스템 메시지. 참여자 줄은 그대로 둠 |
 | 메시지 보내기 | `chat_message` 추가 + `chat_room.last_message_at` |
 | 게시글 추천 | `post_like` 추가 + `post.like_count` |
 | 댓글 작성·삭제 | `comment` + `post.comment_count` |
@@ -422,6 +424,7 @@ erDiagram
 
 ## 변경 이력
 
+- 2026-12-01(2): 7장에 방 설정 변경·방장 종료 묶음 추가(테이블 변경 없음).
 - 2026-12-01: ④ 대화방 BE(목록·카드·개설·입장·나가기) 구현. 방 제목 입력 1~30자, 7장에 입장 묶음과 방 행 잠금 추가, 나가며 종료될 때 `owner_id`를 비움(테이블 변경 없음).
 - 2026-11-30: ③ 책 BE 구현. 2장 정규화 규칙을 실제 카카오 데이터로 검증해 보완(한글·영문만 → 글자·숫자 남기기, 닫히지 않은 괄호, NFKC, 길이 제한, 콜론 뒤 부제는 지우지 않음과 그 이유, 받아들인 한계). `edition.isbn13`은 유효한 ISBN13만(검사 숫자), 판본 값 정리 규칙 추가. 7장에 작품·판본 추가만 별도 트랜잭션인 이유 추가(테이블 변경 없음).
 
