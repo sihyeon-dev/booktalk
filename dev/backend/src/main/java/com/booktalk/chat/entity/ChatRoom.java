@@ -120,4 +120,13 @@ public class ChatRoom extends BaseTimeEntity {
         this.status = RoomStatus.ENDED;
         this.owner = null;
     }
+
+    /** 관리자 폐쇄 (prd.md 4.8). 종료된 방도 폐쇄로 바꿀 수 있다. 참여자는 남아 지난 메시지를 읽는다. */
+    public void closeByAdmin() {
+        this.status = RoomStatus.CLOSED;
+    }
+
+    public boolean isClosed() {
+        return status == RoomStatus.CLOSED;
+    }
 }

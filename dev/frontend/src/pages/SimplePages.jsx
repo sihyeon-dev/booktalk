@@ -18,10 +18,8 @@ export function MyPage() {
   return <SimplePage title="마이페이지" description="내 정보 수정과 활동 내역은 후순위 작업에서 연결합니다." />
 }
 
-/** 관리자 페이지 W-18 (관리자 전용) */
-export function AdminPage() {
-  return <SimplePage title="관리자 페이지" description="신고 처리와 회원 조회는 ⑦ 관리자 작업에서 연결합니다." />
-}
+/** 관리자 페이지 W-18 (관리자 전용). 화면은 AdminPage.jsx, router.jsx는 그대로 여기서 가져간다. */
+export { AdminPage } from './AdminPage'
 
 export function NotFoundPage() {
   return <SimplePage title="없는 화면입니다" description="주소를 확인하거나 위 메뉴에서 화면을 골라 주세요." />

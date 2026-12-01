@@ -77,4 +77,15 @@ public class Report extends BaseCreatedEntity {
                                  ReportReason reason, String detail) {
         return new Report(reporter, targetType, targetId, reason, detail);
     }
+
+    public boolean isPending() {
+        return status == ReportStatus.PENDING;
+    }
+
+    /** 관리자 반려. 이 신고 한 건만 바뀐다(같은 대상의 다른 신고는 그대로). */
+    public void reject(Member admin) {
+        this.status = ReportStatus.REJECTED;
+        this.processedBy = admin;
+        this.processedAt = LocalDateTime.now();
+    }
 }

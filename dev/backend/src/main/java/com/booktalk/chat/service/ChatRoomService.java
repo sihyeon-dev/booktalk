@@ -253,6 +253,21 @@ public class ChatRoomService {
     }
 
     /**
+     * 관리자 폐쇄 (api-spec.md 9장). 관리자 여부는 Security 경로 규칙과 admin 서비스가 확인한다.
+     * 이미 폐쇄된 방이면 아무것도 하지 않고 false를 돌려준다(신고 처리를 다시 해도 실패하지 않게).
+     */
+    @Transactional
+    public boolean closeByAdmin(Long roomId) {
+        ChatRoom room = lockRoom(roomId);
+        if (room.isClosed()) {
+            return false;
+        }
+        room.closeByAdmin();
+        sendSystemMessage(room, "관리자가 대화방을 폐쇄했습니다.", RoomEvent.ROOM_CLOSED);
+        return true;
+    }
+
+    /**
      * 메시지 보내기 (api-spec.md 4.2, STOMP). 저장 + 방의 최근 메시지 시각 갱신을 한 트랜잭션에서 하고,
      * 커밋 뒤 발행은 ChatMessageCreatedEvent를 받은 쪽이 한다.
      * 방 행을 먼저 잠근다. 잠그지 않으면 두 사람이 동시에 보낼 때, 메시지 INSERT가 외래 키 확인으로 방 행에 공유 잠금을

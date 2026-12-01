@@ -707,6 +707,30 @@
 - 관리자가 글·댓글을 직접 지우거나 방을 폐쇄하면 그 대상의 대기 중 신고도 함께 `RESOLVED`가 됩니다(prd.md 4.8, 제안). 신고 처리(`resolve`)도 같은 삭제·폐쇄 동작을 씁니다.
 - 관리자 행위는 모두 로그에 남깁니다(개발_적용_가이드.md 7장).
 
+**관리자 1차** 구현(2026-12-01, 공지 작성·수정·삭제 제외) 확정 내용:
+
+```json
+// GET /api/admin/reports?status=PENDING&targetType=POST&page=0&size=20  → 페이지 번호 방식(1.3)
+{ "items": [{ "reportId": 18, "targetType": "POST", "targetId": 99,
+    "target": { "text": "글 제목(댓글이면 내용 앞 80자)", "writerNickname": "작성자(방이면 방장, 없으면 null)",
+                "state": "ACTIVE", "postId": 99 },
+    "sameTargetCount": 2, "reason": "SPAM", "detail": null, "status": "PENDING", "reporterNickname": "신고자",
+    "createdAt": "2026-12-01T13:06:00", "processedByNickname": null, "processedAt": null }],
+  "page": 0, "size": 20, "totalElements": 1, "totalPages": 1 }
+// GET /api/admin/members → items: { memberId, email, nickname, role, createdAt }
+// GET /api/admin/posts → items: { postId, category, title, writerNickname, commentCount, createdAt, deletedAt }
+// GET /api/admin/comments → items: { commentId, postId, postTitle, content, writerNickname, createdAt, deletedAt }
+// GET /api/admin/rooms → items: { roomId, title, bookTitle, ownerNickname, participantCount, maxMembers, status, createdAt, lastMessageAt }
+```
+
+- 표는 모두 최신순(id 내림차순)이고 `page`는 0~100000, `size`는 1~50(기본 20)입니다. 범위를 벗어나면 `400 INVALID_INPUT`.
+- 신고 목록 `status`는 기본 `PENDING`(`RESOLVED`·`REJECTED` 선택), `targetType`은 빼면 전체입니다. `target.state`는 방이면 `OPEN`·`ENDED`·`CLOSED`, 글·댓글이면 `ACTIVE`·`DELETED`이고, `target.postId`는 화면에서 글 상세로 갈 때 씁니다(댓글이면 달린 글). `sameTargetCount`는 같은 대상의 신고 수(상태 무관)입니다. 대상 요약과 건수는 한 페이지의 대상 id를 모아 종류별로 한 번씩 읽습니다.
+- 검색: 회원은 닉네임·이메일, 게시글은 제목·작성자 닉네임, 댓글은 내용·작성자 닉네임, 대화방은 방 제목·책 제목. 대화방 `status`는 빼면 전체. 글·댓글 표에는 삭제된 것도 나오고(`deletedAt`), 대화방의 `ownerNickname`은 전원 퇴장으로 끝난 방이면 `null`입니다.
+- 처리·반려·삭제·폐쇄는 모두 `204 No Content`입니다. 처리(`resolve`)는 대상이 방이면 폐쇄, 글·댓글이면 삭제하고 **같은 대상의 대기 중 신고를 모두** `RESOLVED`(처리자·처리 시각 기록)로 바꿉니다. 반려(`reject`)는 그 신고 한 건만 `REJECTED`로 바꾸고 대상은 그대로 둡니다.
+- **이미 지운 글·댓글, 이미 폐쇄한 방**을 다시 지우거나 폐쇄해도 `204`입니다. 대상은 그대로 두고 남은 대기 중 신고만 처리 완료로 바꿉니다(신고가 여러 건 쌓인 대상을 처리하거나 두 관리자가 겹쳐 처리해도 한쪽이 오류를 보지 않게). 없는 신고·글·댓글·방은 `404 NOT_FOUND`, 처리 대기가 아닌 신고를 다시 처리·반려하면 `400 INVALID_INPUT`("이미 처리된 신고입니다.")입니다. 새 오류 코드는 만들지 않았습니다.
+- 댓글 삭제는 글의 댓글 수를 하나 줄입니다(글이 이미 지워졌으면 그대로). 방 폐쇄는 상태를 `CLOSED`로 바꾸고 시스템 메시지("관리자가 대화방을 폐쇄했습니다.")를 `event: "ROOM_CLOSED"`로 보냅니다(4.2). 종료(`ENDED`)된 방도 폐쇄할 수 있고, 참여자는 지난 메시지를 계속 읽습니다.
+- 글·댓글의 관리자 조회·삭제 쿼리는 `post` 패키지와 따로 `admin` 패키지 저장소에 둡니다(삭제된 행도 보여야 하고, 본인 글 기준으로 바뀌는 `post` 쪽 쿼리에 영향을 주지 않게).
+
 ## 10. 권한 한눈에 보기 (Spring Security 설정용)
 
 | 구분 | 경로 |
@@ -735,6 +759,7 @@
 
 ## 변경 이력
 
+- 2026-12-01(sihyeon PC): 9장 관리자 1차(신고 처리·반려, 글·댓글 삭제, 방 폐쇄, 회원·글·댓글·방 표) 구현에 맞춰 확정. 응답 모양, 기본 페이지 크기 20, 이미 처리된 대상은 다시 해도 204, 처리 대기가 아닌 신고는 400, 폐쇄 시 ROOM_CLOSED 시스템 메시지.
 - 2026-12-01(sihyeon PC): 8장 신고·공지 구현에 맞춰 확정. 신고 응답 모양, 기타 내용·대상 확인(없거나 삭제된 대상 404, 내 글·댓글 400, 종료·폐쇄된 방은 신고 가능), 중복은 유니크 키로 409. 공지 목록은 페이지 번호·본문 없음, `display` 선택·`BOTH` 포함, 상세 모양.
 - 2026-12-01(sihyeon PC): 6장 독서 노트 구현에 맞춰 확정. 노트 한 건 응답 모양(작품 정보·출처 방), 목록은 무한 스크롤, 입력 규칙, 서재에 없는 책에도 작성 가능, 빠른 메모는 참여 중인 방·같은 작품만, 남의 노트는 404.
 - 2026-12-01(5): 3장 `GET /api/works/{workId}/rooms` 구현에 맞춰 확정(진행 중인 방만, 인기순, 없는 작품 404).

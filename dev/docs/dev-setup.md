@@ -190,6 +190,7 @@ cd dev; npm create vite@latest frontend -- --template react
 | `styles/` | `tokens.css`·`components.css`(디자인 시스템 사본, 손대지 않음), `layout.css`(북톡 화면 틀과 보완 규칙), `shelf.css`(서재 화면 규칙, 서재 화면·팝업이 불러옴) (design-system.md 4장) |
 | 커뮤니티(⑥) | `api/posts.js`, `pages/CommunityPage.jsx`(W-08)·`PostDetailPage.jsx`(W-09)·`PostWritePage.jsx`(W-10), `components/community/`(글 표, 댓글, 책 고르기, 목록 조건 `listParams.js`), `styles/community.css`. 여러 화면이 쓸 `components/Pagination.jsx`·`ConfirmDialog.jsx` |
 | 신고·공지(⑦) | `api/reports.js`·`notices.js`, `components/report/`(`ReportButton`: 신고 버튼 + 팝업 W-07, 비회원은 로그인 안내. 대화방·글 상세·댓글이 함께 씀), `components/notice/NoticeWidget.jsx`(홈 오른쪽 공지사항, 제목을 누르면 본문 팝업), `styles/report.css` |
+| 관리자(⑦) | `api/admin.js`, `pages/AdminPage.jsx`(W-18, 탭은 `?tab=`, `SimplePages`가 다시 내보내 `router.jsx`는 그대로), `components/admin/`(신고·회원·게시글·댓글·대화방 탭, 버튼형 페이지 번호·검색·필터 부품 `adminParts.jsx`, 목록 상태 `useAdminList.js`), `styles/admin.css` |
 
 | 화면 경로 | 레이아웃 | 권한 |
 |---|---|---|
@@ -233,6 +234,7 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 변경 이력
 
+- 2026-12-01(sihyeon PC): 5장 프론트 폴더 표에 관리자(⑦) 줄 추가.
 - 2026-12-01(sihyeon PC): 5장 프론트 폴더 표에 신고·공지(⑦) 줄 추가.
 - 2026-12-01: ④ 대화방 FE 반영. `chat/` 폴더, `api/rooms.js`, `Modal`, 화면 경로 `/rooms/:roomId`(회원), 홈 목록 조건 주소.
 - 2026-11-30(⑤ 서재): 5장에 드래그 라이브러리를 쓰지 않기로 한 이유, 5.2에 서재 파일 추가.
