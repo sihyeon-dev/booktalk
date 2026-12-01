@@ -196,6 +196,24 @@ class ChatStompTest {
     }
 
     /**
+     * 연결이 거부될 때 받은 ERROR 프레임(ERROR:코드)을 돌려준다. 서버는 ERROR를 보낸 뒤 바로 연결을 끊는데,
+     * 느린 환경(CI)에서는 클라이언트가 연결 끊김(TRANSPORT:...)을 ERROR보다 먼저 알릴 수 있어 끊김은 건너뛴다.
+     */
+    private static String nextError(BlockingQueue<String> queue) throws InterruptedException {
+        List<String> skipped = new ArrayList<>();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
+        while (true) {
+            long left = deadline - System.nanoTime();
+            String value = left > 0 ? queue.poll(left, TimeUnit.NANOSECONDS) : null;
+            assertThat(value).as("%d초 안에 ERROR 프레임이 와야 한다 (건너뛴 이벤트: %s)", WAIT_SECONDS, skipped).isNotNull();
+            if (!value.startsWith("TRANSPORT:")) {
+                return value;
+            }
+            skipped.add(value);
+        }
+    }
+
+    /**
      * 이 방 주소의 구독이 브로커에 count개 등록될 때까지 기다린다. 구독은 스레드 풀에서 처리되므로
      * 클라이언트가 SUBSCRIBE를 보낸 직후에는 아직 등록 전일 수 있다.
      */
@@ -312,18 +330,18 @@ class ChatStompTest {
         Connection stranger = connect(support.member());
         subscribe(stranger.session(), "/topic/rooms/" + roomId);
 
-        assertThat(next(stranger.events().errors)).isEqualTo("ERROR:NOT_PARTICIPANT");
+        assertThat(nextError(stranger.events().errors)).isEqualTo("ERROR:NOT_PARTICIPANT");
     }
 
     @Test
     void 허용되지_않은_주소의_구독과_topic으로_직접_보내기는_거부된다() throws Exception {
         Connection b = connect(reader);
         subscribe(b.session(), "/queue/errors-user" + b.session().getSessionId());
-        assertThat(next(b.events().errors)).isEqualTo("ERROR:FORBIDDEN");
+        assertThat(nextError(b.events().errors)).isEqualTo("ERROR:FORBIDDEN");
 
         Connection a = connect(owner);
         send(a.session(), "/topic/rooms/" + roomId, "{\"content\":\"서버를 거치지 않은 메시지\"}");
-        assertThat(next(a.events().errors)).isEqualTo("ERROR:FORBIDDEN");
+        assertThat(nextError(a.events().errors)).isEqualTo("ERROR:FORBIDDEN");
     }
 
     @Test
