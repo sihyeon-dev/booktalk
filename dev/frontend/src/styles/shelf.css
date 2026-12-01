@@ -509,3 +509,121 @@
 .shelf-view-rooms .bt-room .bt-mat {
   display: none;
 }
+
+/* ── 다른 사람의 서재 W-14: 좋아요·방명록 ── */
+.shelf-liked,
+.shelf-liked:hover {
+  background: var(--cloth-soft);
+  border-color: var(--cloth);
+  color: var(--cloth);
+}
+
+/* 누른 상태는 하트를 채운다(bt-icon은 fill: none) */
+.shelf-liked .bt-icon {
+  fill: currentColor;
+}
+
+.shelf-guestbook {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-7);
+}
+
+.shelf-guestbook-count {
+  color: var(--cloth);
+}
+
+.shelf-guestbook-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* bt-input(한 줄, 44px)을 두 줄 입력칸으로 */
+.bt-input.shelf-guestbook-input {
+  flex: none;
+  width: 100%;
+  height: auto;
+  padding: var(--space-3);
+  line-height: 24px;
+  resize: vertical;
+}
+
+.shelf-guestbook-input:read-only {
+  cursor: pointer;
+}
+
+.shelf-guestbook-form .bt-help {
+  margin: 0;
+}
+
+.shelf-guestbook-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shelf-guestbook-length {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-guestbook-empty {
+  margin: 0;
+  padding: var(--space-5) 0;
+  text-align: center;
+  font-size: 15px;
+  color: var(--ink-muted);
+}
+
+.shelf-guestbook-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.shelf-guestbook-item {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.shelf-guestbook-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+.shelf-guestbook-writer {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.shelf-guestbook-time {
+  font-size: 13px;
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-guestbook-delete {
+  margin-left: auto;
+}
+
+.shelf-guestbook-content {
+  margin: var(--space-1) 0 0;
+  font-size: 15px;
+  line-height: 24px;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.shelf-guestbook .bt-pages {
+  justify-content: center;
+}

@@ -8,8 +8,10 @@ import { AsideExtra } from '../components/AsideExtra'
 import { AddBookModal } from '../components/shelf/AddBookModal'
 import { Bookcase } from '../components/shelf/Bookcase'
 import { BookPanel } from '../components/shelf/BookPanel'
+import { Guestbook } from '../components/shelf/Guestbook'
 import { ShelfBookView } from '../components/shelf/ShelfBookView'
 import { ShelfCard } from '../components/shelf/ShelfCard'
+import { ShelfLikeButton } from '../components/shelf/ShelfLikeButton'
 import { useMyShelf } from '../components/shelf/useMyShelf'
 import { useToast } from '../components/toastContext'
 import '../styles/shelf.css'
@@ -148,6 +150,7 @@ function LoadingStatus() {
 /**
  * 다른 사람의 서재 W-14 (공통 레이아웃, 누구나, prd.md 4.5): 성장 단계·통계와 책장을 읽기 전용으로 보여 준다.
  * 책등을 누르면 오른쪽에 읽기 전용 책 패널. 비공개 서재는 주인·관리자가 아니면 "비공개 서재입니다".
+ * 아래에는 방명록, 머리에는 좋아요(본인 서재 제외). 좋아요를 누르면 통계의 "받은 좋아요"도 함께 바뀐다.
  */
 export function OtherShelfPage() {
   const { shelfId } = useParams()
@@ -170,6 +173,12 @@ export function OtherShelfPage() {
   const loaded = result.key === requestKey
   const { shelf, books, error } = loaded ? result : { shelf: null, books: [], error: null }
   const selected = books.find((b) => b.shelfBookId === selectedId) ?? null
+
+  function applyLike({ liked, likeCount }) {
+    setResult((r) =>
+      r.shelf ? { ...r, shelf: { ...r.shelf, liked, stats: { ...r.shelf.stats, likeCount } } } : r,
+    )
+  }
 
   const back = (
     <Link className="bt-btn bt-btn-quiet bt-btn-sm shelf-back" to="/shelves">
@@ -227,10 +236,17 @@ export function OtherShelfPage() {
         <div className="bt-row">
           <span className="bt-badge bt-badge-cloth">{STAGE_LABELS[shelf.decor.stage] ?? shelf.decor.stage}</span>
           {!shelf.isPublic && <span className="bt-badge bt-badge-outline">비공개 서재</span>}
-          {shelf.mine && (
+          {shelf.mine ? (
             <Link className="bt-btn bt-btn-sm" to="/shelf">
               내 서재에서 편집하기
             </Link>
+          ) : (
+            <ShelfLikeButton
+              shelfId={shelf.shelfId}
+              liked={shelf.liked}
+              likeCount={shelf.stats.likeCount}
+              onChange={applyLike}
+            />
           )}
         </div>
       </div>
@@ -245,6 +261,7 @@ export function OtherShelfPage() {
           <Bookcase books={books} selectedId={selectedId} onSelect={setSelectedId} onMove={() => {}} moveDisabled />
         </section>
       )}
+      <Guestbook shelfId={shelf.shelfId} />
       {selected && (
         <AsideExtra>
           <ShelfBookView

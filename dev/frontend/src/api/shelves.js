@@ -67,3 +67,36 @@ export async function fetchShelfBooks(shelfId, { signal } = {}) {
   const { data } = await api.get(`/api/shelves/${shelfId}/books`, { signal })
   return data
 }
+
+// 서재 좋아요·방명록 (api-spec.md 5.2). 방명록 읽기만 누구나, 나머지는 회원.
+
+/** 좋아요(201) → { likeCount, liked: true }. 내 서재는 400 SELF_LIKE, 이미 눌렀으면 409 ALREADY_LIKED */
+export async function likeShelf(shelfId) {
+  const { data } = await api.post(`/api/shelves/${shelfId}/like`)
+  return data
+}
+
+/** 좋아요 취소(204). 누르지 않았던 서재도 그대로 성공한다. */
+export async function unlikeShelf(shelfId) {
+  await api.delete(`/api/shelves/${shelfId}/like`)
+}
+
+/**
+ * 방명록 한 페이지(최신순, page는 0부터)
+ * → { items: [{ guestbookId, writer: { memberId, nickname }, content, createdAt, deletable }], page, size, totalElements, totalPages }
+ */
+export async function fetchGuestbook(shelfId, { page = 0, size = 10 } = {}, { signal } = {}) {
+  const { data } = await api.get(`/api/shelves/${shelfId}/guestbook`, { params: { page, size }, signal })
+  return data
+}
+
+/** 방명록 작성(300자) → 방명록 한 개 */
+export async function createGuestbook(shelfId, content) {
+  const { data } = await api.post(`/api/shelves/${shelfId}/guestbook`, { content })
+  return data
+}
+
+/** 방명록 삭제(204): 작성자·서재 주인·관리자 */
+export async function deleteGuestbook(guestbookId) {
+  await api.delete(`/api/guestbook/${guestbookId}`)
+}
