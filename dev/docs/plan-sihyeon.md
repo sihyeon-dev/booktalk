@@ -1,0 +1,86 @@
+# 북톡 구현 계획 — sihyeon PC (나눠 하기 기간)
+
+> **⑦부터 두 PC가 따로 진행하고, 끝난 뒤 한 번에 합칩니다**(2026-12-01 사용자 결정). 이 문서는 **sihyeon PC(`DESKTOP-5LOEJIJ`)가 맡은 일**만 관리합니다. 상대 PC의 일은 [plan-hyunbin.md](plan-hyunbin.md), 전체 순서·완료 기준·버리는 기준은 [plan.md](plan.md) 3·4장, 기능 설명은 각 기준 문서의 장 번호로만 연결합니다.
+> 세션을 시작하면 `hostname`이 `DESKTOP-5LOEJIJ`인지 확인하고 이 문서 0장부터 봅니다. 항목을 끝내면 `[x]`로 바꾸고 0장을 갱신합니다.
+> 분담은 **백엔드 도메인(패키지) 단위**로 나눴습니다(제안). 각 PC가 대부분 새 파일을 만들게 해서 합칠 때 충돌을 줄이기 위해서입니다.
+
+## 0. 지금 상태
+
+| 항목 | 상태 |
+|---|---|
+| 작업 브랜치 | `sihyeon` (2026-12-01 `main` 최신에서 시작). 합치는 날까지 `main`에 push하지 않음(4장) |
+| 지금 하던 일 | 없음 |
+| 다음 할 일 | 시작 준비(4장) → S0 두 브라우저 실시간 채팅 확인 |
+| 합치는 날 | 두 PC가 모두 1장을 끝낸 때, 늦어도 **12/6** (plan.md 4장 기능 동결) |
+
+## 1. 맡은 일 (위에서부터)
+
+맡은 영역: **대화방(`chat`)과 새로 만드는 독서 노트(`note`)·신고(`report`)·공지(`notice`)·관리자(`admin`)**. 대화방을 이 PC에서 만들었고, 나머지는 새 패키지라 상대와 겹치지 않습니다.
+
+- [ ] **S0** ④ 마지막 확인: 일반 창 + 시크릿 창에 서로 다른 계정으로 로그인해 두 브라우저 실시간 채팅 (plan.md 4장 12/3 기준)
+- [ ] **S1** [BE·FE] 독서 노트(책 패널, 독서 노트 탭), 대화방 빠른 메모 W-15 (plan.md ⑦ 넷째 항목, api-spec 6장, prd 4.6)
+  - 노트 화면은 새 부품(예: `components/note/`)으로 만들고, `components/shelf/BookPanel.jsx`에는 **부품을 넣는 몇 줄만** 고칩니다(서재 쪽 파일은 hyunbin 영역).
+  - 내 서재의 "책장 / 독서 노트" 탭이 `ShelfPages`를 고쳐야 하면, 탭 내용은 새 부품으로 만들고 `ShelfPages`에는 넣는 줄만 씁니다.
+- [ ] **S2** [BE·FE] 신고 팝업 W-07, 공지 조회 (plan.md ⑦ 다섯째 항목, api-spec 8장, prd 4.8)
+  - 신고 버튼은 새 부품(예: `components/report/ReportButton.jsx`)으로 만들고, 대화방 화면에 붙입니다. 글 상세·댓글(`PostDetailPage` 머리, `CommentSection`)에는 **버튼을 넣는 줄만** 씁니다(hyunbin은 글 상세의 오른쪽 영역만 고침).
+  - 홈 오른쪽 공지사항 위젯은 `HomePage`에 붙입니다. 커뮤니티 "공지" 탭 연결은 합친 뒤에 합니다(5장).
+- [ ] **S3** [BE·FE] 관리자 1차: 신고 처리, 글·댓글 삭제, 대화방 폐쇄, 회원 조회 W-18 (plan.md ⑦ 여섯째 항목, api-spec 9장, prd 4.8)
+  - 글·댓글 관리 목록·삭제는 `admin` 패키지 안에 조회·삭제 코드를 따로 두고, `post` 패키지의 서비스·리포지토리는 고치지 않습니다(hyunbin이 인기글·추천글로 고치는 중). 엔티티에 이미 있는 삭제 메서드는 써도 됩니다.
+
+시간이 남으면 (plan.md ⑧, 4장 기준을 지킬 때만, 위에서부터 하나씩):
+
+- [ ] 재독 가이드 W-16 (AI 서비스 결정 필요, api-spec 6장)
+- [ ] 마이페이지 W-17 (정보 수정, 활동 내역, prd 4.1)
+- [ ] 관리자 공지 관리 (api-spec 9장)
+
+## 2. 고쳐도 되는 곳과 피할 곳
+
+| 구분 | 경로 |
+|---|---|
+| 내 영역 (자유롭게) | BE `chat`·`member`·`auth` 패키지와 새 `note`·`report`·`notice`·`admin` 패키지, 그 테스트. FE `pages/HomePage`·`ChatRoomPage`, `chat/`, 새 노트·신고·공지·관리자 화면과 부품, `api/rooms.js`와 새 `api/*.js`, `pages/SimplePages`의 관리자·마이페이지 자리 |
+| 상대 영역 (고치지 않음, 넣는 줄만 허용) | BE `book`·`library`·`post` 패키지. FE `BooksPage`·`BookDetailPage`·`ShelfPages`·`CommunityPage`·`PostDetailPage`·`PostWritePage`, `components/shelf/`·`components/community/`, `api/books.js`·`shelves.js`·`posts.js`, `styles/shelf.css`·`community.css` |
+| 둘 다 고칠 수 있는 공용 파일 | 3장 규칙대로 **덧붙이기만** |
+
+상대 영역을 꼭 고쳐야 하면 고치지 말고 5장 "합친 뒤 할 일"에 적어 둡니다.
+
+## 3. 공용 파일 규칙
+
+두 PC가 함께 고칠 수밖에 없는 파일입니다. 합칠 때 충돌은 나지만 "양쪽 다 남기기"로 바로 풀리도록 씁니다.
+
+| 파일 | 규칙 |
+|---|---|
+| `dev/docs/api-spec.md`, `db-design.md`, `architecture.md`, `dev-setup.md`, `wireframe.md`, `개발_적용_가이드.md` | 내 장(4·6·8·9장)만 고칩니다. 변경 이력은 맨 위에 한 줄 추가만. 다른 장의 문장을 다듬거나 순서를 바꾸지 않습니다 |
+| `dev/docs/plan.md` | **고치지 않습니다.** 진행은 이 문서에만 적고, plan.md 체크는 합친 뒤에 한 번에 합니다 |
+| `ErrorCode`, `SecurityConfig`, `router.jsx`, `routes.js`, `layout.css` | 목록·파일 **맨 끝에 덧붙이기만**. 기존 줄을 옮기거나 정리하지 않습니다 |
+| `school/개발기록/README.md` | 목록 맨 끝에 한 줄 추가만 |
+| DB 스키마 | **가능하면 바꾸지 않습니다**(⑦은 V1 테이블로 충분하도록 설계됨). 꼭 필요하면 이 PC는 `V10`~`V19`만 씁니다(hyunbin은 `V3`~`V9`). 합친 뒤 두 PC 모두 로컬 DB를 초기화해야 하므로 미리 알립니다(5장) |
+
+## 4. git 규칙 (나눠 하기 기간)
+
+`COMMIT_CONVENTION.md` 11장을 따릅니다. 요약:
+
+- **시작 준비** (한 번): `git fetch origin` → `git switch main` → `git pull` → `git switch sihyeon`(로컬에 없으면 `git switch -c sihyeon origin/sihyeon`) → `git merge origin/main` → `git push origin sihyeon`. 원격 `sihyeon`은 12/1 오전 규칙 실험 때 만든 것이라 최신 `main`을 받아 시작합니다.
+- 작업은 `sihyeon` 브랜치에서만 합니다. 항목 하나를 끝내면 커밋하고 **`origin/sihyeon`에 push**합니다. `main`에는 push하지 않습니다.
+- 이 기간에 `main`을 받아 오지 않습니다. 상대 진행은 `git log origin/hyunbin`으로 봅니다.
+
+## 5. 합치는 날
+
+**합치는 순서** (두 PC 중 나중에 끝난 쪽이 합침):
+
+1. 두 PC 모두 마지막 커밋을 자기 브랜치에 push하고, 각 계획 문서 0장을 "완료"로 바꿉니다.
+2. `git fetch origin` → `git switch main` → `git merge --ff-only origin/main`
+3. `git merge --no-ff origin/sihyeon` → `git merge --no-ff origin/hyunbin`. 충돌은 3장 규칙대로 양쪽을 다 남깁니다. 코드에서 같은 줄을 고친 충돌은 멈추고 두 사람이 함께 정합니다.
+4. 두 PC 중 하나라도 새 V 파일을 만들었으면 로컬 DB를 `dev/db/01_drop_all_tables.sql`로 비웁니다(데이터가 지워지므로 사용자에게 먼저 알림).
+5. `./gradlew test`, `npm run build`·`npm run lint`, 브라우저에서 두 사람 기능을 한 번씩 확인 → `git push origin main`
+6. 다른 PC는 `git switch main` → `git pull`.
+
+**합친 뒤 할 일** (두 PC의 결과가 모두 있어야 하는 일):
+
+- [ ] 홈 오른쪽에 "구경해 볼 서재" 위젯 넣기 (hyunbin의 부품 + 이 PC의 `HomePage`)
+- [ ] 커뮤니티 "공지" 탭을 공지 API에 연결 (이 PC의 공지 API + hyunbin의 `CommunityPage`)
+- [ ] 글 상세에서 관리자가 글·댓글을 지울 때 관리자 API 부르기 (이 PC의 관리자 API + hyunbin의 `PostDetailPage`)
+- [ ] plan.md ⑦·⑧ 체크와 0장을 5단계로 갱신, 이 문서와 plan-hyunbin.md를 "종료"로 표시
+
+## 변경 이력
+
+- 2026-12-01: 최초 작성(hyunbin PC에서 작성). ⑦을 도메인 단위로 나눠 이 PC는 대화방 마지막 확인과 독서 노트·신고·공지·관리자(S0~S3), 해당 ⑧ 항목, 공용 파일 규칙, 나눠 하기 기간 git 규칙, 합치는 순서 정리(분담은 제안).
