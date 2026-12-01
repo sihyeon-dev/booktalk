@@ -525,9 +525,21 @@
 - 탐색 요청 값: `sort` = `RECENT`(기본)·`LIKES`, `page` 0 이상, `size` 1~50(기본 20). 벗어나면 `400 INVALID_INPUT` + `errors[].field`. 응답은 무한 스크롤 모양(1.3).
 - 탐색 정렬: `RECENT`는 서재 갱신 시각 최신순 → id 큰 순, `LIKES`는 좋아요 수 → 갱신 시각 → id 순. 공개(`is_public`)이면서 `book_count` 1 이상인 서재만 나옵니다(인덱스 `idx_bookshelf_explore`).
 - `spinePreview`: 최근 담은 순(서재 책 id 큰 순) 5권, 각 `{ "title", "spineColor" }`. `title`은 담은 판본 제목, `spineColor`는 담을 때 정한 `#RRGGBB`. 카드 한 페이지 몫을 쿼리 한 번(서재별 순번을 매기는 창 함수)으로 읽습니다.
-- 서재 정보 `GET /api/shelves/{shelfId}`: 5.1 내 서재 정보와 같은 칸(`shelfId`, `nickname`, `isPublic`, `theme`, `stats`, `decor`)에 `liked`, `mine`을 더합니다. **`liked`는 ⑧ 서재 좋아요 전까지 항상 `false`**입니다. 내 서재를 이 주소로 열면 `mine: true`이고, 비공개여도 볼 수 있습니다.
+- 서재 정보 `GET /api/shelves/{shelfId}`: 5.1 내 서재 정보와 같은 칸(`shelfId`, `nickname`, `isPublic`, `theme`, `stats`, `decor`)에 `liked`, `mine`을 더합니다. `liked`는 ⑧ 좋아요 구현 전까지 항상 `false`였고 지금은 실제 값입니다(아래 좋아요·방명록). 내 서재를 이 주소로 열면 `mine: true`이고, 비공개여도 볼 수 있습니다.
 - 책장 `GET /api/shelves/{shelfId}/books`: 5.1 "서재 책 한 권"의 배열(꽂힌 순서). 한줄평·읽기 상태도 그대로 보입니다(공개 서재는 주인이 공개한 것).
 - 관리자 여부는 토큰이 아니라 DB의 회원 권한으로 확인합니다(토큰 발급 뒤 권한이 바뀌었을 수 있음, 대화방 메시지 조회와 같은 방식). 없는 서재는 `404 NOT_FOUND`.
+
+**구현 (2026-12-01, 좋아요·방명록, ⑧)**
+
+- 서재 정보의 `liked`는 이제 실제 값입니다: 보는 회원이 그 서재에 좋아요를 눌렀으면 `true`, 비회원·내 서재는 `false`. `stats.likeCount`와 탐색 카드 `likeCount`, `sort=LIKES`는 `bookshelf.like_count`를 씁니다.
+- 좋아요 `POST /api/shelves/{shelfId}/like`: `201 { "likeCount", "liked": true }`(바뀐 수를 바로 돌려줘 서재 정보를 다시 부르지 않음, 커뮤니티 추천과 같은 모양). 볼 수 없는 비공개 서재는 `403 PRIVATE_SHELF`, 내 서재는 `400 SELF_LIKE`, 이미 눌렀으면 `409 ALREADY_LIKED`("이미 좋아요를 누른 서재입니다."), 없는 서재 `404`.
+- 좋아요 취소 `DELETE /api/shelves/{shelfId}/like`: `204`. 누르지 않았던 서재여도 `204`(두 번 눌러도 같은 결과), 수는 0 밑으로 내려가지 않습니다. 서재가 비공개로 바뀌었어도 내가 누른 좋아요는 거둘 수 있게 공개 여부는 보지 않습니다. 없는 서재 `404`.
+- 좋아요·취소는 그 서재 행을 먼저 잠가 차례로 처리합니다. 같은 회원이 동시에 여러 번 눌러도 하나만 `201`, 나머지는 `409`입니다. 좋아요는 서재 갱신 시각을 올리지 않습니다(탐색 "최근 갱신순"은 주인이 서재를 바꾼 때만).
+- 방명록 `GET /api/shelves/{shelfId}/guestbook?page=&size=`: 페이지 번호 모양(1.3), 최신순(같은 시각이면 id 큰 순). `page` 0~100000, `size` 1~50(기본 10), 벗어나면 `400 INVALID_INPUT`. 권한은 서재 정보와 같습니다(비공개는 주인·관리자, 아니면 `403 PRIVATE_SHELF`).
+- 방명록 한 개: `{ "guestbookId", "writer": { "memberId", "nickname" }, "content", "createdAt", "deletable" }`. `deletable`은 보는 사람이 지울 수 있는지(작성자·서재 주인·관리자), 비회원은 `false`.
+- 방명록 작성 `POST /api/shelves/{shelfId}/guestbook` `{ "content" }`: 앞뒤 공백을 빼고 1~300자, 틀리면 `400 INVALID_INPUT`(`errors[].field = content`). `201` + 방명록 한 개. 볼 수 있는 서재면 주인도 쓸 수 있습니다. 비공개 서재는 `403 PRIVATE_SHELF`. 고치기는 없습니다.
+- 방명록 삭제 `DELETE /api/guestbook/{guestbookId}`: `204`. 작성자·서재 주인·관리자(DB 권한)가 아니면 `403 FORBIDDEN`, 없으면 `404`. 행을 실제로 지웁니다(db-design.md 1장).
+- 권한표(10장)는 바뀌지 않습니다: 방명록 조회만 `permitAll`이고 좋아요·작성·삭제는 `/api/**` `authenticated`에 걸립니다.
 
 ## 6. 독서 노트와 재독 가이드 (`note`)
 
@@ -720,6 +732,7 @@
 
 ## 변경 이력
 
+- 2026-12-01(9, ⑧ 서재 좋아요·방명록): 5.2 좋아요·취소·방명록 조회·작성·삭제 구현에 맞춰 확정(좋아요 응답 `201 { likeCount, liked }`, 취소는 누르지 않았어도 204, 동시 요청은 서재 행 잠금, 방명록 최신순·`size` 1~50 기본 10·`deletable`, 작성 1~300자, 비공개는 403 PRIVATE_SHELF). 서재 정보 `liked`를 실제 값으로.
 - 2026-12-01(8, H3): 3장 `GET /api/works/{workId}/posts`(책추천 글만 최신순, 무한 스크롤, 없는 작품 404), 7장 `GET /api/posts/weekly-popular`(최근 7일·추천 1개 이상, 인기글 순서, size 1~10) 구현에 맞춰 확정.
 - 2026-12-01(7, H2): 3장 "책" 메뉴 첫 화면 목록 구현에 맞춰 확정(`size` 1~20·400, 종료된 방 메시지도 셈, 같은 값일 때 순서, 완독 수는 서재 단위 중복 제거, 제목·저자는 작품 값, 1분 캐시, `book` 패키지 읽기 전용 쿼리). 둘째 목록 이름을 "회원들이 많이 완독한 책"으로 바꿈(사이트에서 읽는다는 오해 방지).
 - 2026-12-01(6, H1): 5.1 공개 설정 `PATCH /api/shelves/me`(isPublic만, theme은 ⑧), 5.2 서재 탐색·서재 정보·책장 구현에 맞춰 확정(요청 범위, 정렬 기준, 책등 미리보기, liked는 ⑧ 전까지 false, 관리자는 DB 권한).
