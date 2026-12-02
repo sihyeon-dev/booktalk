@@ -417,6 +417,7 @@
 | POST | `/api/shelves/me/books/{shelfBookId}/cover` | 본인 | 표지 이미지 업로드(`multipart/form-data`, `file`) | 후순위 |
 | GET | `/api/shelves/me/items` | 회원 | 아이템 전체(잠긴 것 포함)와 내가 얻은 것·놓은 자리 | 후순위 |
 | PUT | `/api/shelves/me/items/{itemId}/slot` | 회원 | 아이템 놓기·옮기기 `{ "slot": "DESK_LEFT" }`, 보관함으로 `{ "slot": null }` | 후순위 |
+| GET | `/api/shelves/me/stats?year=` | 회원 | 독서 통계: 그 해 월별 완독 수·요약·많이 읽은 저자 | 후순위 |
 
 **공개 설정** `PATCH /api/shelves/me` → `200`: 내 서재 정보 (2026-12-01 구현)
 
@@ -563,6 +564,31 @@ file: (이미지 파일 한 개)
 - 담기(`POST /api/shelves/me/books`)는 여전히 `UPLOAD`를 받지 않습니다. 책 추가 팝업(W-12)의 "직접 올리기"는 기본 표지(`NONE`)로 담은 뒤 이 API를 부르고, 업로드만 실패하면 책은 기본 표지로 담긴 채 "표지를 올리지 못했습니다"를 알립니다. 이미 담은 책은 내 서재 책 패널 아래 "서재 표지" → 표지 바꾸기 팝업(검색 결과 표지·직접 올리기·기본 표지)에서 바꿉니다.
 - 업로드 파일은 `GET /files/**`(누구나, 10장)로 받습니다. 비공개 서재의 표지도 주소를 알면 받을 수 있습니다(주소는 추측할 수 없는 UUID).
 
+**독서 통계 (2026-12-01, ⑧)** `GET /api/shelves/me/stats?year=2026` → `200`
+
+```json
+{
+  "year": 2026,
+  "years": [2026, 2025, 2024],
+  "finishedCount": 5,
+  "bookCount": 3,
+  "rereadCount": 3,
+  "months": [{ "month": 1, "count": 1 }, { "month": 2, "count": 0 }, "... 12월까지 12개"],
+  "topAuthors": [{ "name": "헤르만 헤세", "count": 2 }]
+}
+```
+
+- prd.md 4.4 "월별 통계는 그 달의 완독 이력 수"를 따릅니다. 모든 수는 **그 해의 완독 이력(`reading_history`)** 기준이고, 같은 책을 두 번 완독하면 두 번 셉니다.
+  - `finishedCount` 그 해 완독 이력 수, `bookCount` 그 해 완독한 서로 다른 서재 책 수, `rereadCount` 그 해 완독 중 두 번째 이상 완독(`round >= 2`) 수.
+  - `months` 1~12월 완독 수, 이력이 없는 달도 0으로 **항상 12개**.
+  - `topAuthors` 그 해 완독 이력의 판본 저자(공동 저자는 각각 1)를 센 상위 3명. 완독 수 많은 순, 같으면 이름순. 이력이 없으면 `[]`.
+  - `years` 고를 수 있는 연도: 올해부터 그 서재의 가장 이른 완독 연도까지 내림차순. 이력이 없으면 `[올해]`.
+- **월 구분은 한국 시간**: 완독일(`finished_date`)은 완독할 때 한국 날짜로 저장하므로(1.1) 그 날짜의 월을 그대로 씁니다. 12월 31일 완독은 그 해 12월, 1월 1일 완독은 다음 해 1월입니다.
+- `year`: 빼면 올해(한국 시간). **2000~올해** 밖이거나 숫자가 아니면 `400 INVALID_INPUT`. 이력이 없는 해도 `200`(12달 0, `topAuthors: []`).
+- 읽은 권수(`stats.readCount`, 회독 수 1 이상인 책 수)는 서재 정보에 이미 있어 여기서 다시 주지 않습니다. 장르 비율은 카카오 응답에 장르가 없어 제공하지 않습니다(prd.md 4.4).
+- 스키마 변경 없음. 한 해 범위를 `(finished_date)` 인덱스로 읽고(db-design.md `reading_history`) 집계는 서비스가 합니다(한 서재의 한 해 이력은 많아야 수백 건).
+- 화면: 내 서재(W-11) 요약 통계 아래 "독서 통계"를 펼치면 불러옵니다. 연도 고르기, 요약 4칸(완독·완독한 책·다시 읽기·가장 많이 읽은 달), 월별 막대 그래프(CSS, 가장 많은 달 강조), 많이 읽은 저자. 그 해 완독이 없으면 "OOOO년에 완독한 책이 없습니다". 완독·책 빼기로 요약 통계가 바뀌면 다시 불러옵니다. 다른 사람 서재(W-14)에도 읽기 전용으로 붙습니다(5.2).
+
 ### 5.2 서재 탐색과 다른 사람의 서재
 
 | 메서드 | 경로 | 권한 | 설명 | 우선순위 |
@@ -575,6 +601,7 @@ file: (이미지 파일 한 개)
 | GET | `/api/shelves/{shelfId}/guestbook?page=&size=` | 누구나 (비공개는 주인·관리자) | 방명록(페이지 번호) | 후순위 |
 | POST | `/api/shelves/{shelfId}/guestbook` | 회원 | 방명록 작성 `{ "content": "..." }`(300자) | 후순위 |
 | DELETE | `/api/guestbook/{guestbookId}` | 작성자·서재 주인·관리자 | 방명록 삭제 | 후순위 |
+| GET | `/api/shelves/{shelfId}/stats?year=` | 누구나 (비공개는 주인·관리자) | 그 서재의 독서 통계(읽기 전용) | 후순위 |
 
 - `sort`: `RECENT`(최근 갱신순, 기본) / `LIKES`(좋아요순). 홈 "구경해 볼 서재" 위젯은 `size=4`(개수 미확정)로 부릅니다.
 - 서재 탐색 카드: `{ "shelfId", "nickname", "bookCount", "likeCount", "spinePreview": [{ "title", "spineColor" }] }`. 책등 미리보기는 최근 담은 5권입니다.
@@ -601,6 +628,11 @@ file: (이미지 파일 한 개)
 - 방명록 작성 `POST /api/shelves/{shelfId}/guestbook` `{ "content" }`: 앞뒤 공백을 빼고 1~300자, 틀리면 `400 INVALID_INPUT`(`errors[].field = content`). `201` + 방명록 한 개. 볼 수 있는 서재면 주인도 쓸 수 있습니다. 비공개 서재는 `403 PRIVATE_SHELF`. 고치기는 없습니다.
 - 방명록 삭제 `DELETE /api/guestbook/{guestbookId}`: `204`. 작성자·서재 주인·관리자(DB 권한)가 아니면 `403 FORBIDDEN`, 없으면 `404`. 행을 실제로 지웁니다(db-design.md 1장).
 - 권한표(10장)는 바뀌지 않습니다: 방명록 조회만 `permitAll`이고 좋아요·작성·삭제는 `/api/**` `authenticated`에 걸립니다.
+
+**구현 (2026-12-01, 독서 통계, ⑧)**
+
+- `GET /api/shelves/{shelfId}/stats?year=`: 응답·`year` 규칙은 5.1 독서 통계와 같습니다. 권한은 서재 정보와 같습니다(비공개는 주인·관리자, 아니면 `403 PRIVATE_SHELF`, 없는 서재 `404`).
+- 비회원도 부를 수 있도록 서버 공개 GET 목록(`SecurityConfig`)에 `/api/shelves/*/stats`를 덧붙였습니다. 10장 권한표에는 합친 뒤 반영합니다.
 
 ## 6. 독서 노트와 재독 가이드 (`note`)
 
@@ -912,6 +944,7 @@ file: (이미지 파일 한 개)
 
 ## 변경 이력
 
+- 2026-12-01(12, ⑧ 통계): 5.1 `GET /api/shelves/me/stats`, 5.2 `GET /api/shelves/{shelfId}/stats` 추가(그 해 월별 완독 수 12개·완독 수·완독한 책 수·재독 수·많이 읽은 저자 3명·고를 연도, 한국 날짜 기준, 재독은 이력마다, `year` 2000~올해). 스키마 변경 없음.
 - 2026-12-01(sihyeon PC): 6장 재독 가이드 구현에 맞춰 확정. AI는 Google Gemini API 무료 등급, 응답 모양(관점·읽는 방법·질문 칸, `createdAt`), 만들기도 200, AI에 보내는 값, 회원별·전체 하루 횟수 제한(제안), 상황별 429·502 문구, 저장 형식(JSON).
 - 2026-12-01(sihyeon PC): 9장 공지 관리(작성·수정·삭제) 구현에 맞춰 확정. 요청·응답 모양(201·200·204), 수정도 세 칸 모두, 입력 검사와 오류 칸, 실제 삭제, 목록·상세는 8장 공개 API를 그대로 씀.
 - 2026-12-01(sihyeon PC): 2장 마이페이지 W-17 구현에 맞춰 확정. 마이페이지 내 정보 `GET /api/members/me/profile` 추가(이메일·가입일), 닉네임 변경 응답·같은 닉네임은 200, 비밀번호 변경 오류 칸(`newPassword`·`newPasswordConfirm`, 현재 비밀번호 불일치는 errors 없는 400), 내가 쓴 글·내 댓글 응답 모양·`size` 15·30·50·삭제된 글과 댓글 제외, 조회는 `member` 패키지.

@@ -40,7 +40,8 @@ public class SecurityConfig {
             "/api/shelves/*/guestbook",
             "/api/posts/**",
             "/api/notices/**",
-            "/files/**"
+            "/files/**",
+            "/api/shelves/*/stats"
     };
 
     @Bean
