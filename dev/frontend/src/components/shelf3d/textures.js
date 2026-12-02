@@ -511,7 +511,7 @@ export function recordPageTexture(item) {
     paper(x, w, h, true)
     x.fillStyle = '#5a606b'
     x.font = `600 16px ${SANS}`
-    x.fillText('나의 독서 기록', 48, 62)
+    x.fillText('독서 기록', 48, 62)
     x.fillStyle = '#1b1e24'
     x.font = `700 30px ${SERIF}`
     let y = 106
@@ -581,6 +581,16 @@ export function notesPageTexture(notes, page = 0) {
       x.fillStyle = '#8a8f98'
       x.font = `32px ${PEN}`
       x.fillText('노트를 펼치는 중…', 48, 150)
+      return
+    }
+    if (notes === 'private') {
+      // 다른 사람 서재: 독서 노트는 주인만 본다(api-spec.md 6장)
+      x.fillText('독서 노트', 48, 62)
+      x.fillStyle = '#8a8f98'
+      x.font = `32px ${PEN}`
+      wrapLines(x, '독서 노트는 서재 주인만 볼 수 있어요. 왼쪽 쪽의 한줄평을 읽어 보세요.', w - 96).forEach((l, i) =>
+        x.fillText(l, 48, 150 + i * 40),
+      )
       return
     }
     if (notes === 'error') {

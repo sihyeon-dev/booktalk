@@ -29,6 +29,7 @@ import '../styles/shelf.css'
 
 // 3D 내 서재는 three.js가 커서 이 화면에서만 따로 불러온다(shelf-3d.md 7장). 다른 화면 첫 로딩은 그대로.
 const MyShelf3D = lazy(() => import('../components/shelf3d/MyShelf3D'))
+const OtherShelf3D = lazy(() => import('../components/shelf3d/OtherShelf3D'))
 
 const UNAVAILABLE_TEXT = {
   webgl: '이 브라우저는 3D(WebGL)를 쓸 수 없어 2D 서재로 보여 드립니다.',
@@ -173,6 +174,8 @@ export function OtherShelfPage() {
   const requestKey = `${shelfId}#${reloadSeq}`
   const [result, setResult] = useState({ key: null, shelf: null, books: [], error: null })
   const [selectedId, setSelectedId] = useState(null)
+  // 다른 사람 서재도 3D로 보여 준다(읽기 전용). 3D를 못 쓸 때만 아래 2D 화면
+  const [unavailable, setUnavailable] = useState(why3DUnavailable)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -188,6 +191,14 @@ export function OtherShelfPage() {
   const loaded = result.key === requestKey
   const { shelf, books, error } = loaded ? result : { shelf: null, books: [], error: null }
   const selected = books.find((b) => b.shelfBookId === selectedId) ?? null
+  const fullRoom = !unavailable && loaded && !error
+
+  // 3D는 내 서재처럼 앱 헤더·오른쪽 영역을 숨기고 화면 전체를 방으로 쓴다
+  useEffect(() => {
+    if (!fullRoom) return undefined
+    document.body.classList.add('shelf3d-mode')
+    return () => document.body.classList.remove('shelf3d-mode')
+  }, [fullRoom])
 
   function applyLike({ liked, likeCount }) {
     setResult((r) =>
@@ -243,9 +254,33 @@ export function OtherShelfPage() {
     )
   }
 
+  if (fullRoom) {
+    return (
+      <Shelf3DBoundary onFail={() => setUnavailable('crashed')}>
+        <Suspense
+          fallback={
+            <div className="bt-status s3d-loading" role="status">
+              방을 정리하는 중
+            </div>
+          }
+        >
+          <OtherShelf3D
+            key={shelf.shelfId}
+            shelf={shelf}
+            books={books}
+            onLikeChange={applyLike}
+            switchEl={<ShelfSwitch current="EXPLORE" />}
+            onContextLost={() => setUnavailable('crashed')}
+          />
+        </Suspense>
+      </Shelf3DBoundary>
+    )
+  }
+
   return (
     <>
       {back}
+      {unavailable && <p className="shelf-hint">{UNAVAILABLE_TEXT[unavailable]}</p>}
       <div className="page-head">
         <h1 className="bt-h1">{shelf.nickname}의 서재</h1>
         <div className="bt-row">
