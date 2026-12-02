@@ -32,13 +32,13 @@ function countNotePages(notes) {
  * 다른 사람의 서재 3D 화면(W-14, 읽기 전용, shelf-3d.md 9장 4번 2026-12-03 사용자 결정).
  * 내 서재와 같은 방·가구·책·놓인 물건을 보여 주고 편집(책 등록·상태·놓기·보관함)은 없다.
  * 책을 누르면 크게 보고 펼친다. 왼쪽 쪽은 읽기 기록·한줄평, 오른쪽 쪽의 독서 노트는 주인만 본다(노트 API는 내 노트만).
- * 좋아요·방명록·독서 통계·서재 정보는 오른쪽 위 버튼의 패널. 앱 헤더는 내 서재처럼 숨기고 왼쪽 위 홈 버튼과 탭을 둔다.
+ * 좋아요·방명록·독서 통계·서재 정보는 오른쪽 위 버튼의 패널. 앱 헤더는 내 서재처럼 숨기고 왼쪽 위에 홈 버튼을 둔다(서재 탐색 탭은 사용자 결정으로 뺌).
  * 비회원은 오른쪽 로그인 영역이 숨겨지므로 "로그인" 버튼(또는 좋아요·방명록이 로그인을 요청할 때) 패널에 로그인 칸을 연다.
  *
  * @param shelf 서재 정보(GET /api/shelves/{id}): nickname, isPublic, mine, liked, stats, decor
  * @param books 책장의 책(GET /api/shelves/{id}/books)
  */
-export default function OtherShelf3D({ shelf, books, onLikeChange, switchEl, onContextLost }) {
+export default function OtherShelf3D({ shelf, books, onLikeChange, onContextLost }) {
   const { isMember, loginPrompt } = useAuth()
   const decor = shelf.decor
   const [zoomed, setZoomed] = useState(false)
@@ -140,7 +140,6 @@ export default function OtherShelf3D({ shelf, books, onLikeChange, switchEl, onC
           </span>
           홈
         </Link>
-        {switchEl}
       </div>
 
       <nav className="s3d-actions" aria-label="서재 메뉴">

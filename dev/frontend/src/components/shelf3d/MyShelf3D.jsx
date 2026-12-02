@@ -7,9 +7,10 @@ import { BookNotes } from '../note/BookNotes'
 import { NoteForm } from '../note/NoteForm'
 import { NoteList } from '../note/NoteList'
 import { RereadGuide } from '../note/RereadGuide'
-import { AddBookModal } from '../shelf/AddBookModal'
 import { RemoveButton, ReviewForm } from '../shelf/BookPanel'
 import { CoverModal } from '../shelf/CoverEditor'
+import { imageFromClipboard } from '../shelf/photoFile'
+import { PhotoBookModal } from '../shelf/PhotoBookModal'
 import { itemGlyph, lockHint, stageLabel, withObjectParticle } from '../shelf/decorView'
 import { ReadingStats } from '../shelf/ReadingStats'
 import { ShelfStats, VisibilityToggle } from '../shelf/ShelfHeaderParts'
@@ -38,7 +39,7 @@ function countNotePages(notes) {
  * 데이터·바꾸는 동작은 2D 화면과 같은 useMyShelf(shelf)·useShelfItems(shelfItems)를 그대로 쓴다.
  * 기존 기능 대응은 shelf-3d.md 4장 표: 책 추가·상태·완독·한줄평·표지·순서·빼기·노트·재독 가이드·공개 설정·통계·해금 알림·키보드.
  */
-export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, switchEl, onContextLost }) {
+export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, onContextLost }) {
   const { showToast } = useToast()
   const { books } = shelf
   const decor = shelf.shelf.decor
@@ -46,6 +47,7 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
   const [focus, setFocus] = useState(null) // { id, open, closing, intro }
   const [panel, setPanel] = useState(initialPanel) // 'shelf' | 'stats' | 'notes'
   const [dialog, setDialog] = useState(null) // 'add' | 'review' | 'cover' | 'memo' | 'allNotes' | 'guide'
+  const [pastedPhoto, setPastedPhoto] = useState(null) // 방에서 Ctrl+V로 붙여 넣은 표지 사진(책 등록 창을 연다)
   const [busy, setBusy] = useState(false)
   const [landingId, setLandingId] = useState(null)
   const [notesState, setNotesState] = useState({ key: null, list: null })
@@ -126,6 +128,20 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
     setNotesSeq((n) => n + 1)
     showToast('독서 노트를 남겼습니다.')
   }
+
+  // 등록 창을 열지 않고 방에서 Ctrl+V로 이미지를 붙여 넣어도 책 등록 창이 열린다(shelf-3d.md 5.2 흐름 2)
+  useEffect(() => {
+    if (dialog) return undefined
+    function onPaste(event) {
+      const image = imageFromClipboard(event)
+      if (!image) return
+      event.preventDefault()
+      setPastedPhoto(image)
+      setDialog('add')
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [dialog])
 
   // Esc는 한 단계씩 뒤로: 크게 보기 → 보관함 고르기 → 패널 → 확대 → 방 전체. 팝업이 열려 있으면 팝업이 먼저 닫는다
   useEffect(() => {
@@ -275,7 +291,7 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
         />
       </div>
 
-      {/* 3D 모드는 앱 헤더를 숨기므로 홈으로 가는 길을 여기 둔다. 서재 탐색은 옆 전환 탭으로 */}
+      {/* 3D 모드는 앱 헤더를 숨기므로 홈으로 가는 길을 여기 둔다(서재 탐색 탭은 사용자 결정으로 뺌, 서재 탐색은 홈 헤더에서) */}
       <div className="s3d-top-left">
         <Link className="s3d-home" to="/" aria-label="북톡 홈으로">
           <span className="bt-logo-mark" aria-hidden="true">
@@ -285,7 +301,6 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
           </span>
           홈
         </Link>
-        {switchEl}
       </div>
 
       <nav className="s3d-actions" aria-label="서재 메뉴">
@@ -545,16 +560,22 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
       )}
 
       {dialog === 'add' && (
-        <AddBookModal
-          onClose={() => setDialog(null)}
-          onAdded={(book, { coverError } = {}) => {
+        <PhotoBookModal
+          initialFile={pastedPhoto}
+          onClose={() => {
             setDialog(null)
-            setZoomed(false)
-            shelf.appendBook(book)
-            setFocus({ id: book.shelfBookId, open: false, closing: false, intro: true })
-            if (coverError) showToast(`책은 기본 표지로 담았습니다. 표지를 올리지 못했습니다: ${coverError}`, 'error')
+            setPastedPhoto(null)
           }}
-          onAlreadyAdded={shelf.refresh}
+          onAdded={(book) => {
+            setDialog(null)
+            setPastedPhoto(null)
+            setZoomed(false)
+            setPanel(null)
+            shelf.appendBook(book)
+            // 사진을 입힌 책이 앞에 섰다가 책상(책장)의 맨 끝 자리로 날아가 꽂힌다(shelf-3d.md 5.2 흐름 4)
+            setFocus({ id: book.shelfBookId, open: false, closing: false, intro: true })
+            showToast('표지를 입혔어요. 서재에 넣었습니다.')
+          }}
         />
       )}
       {focusItem && dialog === 'review' && (

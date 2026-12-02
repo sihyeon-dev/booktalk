@@ -4,7 +4,6 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { fetchShelf, fetchShelfBooks, fetchShelves } from '../api/shelves'
 import { useBottomSentinel, useSliceList } from '../chat/useSliceList'
 import { AsideExtra } from '../components/AsideExtra'
-import { AddBookModal } from '../components/shelf/AddBookModal'
 import { Bookcase } from '../components/shelf/Bookcase'
 import { BookPanel } from '../components/shelf/BookPanel'
 import { CoverEditor } from '../components/shelf/CoverEditor'
@@ -16,6 +15,7 @@ import { ShelfBookView } from '../components/shelf/ShelfBookView'
 import { ShelfCard } from '../components/shelf/ShelfCard'
 import { ShelfLikeButton } from '../components/shelf/ShelfLikeButton'
 import { ShelfStats, ShelfSwitch, VisibilityToggle } from '../components/shelf/ShelfHeaderParts'
+import { PhotoBookModal } from '../components/shelf/PhotoBookModal'
 import { ShelfRoom } from '../components/shelf/ShelfRoom'
 import { StageProgress } from '../components/shelf/StageProgress'
 import { UnlockNotice } from '../components/shelf/UnlockNotice'
@@ -269,7 +269,6 @@ export function OtherShelfPage() {
             shelf={shelf}
             books={books}
             onLikeChange={applyLike}
-            switchEl={<ShelfSwitch current="EXPLORE" />}
             onContextLost={() => setUnavailable('crashed')}
           />
         </Suspense>
@@ -371,7 +370,6 @@ export function MyShelfPage() {
             shelf={shelf}
             shelfItems={shelfItems}
             initialPanel={params.get('view') === 'notes' ? 'notes' : null}
-            switchEl={<ShelfSwitch current="MINE" />}
             onContextLost={() => setUnavailable('crashed')}
           />
         </Suspense>
@@ -389,7 +387,7 @@ export function MyShelfPage() {
             <div className="bt-row">
               <VisibilityToggle isPublic={shelf.shelf.isPublic} onChange={shelf.changeVisibility} />
               <button type="button" className="bt-btn bt-btn-primary" onClick={() => setAdding(true)}>
-                <Plus className="bt-icon" aria-hidden="true" />책 추가
+                <Plus className="bt-icon" aria-hidden="true" />책 등록
               </button>
             </div>
           )}
@@ -450,19 +448,15 @@ export function MyShelfPage() {
       {shelf.unlocked && <UnlockNotice unlocked={shelf.unlocked} onClose={shelf.dismissUnlocked} />}
 
       {adding && (
-        <AddBookModal
+        // 서재에서는 표지 사진·스크린샷으로만 책을 등록한다(shelf-3d.md 5.2). 검색으로 담기는 책 상세의 "내 서재에 담기"
+        <PhotoBookModal
           onClose={() => setAdding(false)}
-          onAdded={(book, { coverError } = {}) => {
+          onAdded={(book) => {
             setAdding(false)
             shelf.appendBook(book)
             setSelectedId(book.shelfBookId)
-            if (coverError) {
-              showToast(`책은 기본 표지로 담았습니다. 표지를 올리지 못했습니다: ${coverError}`, 'error')
-            } else {
-              showToast('내 서재에 담았습니다.')
-            }
+            showToast('표지를 입혀 서재에 넣었습니다.')
           }}
-          onAlreadyAdded={shelf.refresh}
         />
       )}
 

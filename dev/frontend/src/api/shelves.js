@@ -31,6 +31,20 @@ export async function addShelfBook({ isbn13, coverSource, readStatus }) {
   return withCoverUrl(data)
 }
 
+/**
+ * 사진으로 책 등록(multipart: file, title, author, readStatus) → 서재 책 한 권 (shelf-3d.md 5.2, api-spec.md 5.1).
+ * 응답의 book.isbn13은 null(그 회원만 쓰는 책)이고 표지는 올린 사진(UPLOAD)이다.
+ */
+export async function addPhotoShelfBook({ file, title, author, readStatus }) {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('title', title)
+  if (author) form.append('author', author)
+  form.append('readStatus', readStatus)
+  const { data } = await api.post('/api/shelves/me/books/photo', form, { timeout: 30000 })
+  return withCoverUrl(data)
+}
+
 /** 읽기 상태·한줄평·표지(KAKAO·NONE) 변경. 바꿀 값만 보낸다(한줄평 ""은 지우기) → 서재 책 한 권 */
 export async function updateShelfBook(shelfBookId, changes) {
   const { data } = await api.patch(`/api/shelves/me/books/${shelfBookId}`, changes)
