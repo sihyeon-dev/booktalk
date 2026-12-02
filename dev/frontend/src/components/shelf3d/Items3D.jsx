@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import { DeskLamp } from './Furniture'
 import { useModel } from './models'
-import { slotPosition } from './roomSpec'
 import { clockFaceTexture, globeTexture, nameplateTexture, paintingTexture, rugTexture, stainedGlassTexture } from './textures'
 
 function useTex(make) {
@@ -158,9 +157,9 @@ function Clock() {
 function Armchair() {
   const fabric = '#7a2e3a'
   const model = useModel('armchair')
-  if (model) return <primitive object={model} rotation={[0, -0.5, 0]} />
+  if (model) return <primitive object={model} />
   return (
-    <group rotation={[0, -0.5, 0]}>
+    <group>
       <mesh castShadow receiveShadow position={[0, 0.25, 0]}>
         <boxGeometry args={[0.8, 0.22, 0.75]} />
         <M color={fabric} roughness={0.9} />
@@ -354,17 +353,19 @@ export function ItemShape({ code, night, shelfName }) {
 }
 
 /**
- * 놓인 아이템(지금 서버의 자리 이름 기준). 자리 → 방 위치는 roomSpec.slotPosition.
- * 주인 화면이면 누를 수 있다(onPick: 그 아이템 고르기 → 옮기기·보관함으로).
+ * 방에 놓인 아이템(shelf-3d.md 6.2). items는 placement.settlePlacements로 지금 단계에 맞춘 것이다.
+ * 바닥·가구 위 물건은 rotation(도)만큼 위에서 보아 시계 방향으로 돌린다.
+ * 주인 화면이면 누를 수 있다(onPick: 그 아이템 고르기 → 옮기기·보관함으로). hiddenId는 지금 옮기는 중이라 숨기는 물건.
  */
-export function PlacedItems({ items, spec, night, shelfName, onPick }) {
+export function PlacedItems({ items, night, shelfName, onPick, hiddenId = null }) {
   return items.map((item) => {
-    const at = slotPosition(item.slot, spec)
-    if (!at) return null
+    const p = item.placement
+    if (!p || item.itemId === hiddenId) return null
     return (
       <group
         key={item.itemId}
-        position={at.pos}
+        position={[p.x, p.y, p.z]}
+        rotation={[0, (-(p.rotation ?? 0) * Math.PI) / 180, 0]}
         onClick={
           onPick
             ? (e) => {

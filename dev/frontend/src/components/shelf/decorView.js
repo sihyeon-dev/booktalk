@@ -1,6 +1,6 @@
 // 서재 꾸미기의 "화면 표현"만 모은 곳 (prd.md 4.4, wireframe W-11).
-// API는 단계(stage)·자리(slot)·아이템 코드(code)만 내려 준다. 그것을 어떤 그림으로 어디에 그릴지는 여기서만 정하므로,
-// 나중에 3D 등 다른 표현으로 바꿀 때는 이 파일과 ShelfRoom만 바꾸면 되고 API·데이터는 그대로 쓴다.
+// API는 단계(stage)·놓은 곳(placement: 면·좌표·회전)·아이템 코드(code)만 내려 준다. 2D 그림에서 어디에 그릴지는
+// 여기서만 정한다. 3D 방은 components/shelf3d/가 같은 데이터를 그린다.
 
 /** 성장 단계 이름과 한 줄 설명 */
 export const STAGE_VIEW = {
@@ -13,7 +13,7 @@ export function stageLabel(stage) {
   return STAGE_VIEW[stage]?.label ?? stage
 }
 
-/** 자리 종류 이름 */
+/** 아이템 종류(item.slotType) 이름: 어디에 놓는 물건인지 */
 export const SLOT_TYPE_LABELS = {
   DESK: '책상 위',
   WINDOW: '창가',
@@ -23,22 +23,31 @@ export const SLOT_TYPE_LABELS = {
   CEILING: '천장',
 }
 
-/** 자리를 방 그림의 어디에 그릴지(가로·세로 %, 아이템 중심). 자리 목록 자체는 서버(decor.slots)가 정한다. */
-export const SLOT_POSITIONS = {
-  DESK_LEFT: { x: 42, y: 49 },
-  DESK_RIGHT: { x: 58, y: 49 },
-  WALL_1: { x: 45, y: 22 },
-  WINDOW_1: { x: 15, y: 47 },
-  SHELF_TOP_1: { x: 73, y: 12 },
-  SHELF_TOP_2: { x: 83, y: 12 },
-  WALL_2: { x: 57, y: 22 },
-  FLOOR_1: { x: 18, y: 84 },
-  FLOOR_2: { x: 77, y: 88 },
-  SHELF_TOP_3: { x: 93, y: 12 },
-  WALL_3: { x: 33, y: 22 },
-  FLOOR_3: { x: 50, y: 91 },
-  CEILING_1: { x: 50, y: 7 },
-  WINDOW_2: { x: 15, y: 21 },
+const clampPct = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+
+/**
+ * 3D 방 좌표(미터, shelf-3d.md 6.2)를 2D 방 그림의 대략의 위치(가로·세로 %, 아이템 중심)로 옮긴다.
+ * 2D 그림은 정면에서 본 방이고 책장은 오른쪽에 그려져 있어, 책장 위 물건만 그 자리로 옮긴다.
+ */
+export function placementToPercent(placement, stage) {
+  if (!placement) return null
+  const { surface, x, y, z } = placement
+  const across = (scale) => clampPct(50 + x * scale, 6, 94)
+  switch (surface) {
+    case 'WALL':
+      return { x: across(11), y: clampPct(42 - (y - 1.2) * 14, 14, 40) }
+    case 'WINDOW':
+      return { x: 15, y: clampPct(47 - (z + 1.55) * 11, 21, 47) }
+    case 'CEILING':
+      return { x: across(10), y: 7 }
+    case 'FLOOR':
+      return { x: across(10), y: clampPct(80 + (z + 2.4) * 3.6, 80, 94) }
+    case 'FURNITURE_TOP':
+      if (stage !== 'DESK' && y > 1.5) return { x: clampPct(83 + x * 6, 72, 94), y: 12 }
+      return { x: clampPct(50 + x * 12, 36, 64), y: 49 }
+    default:
+      return null
+  }
 }
 
 /** 아이템 그림(지금은 그림 문자). 코드에 없는 아이템은 기본 그림 */

@@ -5,9 +5,12 @@ import { Books } from './Books'
 import { FocusBook } from './FocusBook'
 import { Bookend, Furniture } from './Furniture'
 import { PlacedItems } from './Items3D'
+import { PlacementLayer } from './PlacementLayer'
 import { Room } from './Room'
 import { BACK_Z, fovFor, furnitureSpec, furnitureZ, homeView, layoutBooks, zoomView } from './roomSpec'
 import { fontsReady, rng } from './textures'
+
+const noop = () => {}
 
 const easeOutBack = (t) => {
   const c1 = 1.70158
@@ -132,6 +135,8 @@ function Projector({ apiRef, bookRefs }) {
  * 방·시점·크게 보기에 필요한 값을 더 받는다. 책 순서 옮기기는 크게 보기의 앞으로·뒤로 버튼이 onMove를 부른다.
  *
  * @param focus 크게 보는 책 { id, open, closing, intro } | null (selectedId와 같은 책)
+ * @param placedItems 방에 놓인 아이템(지금 단계에 맞춘 좌표, placement.settlePlacements)
+ * @param placing 아이템 놓기 모드(PlacementLayer) | null. 켜져 있으면 책·가구·아이템을 눌러도 반응하지 않는다
  */
 export function Bookcase3D({
   books,
@@ -150,6 +155,7 @@ export function Bookcase3D({
   landingId,
   placedItems,
   onPickItem,
+  placing = null,
   shelfName,
   growSeq,
   onContextLost,
@@ -213,7 +219,7 @@ export function Bookcase3D({
         })
       }}
       onPointerMissed={() => {
-        if (zoomed && !focus) onZoom(false)
+        if (zoomed && !focus && !placing) onZoom(false)
       }}
       aria-hidden="true"
     >
@@ -224,6 +230,7 @@ export function Bookcase3D({
       <FurnitureGroup
         spec={spec}
         onFurnitureClick={(e) => {
+          if (placing) return
           e.stopPropagation()
           if (!zoomed) onZoom(true)
         }}
@@ -237,11 +244,12 @@ export function Bookcase3D({
           focusedId={focus && !focus.intro ? selectedId : focus?.intro ? focus.id : null}
           landingId={landingId}
           fontsKey={fontsKey}
-          onSelect={onSelect}
+          onSelect={placing ? noop : onSelect}
           registerRef={registerRef}
         />
       </FurnitureGroup>
-      <PlacedItems items={placedItems} spec={spec} night={night} shelfName={shelfName} onPick={onPickItem} />
+      <PlacedItems items={placedItems} night={night} shelfName={shelfName} onPick={placing ? undefined : onPickItem} hiddenId={placing?.itemId} />
+      {placing && <PlacementLayer placing={placing} spec={spec} night={night} shelfName={shelfName} />}
       {growSeq > 0 && <Burst seed={growSeq} origin={[0, 1.3, BACK_Z + 0.9]} />}
       {focusItem && focusPlace && (
         <FocusBook

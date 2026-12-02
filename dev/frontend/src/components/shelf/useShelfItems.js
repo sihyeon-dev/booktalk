@@ -18,16 +18,16 @@ export function useShelfItems(reloadKey) {
     return () => controller.abort()
   }, [reloadKey])
 
-  /** slot이 null이면 보관함으로. 실패하면 오류를 던진다(부르는 쪽이 알림). */
-  const place = useCallback(async (itemId, slot) => {
-    const changed = await placeShelfItem(itemId, slot)
+  /** placement({ surface, x, y, z, rotation })가 null이면 보관함으로. 실패하면 오류를 던진다(부르는 쪽이 알림). */
+  const place = useCallback(async (itemId, placement) => {
+    const changed = await placeShelfItem(itemId, placement)
     setState((s) => ({ ...s, items: s.items.map((i) => (i.itemId === changed.itemId ? changed : i)) }))
     return changed
   }, [])
 
   const placedItems = state.items
-    .filter((i) => i.slot)
-    .map(({ itemId, code, name, slot }) => ({ itemId, code, name, slot }))
+    .filter((i) => i.placement)
+    .map(({ itemId, code, name, slotType, placement }) => ({ itemId, code, name, slotType, placement }))
 
   return {
     loaded: state.key !== null,

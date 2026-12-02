@@ -451,13 +451,18 @@ body.shelf3d-mode .app-main {
 }
 
 /* 아이템 놓을 자리 고르기 */
+/* 놓기 모드에서는 방 위 커서를 십자로 */
+.s3d-placing .s3d-canvas canvas {
+  cursor: crosshair !important;
+}
+
+/* 아이템 놓기 패널: 방 가운데(바닥)를 가리지 않게 왼쪽 아래에 둔다. 좁은 화면은 보관함 위 전체 폭 */
 .s3d-place {
   position: absolute;
-  left: 50%;
+  left: 16px;
   bottom: 96px;
-  transform: translateX(-50%);
   z-index: 8;
-  width: min(420px, calc(100% - 32px));
+  width: min(360px, calc(100% - 32px));
   display: grid;
   gap: 10px;
   padding: 12px 14px;
@@ -475,14 +480,30 @@ body.shelf3d-mode .app-main {
   color: var(--ink-muted);
   margin-left: 6px;
 }
-.s3d-place-slots,
-.s3d-place-foot {
+.s3d-place-hint,
+.s3d-place-state {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.s3d-place-state {
+  font-weight: 600;
+  color: #2f7d52;
+}
+.s3d-place-state.s3d-place-bad {
+  color: var(--danger);
+}
+.s3d-place-foot,
+.s3d-place-rotate {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 .s3d-place-foot {
   justify-content: flex-end;
+}
+.s3d-place-rotate {
+  margin-right: auto;
 }
 
 /* 책 크게 보기 */

@@ -383,7 +383,7 @@ export function MyShelfPage() {
         <ShelfTabs>
           <ShelfStats stats={shelf.shelf.stats} />
           <ReadingStats refreshKey={statsKey(shelf.shelf.stats)} />
-          <ShelfDecor decor={shelf.shelf.decor} shelfItems={shelfItems} />
+          <ShelfDecor decor={shelf.shelf.decor} shelfItems={shelfItems} bookCount={shelf.books.length} />
           {shelf.books.length === 0 ? (
             <div className="bt-empty">
               <div className="bt-empty-shelf" aria-hidden="true">

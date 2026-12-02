@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ChevronLeft, ChevronRight, NotebookPen, Plus, RotateCw, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ChevronLeft, ChevronRight, NotebookPen, Plus, RotateCcw, RotateCw, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { createNote, listNotes } from '../../api/notes'
@@ -10,13 +10,15 @@ import { RereadGuide } from '../note/RereadGuide'
 import { AddBookModal } from '../shelf/AddBookModal'
 import { RemoveButton, ReviewForm } from '../shelf/BookPanel'
 import { CoverModal } from '../shelf/CoverEditor'
-import { itemGlyph, lockHint, SLOT_TYPE_LABELS, stageLabel, withObjectParticle } from '../shelf/decorView'
+import { itemGlyph, lockHint, stageLabel, withObjectParticle } from '../shelf/decorView'
 import { ReadingStats } from '../shelf/ReadingStats'
 import { ShelfStats, VisibilityToggle } from '../shelf/ShelfHeaderParts'
 import { READ_STATUSES, readStatusLabel, statsKey } from '../shelf/shelfFormat'
 import { StageProgress } from '../shelf/StageProgress'
 import { useToast } from '../toastContext'
 import { Bookcase3D } from './Bookcase3D'
+import { findFreeSpot, fitPlacement, GRID, isRotatable, settlePlacements, SURFACE_LABELS, SURFACE_OF } from './placement'
+import { furnitureSpec } from './roomSpec'
 import { notesPageTexture } from './textures'
 import '../../styles/note.css'
 import '../../styles/shelf3d.css'
@@ -29,20 +31,6 @@ function countNotePages(notes) {
   const r = notesPageTexture(notes, 0)
   r.texture.dispose()
   return r.pageCount
-}
-
-/** 자리 이름을 사람이 읽는 이름으로: 같은 종류가 여럿이면 번호를 붙인다 */
-function slotLabels(slots) {
-  const count = {}
-  const seen = {}
-  slots.forEach((s) => (count[s.slotType] = (count[s.slotType] ?? 0) + 1))
-  return Object.fromEntries(
-    slots.map((s) => {
-      seen[s.slotType] = (seen[s.slotType] ?? 0) + 1
-      const base = SLOT_TYPE_LABELS[s.slotType] ?? s.slotType
-      return [s.slot, count[s.slotType] > 1 ? `${base} ${seen[s.slotType]}` : base]
-    }),
-  )
 }
 
 /**
@@ -64,6 +52,7 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
   const [notesSeq, setNotesSeq] = useState(0)
   const [notePage, setNotePage] = useState(0)
   const [pickedItemId, setPickedItemId] = useState(null)
+  const [draft, setDraft] = useState(null) // 놓을 곳 미리보기 { itemId, x, y, z, rotation, area }
   const [growSeq, setGrowSeq] = useState(0)
   const [lastStage, setLastStage] = useState(decor.stage)
 
@@ -155,16 +144,40 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
   const unlocked = shelf.unlocked
   const newItemIds = new Set((unlocked?.items ?? []).map((i) => i.itemId))
 
-  const placed = shelfItems.loaded ? shelfItems.placedItems : decor.placedItems
+  // 아이템 자유 배치(shelf-3d.md 6.2): 저장된 좌표를 지금 단계의 방에 맞춰 그리고, 고른 아이템은 미리보기로 옮긴다
+  const spec = useMemo(() => furnitureSpec(decor.stage, books.length), [decor.stage, books.length])
+  const placedRaw = shelfItems.loaded ? shelfItems.placedItems : decor.placedItems
+  const placed = useMemo(() => settlePlacements(placedRaw, spec), [placedRaw, spec])
   const picked = shelfItems.items.find((i) => i.itemId === pickedItemId && i.unlocked) ?? null
-  const labels = useMemo(() => slotLabels(decor.slots), [decor.slots])
+  const surface = picked ? SURFACE_OF[picked.slotType] : null
+  const others = useMemo(() => placed.filter((i) => i.itemId !== pickedItemId), [placed, pickedItemId])
+  const fit = picked && draft?.itemId === picked.itemId ? fitPlacement({ surface, code: picked.code, ...draft }, spec, others) : null
 
-  async function placeItem(slot) {
-    if (!picked) return
+  /** 아이템 고르기: 놓여 있던 것은 그 자리에서, 보관함에 있던 것은 그 면의 빈 곳에서 미리보기를 시작한다 */
+  function pickItem(id) {
+    if (id === pickedItemId) {
+      setPickedItemId(null)
+      return
+    }
+    const item = shelfItems.items.find((i) => i.itemId === id)
+    if (!item) return
+    const where = SURFACE_OF[item.slotType]
+    const current = placed.find((i) => i.itemId === id)?.placement
+    const spot = current ?? findFreeSpot({ surface: where, code: item.code }, spec, placed.filter((i) => i.itemId !== id))
+    setPickedItemId(id)
+    setDraft(spot ? { itemId: id, x: spot.x, y: spot.y, z: spot.z, rotation: spot.rotation ?? 0, area: spot.area } : null)
+  }
+
+  async function savePlacement(target) {
+    if (!picked || busy) return
+    if (target && !target.valid) return
     setBusy(true)
     try {
-      await shelfItems.place(picked.itemId, slot)
-      showToast(slot ? `${withObjectParticle(picked.name)} 놓았습니다.` : `${withObjectParticle(picked.name)} 보관함에 넣었습니다.`)
+      await shelfItems.place(
+        picked.itemId,
+        target ? { surface, x: target.x, y: target.y, z: target.z, rotation: target.rotation } : null,
+      )
+      showToast(target ? `${withObjectParticle(picked.name)} 놓았습니다.` : `${withObjectParticle(picked.name)} 보관함에 넣었습니다.`)
       setPickedItemId(null)
     } catch (e) {
       if (e.status !== 401) showToast(e.message, 'error')
@@ -173,8 +186,55 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
     }
   }
 
+  function rotateDraft(step) {
+    setDraft((d) => (d ? { ...d, rotation: (((d.rotation ?? 0) + step) % 360 + 360) % 360 } : d))
+  }
+
+  /** 방에서 마우스·손가락이 닿은 곳(PlacementLayer). 마우스로 누르면 바로 놓고, 터치는 미리보기만 옮긴다 */
+  function pointAt(point, { area, commit }) {
+    if (!picked) return
+    const next = { itemId: picked.itemId, ...point, rotation: draft?.rotation ?? 0, area }
+    setDraft(next)
+    if (commit) {
+      const target = fitPlacement({ surface, code: picked.code, ...next }, spec, others)
+      if (target?.valid) savePlacement(target)
+      else if (target) showToast(`여기에는 놓을 수 없습니다. ${target.reason}.`, 'error')
+    }
+  }
+
+  // 놓기 키보드: 화살표로 한 칸씩 옮기고 R로 돌리고 Enter로 놓는다(버튼·입력칸에 있을 때는 그쪽 동작)
+  useEffect(() => {
+    if (!picked || dialog) return
+    function onKey(e) {
+      const tag = e.target.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || document.querySelector('.app-modal')) return
+      const onButton = tag === 'BUTTON' || tag === 'A'
+      const step = GRID[surface]
+      const moves = {
+        ArrowLeft: surface === 'WINDOW' ? ['z', step] : ['x', -step],
+        ArrowRight: surface === 'WINDOW' ? ['z', -step] : ['x', step],
+        ArrowUp: surface === 'WALL' ? ['y', step] : surface === 'WINDOW' ? null : ['z', -step],
+        ArrowDown: surface === 'WALL' ? ['y', -step] : surface === 'WINDOW' ? null : ['z', step],
+      }
+      if (e.key in moves) {
+        e.preventDefault()
+        const m = moves[e.key]
+        if (m && fit) setDraft((d) => ({ ...d, x: fit.x, y: fit.y, z: fit.z, area: fit.area, [m[0]]: fit[m[0]] + m[1] }))
+      } else if ((e.key === 'r' || e.key === 'R') && isRotatable(surface)) {
+        rotateDraft(e.shiftKey ? -45 : 45)
+      } else if (e.key === 'Enter' && !onButton && fit?.valid) {
+        e.preventDefault()
+        savePlacement(fit)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  })
+
+  const placing = picked && fit ? { itemId: picked.itemId, code: picked.code, surface, fit, onPoint: pointAt } : null
+
   const focusing = Boolean(focus)
-  const classes = ['s3d', zoomed && 's3d-zoomed', focusing && 's3d-focusing'].filter(Boolean).join(' ')
+  const classes = ['s3d', zoomed && 's3d-zoomed', focusing && 's3d-focusing', placing && 's3d-placing'].filter(Boolean).join(' ')
 
   return (
     <div className={classes}>
@@ -189,7 +249,7 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
           zoomed={zoomed}
           onZoom={(z) => {
             setZoomed(z)
-            setPickedItemId(null)
+            if (z) setPickedItemId(null)
             if (z) setPanel(null)
           }}
           focus={focus}
@@ -207,7 +267,8 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
           }}
           landingId={landingId}
           placedItems={placed}
-          onPickItem={shelfItems.loaded ? (id) => setPickedItemId(id) : undefined}
+          onPickItem={shelfItems.loaded ? pickItem : undefined}
+          placing={placing}
           shelfName={`${shelf.shelf.nickname}의 서재`}
           growSeq={growSeq}
           onContextLost={onContextLost}
@@ -336,37 +397,50 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
           decor={decor}
           pickedId={pickedItemId}
           newIds={newItemIds}
-          onPick={(id) => setPickedItemId((p) => (p === id ? null : id))}
+          onPick={pickItem}
         />
       )}
 
       {picked && !focusing && (
         <div className="s3d-place" role="dialog" aria-label={`${picked.name} 놓기`}>
           <p className="s3d-place-title">
-            {itemGlyph(picked.code)} {picked.name} <small>{SLOT_TYPE_LABELS[picked.slotType]}에 놓는 물건</small>
+            {itemGlyph(picked.code)} {picked.name} <small>{SURFACE_LABELS[surface]}에 놓는 물건</small>
           </p>
-          <div className="s3d-place-slots">
-            {decor.slots
-              .filter((s) => s.slotType === picked.slotType)
-              .map((s) => {
-                const owner = placed.find((p) => p.slot === s.slot)
-                const here = owner?.itemId === picked.itemId
-                return (
-                  <button key={s.slot} type="button" className="s3d-btn" disabled={busy || (owner && !here)} aria-pressed={here} onClick={() => placeItem(s.slot)}>
-                    {labels[s.slot]}
-                    {owner && !here && <small> ({owner.name})</small>}
-                  </button>
-                )
-              })}
-          </div>
+          {fit ? (
+            <>
+              <p className="s3d-place-hint">
+                방에서 놓을 곳을 누르세요. {isRotatable(surface) ? '화살표 키로 한 칸씩 옮기고 R 키로 돌립니다.' : '화살표 키로 한 칸씩 옮깁니다.'}
+              </p>
+              <p className={`s3d-place-state${fit.valid ? '' : ' s3d-place-bad'}`} aria-live="polite">
+                {fit.valid ? '여기에 놓을 수 있습니다' : `놓을 수 없음: ${fit.reason}`}
+              </p>
+            </>
+          ) : (
+            <p className="s3d-place-hint">지금 방에는 이 물건을 놓을 빈 곳이 없습니다. 다른 물건을 옮기거나 보관함에 넣어 보세요.</p>
+          )}
           <div className="s3d-place-foot">
-            {picked.slot && (
-              <button type="button" className="s3d-btn" disabled={busy} onClick={() => placeItem(null)}>
+            {fit && isRotatable(surface) && (
+              <span className="s3d-place-rotate">
+                <button type="button" className="s3d-btn" aria-label="왼쪽으로 45도 돌리기" disabled={busy} onClick={() => rotateDraft(-45)}>
+                  <RotateCcw className="bt-icon" aria-hidden="true" />
+                </button>
+                <button type="button" className="s3d-btn" aria-label="오른쪽으로 45도 돌리기" disabled={busy} onClick={() => rotateDraft(45)}>
+                  <RotateCw className="bt-icon" aria-hidden="true" />
+                </button>
+              </span>
+            )}
+            {fit && (
+              <button type="button" className="s3d-btn s3d-btn-primary" disabled={busy || !fit.valid} onClick={() => savePlacement(fit)}>
+                여기에 놓기
+              </button>
+            )}
+            {picked.placement && (
+              <button type="button" className="s3d-btn" disabled={busy} onClick={() => savePlacement(null)}>
                 보관함으로
               </button>
             )}
             <button type="button" className="s3d-btn s3d-btn-quiet" onClick={() => setPickedItemId(null)}>
-              닫기
+              취소
             </button>
           </div>
         </div>
@@ -529,7 +603,7 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
   )
 }
 
-/** 아래 가운데 작은 보관함: 열린 아이템(놓인 것은 점 표시)과 잠긴 아이템(열리는 권수). 고르면 놓을 자리 목록이 열린다 */
+/** 아래 가운데 작은 보관함: 열린 아이템(놓인 것은 점 표시)과 잠긴 아이템(열리는 권수). 고르면 방에서 놓을 곳을 고른다 */
 function ItemBar({ items, loaded, error, decor, pickedId, newIds, onPick }) {
   if (error) {
     return (
@@ -551,14 +625,14 @@ function ItemBar({ items, loaded, error, decor, pickedId, newIds, onPick }) {
                 type="button"
                 className={`s3d-slot${newIds.has(item.itemId) ? ' s3d-slot-new' : ''}`}
                 aria-pressed={pickedId === item.itemId}
-                title={item.slot ? `${item.name} (놓여 있음)` : item.name}
+                title={item.placement ? `${item.name} (놓여 있음)` : item.name}
                 onClick={() => onPick(item.itemId)}
               >
                 <span className="s3d-slot-glyph" aria-hidden="true">
                   {itemGlyph(item.code)}
                 </span>
                 <span className="s3d-slot-name">{item.name}</span>
-                {item.slot && <i className="s3d-slot-dot" aria-label="놓여 있음" />}
+                {item.placement && <i className="s3d-slot-dot" aria-label="놓여 있음" />}
               </button>
             ) : (
               <span className="s3d-slot s3d-slot-locked" title={`${item.name}: ${lockHint(item, decor)} 열립니다`}>
