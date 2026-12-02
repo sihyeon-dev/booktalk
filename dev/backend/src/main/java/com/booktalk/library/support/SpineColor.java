@@ -1,5 +1,6 @@
 package com.booktalk.library.support;
 
+import com.booktalk.book.entity.Edition;
 import java.util.List;
 
 /**
@@ -12,6 +13,12 @@ public final class SpineColor {
             "#2E4A6B", "#7A2E3A", "#2F5D50", "#C9A24A", "#D9CBB0", "#4B3F6B", "#A4512F", "#8FA7A0");
 
     private SpineColor() {
+    }
+
+    /** 판본의 책등 색. ISBN13이 없는 사진 책(shelf-3d.md 5.2)은 작품 키로 고른다. */
+    public static String of(Edition edition) {
+        return edition.getIsbn13() != null ? of(edition.getIsbn13())
+                : COLORS.get(Math.floorMod(edition.getWork().getWorkKey().hashCode(), COLORS.size()));
     }
 
     /** isbn13은 저장된 판본의 값(유효한 13자리 숫자)이다. */

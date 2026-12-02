@@ -66,9 +66,10 @@
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | BIGINT | PK | |
-| work_key | VARCHAR(300) | NOT NULL, UNIQUE | 2장 정규화 규칙 |
+| work_key | VARCHAR(300) | NOT NULL, UNIQUE | 2장 정규화 규칙. 사진으로 등록한 책은 `PHOTO:{memberId}:{UUID}` |
 | title | VARCHAR(255) | NOT NULL | 대표 제목(처음 저장된 판본의 제목) |
 | author | VARCHAR(255) | NULL | 대표 저자(첫 번째 저자) |
+| owner_member_id | BIGINT | NULL, FK → member | 사진으로 등록한 책(shelf-3d.md 5.2)의 주인. `NULL`이면 공용 책. 값이 있으면 그 회원만 쓰는 책이라 책 메뉴 순위에서 뺀다(`V4`, 2026-12-03) |
 | created_at | DATETIME(6) | NOT NULL | |
 
 ### edition (판본)
@@ -81,7 +82,8 @@
 |---|---|---|---|
 | id | BIGINT | PK | |
 | work_id | BIGINT | NOT NULL, FK → work | |
-| isbn13 | CHAR(13) | NOT NULL, UNIQUE | 카카오 `isbn`에서 유효한 ISBN13만 |
+| isbn13 | CHAR(13) | NULL, UNIQUE | 카카오 `isbn`에서 유효한 ISBN13만. 사진으로 등록한 책은 `NULL`(유니크 키는 `NULL`을 여러 개 허용, `V4`) |
+| source | VARCHAR(10) | NOT NULL, 기본 `KAKAO` | `KAKAO`(검색으로 저장) / `PHOTO`(사진으로 등록, 제목·저자는 회원이 쓴 값). `V4` |
 | title | VARCHAR(255) | NOT NULL | |
 | authors | VARCHAR(500) | NULL | 여러 명은 `, `로 이어 저장 |
 | translators | VARCHAR(500) | NULL | |
@@ -431,6 +433,7 @@ erDiagram
 
 ## 변경 이력
 
+- 2026-12-03(hyunbin PC, 2): 사진으로 책 등록(shelf-3d.md 5.2 B-2) — `V4__photo_books.sql`로 `work.owner_member_id`, `edition.isbn13` NULL 허용, `edition.source` 추가. 사진 책의 작품·판본은 서재에서 빼도 남는다(독서 노트가 작품에 붙어 있음).
 - 2026-12-03(hyunbin PC): `V3__free_item_placement.sql`로 `shelf_item`을 자유 배치로 바꿈(shelf-3d.md 6.2). `slot`과 자리 유니크 키를 지우고 `surface`·`pos_x`·`pos_y`·`pos_z`·`rotation` 추가. 기존 배치는 보관함으로.
 - 2026-12-01(sihyeon PC): `reread_guide.content` 저장 형식을 JSON으로 정함(테이블 변경 없음). 8장 미확정 줄 정리는 합친 뒤.
 - 2026-12-01(H2): 7장 책 메뉴 둘째 목록 이름을 prd에 맞춰 "회원들이 많이 완독한 책"으로 변경(쿼리 기준은 그대로).

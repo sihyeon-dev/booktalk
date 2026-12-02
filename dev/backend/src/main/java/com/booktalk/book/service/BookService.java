@@ -5,6 +5,7 @@ import com.booktalk.book.client.BookSearchClient;
 import com.booktalk.book.client.BookSearchCondition;
 import com.booktalk.book.client.BookSearchPage;
 import com.booktalk.book.entity.Edition;
+import com.booktalk.book.entity.Work;
 import com.booktalk.book.repository.EditionRepository;
 import com.booktalk.book.repository.WorkRepository;
 import com.booktalk.book.support.Isbn13;
@@ -49,6 +50,16 @@ public class BookService {
     /** 우리 DB에 저장된 작품인지. 작품별 목록(대화방·추천글)이 없는 작품에 404를 주려고 쓴다. */
     public boolean existsWork(Long workId) {
         return workRepository.existsById(workId);
+    }
+
+    /**
+     * 사진으로 등록한 책의 작품·판본을 새로 만든다(shelf-3d.md 5.2 B-2). 그 회원만 쓰는 행이라 같은 제목이어도 매번 새로 만든다.
+     * 부른 쪽(서재 담기) 트랜잭션 안에서 저장한다.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Edition createPhotoEdition(Long memberId, String title, String author) {
+        Work work = workRepository.save(Work.photo(memberId, title, author));
+        return editionRepository.save(Edition.photo(work, title, author));
     }
 
     /** 우리 DB에 저장된 판본(작품 포함). 저장되지 않았으면 빈 값. 카카오는 부르지 않는다. */

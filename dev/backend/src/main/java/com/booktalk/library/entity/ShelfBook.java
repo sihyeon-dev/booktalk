@@ -71,7 +71,7 @@ public class ShelfBook extends BaseTimeEntity {
         this.sortOrder = sortOrder;
         this.readStatus = ReadStatus.BEFORE;
         this.readCount = 0;
-        this.spineColor = SpineColor.of(edition.getIsbn13());
+        this.spineColor = SpineColor.of(edition);
     }
 
     /** 책장에 새로 꽂는다. 읽기 전 상태로 시작한다. */

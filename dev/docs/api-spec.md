@@ -410,6 +410,7 @@
 | PATCH | `/api/shelves/me` | 회원 | 공개 설정·꾸미기 변경 `{ "isPublic": true, "theme": "..." }` | 중요 / 꾸미기는 후순위 |
 | GET | `/api/shelves/me/books` | 회원 | 책장의 책 전부(`sortOrder` 순, 페이지 없음) | 중요 |
 | POST | `/api/shelves/me/books` | 회원 | 책 담기(맨 끝에 꽂힘) | 중요 |
+| POST | `/api/shelves/me/books/photo` | 회원 | 사진으로 책 등록(`multipart/form-data`: `file`, `title`, `author`, `readStatus`). 아래 "사진으로 책 등록" | 후순위 |
 | PATCH | `/api/shelves/me/books/{shelfBookId}` | 본인 | 읽기 상태·한줄평·표지 변경 | 중요 |
 | POST | `/api/shelves/me/books/{shelfBookId}/finish` | 본인 | 완독(+1회). 회독 수·최근 완독일·완독 이력. 응답에 단계·아이템 해금 결과(`unlocked`) | 중요 |
 | PUT | `/api/shelves/me/books/order` | 회원 | 책 순서 저장 `{ "shelfBookIds": [5, 2, 9, ...] }` | 중요 |
@@ -566,6 +567,21 @@ file: (이미지 파일 한 개)
 - **이전 파일 정리**: 표지를 다시 올리거나, `PATCH`로 `KAKAO`·`NONE`으로 바꾸거나, 서재에서 빼면 이전에 올린 파일을 **지웁니다**(커밋된 뒤). 요청이 실패해 되돌려지면 방금 저장한 파일을 지웁니다. 한 서재 책은 업로드 파일을 많아야 하나만 가집니다.
 - 담기(`POST /api/shelves/me/books`)는 여전히 `UPLOAD`를 받지 않습니다. 책 추가 팝업(W-12)의 "직접 올리기"는 기본 표지(`NONE`)로 담은 뒤 이 API를 부르고, 업로드만 실패하면 책은 기본 표지로 담긴 채 "표지를 올리지 못했습니다"를 알립니다. 이미 담은 책은 내 서재 책 패널 아래 "서재 표지" → 표지 바꾸기 팝업(검색 결과 표지·직접 올리기·기본 표지)에서 바꿉니다.
 - 업로드 파일은 `GET /files/**`(누구나, 10장)로 받습니다. 비공개 서재의 표지도 주소를 알면 받을 수 있습니다(주소는 추측할 수 없는 UUID).
+
+**사진으로 책 등록 (2026-12-03, shelf-3d.md 5.2)** `POST /api/shelves/me/books/photo` → `201`: 서재 책 한 권
+
+```
+Content-Type: multipart/form-data
+file: (표지 사진 한 개)   title: 바다의 책   author: (선택)   readStatus: BEFORE | READING | DONE (생략하면 BEFORE)
+// 응답: { "shelfBookId": 9, "book": { "workId": 3040, "isbn13": null, "title": "바다의 책", "author": null },
+//         "coverSource": "UPLOAD", "coverUrl": "/files/covers/....jpg", "readStatus": "BEFORE", ..., "unlocked": (완독일 때만) }
+```
+
+- 그 회원만 쓰는 작품·판본을 새로 만들어 담는다(`work.owner_member_id`, `edition.source = PHOTO`, `isbn13` 없음). 같은 제목을 두 번 등록해도 따로 담긴다.
+- **응답의 `book.isbn13`이 `null`이면 사진으로 등록한 책**이다. 이 값은 내 서재·다른 사람 서재 책 목록에도 같다. 프론트는 책 상세 링크, 이 책의 대화방, "내 서재에 담기"를 보이지 않는다. 독서 노트·재독 가이드는 `workId`로 그대로 된다.
+- **검사**: 사진은 표지 업로드와 같다(형식 세 가지 일치, 2MB, `INVALID_FILE_TYPE`·`FILE_TOO_LARGE`). `file`이 없거나 제목이 비었거나 200자를 넘으면, 저자가 100자를 넘으면 `400 INVALID_INPUT`. 프론트는 사진을 표지 비율(5:7, 750×1050)로 잘라 JPEG로 줄여 올린다.
+- 사진 책은 "회원들이 많이 완독한 책"(3장)에 나오지 않는다. 대화방 개설·책추천 글은 ISBN13으로만 받으므로 이어지지 않는다.
+- 서재에서 빼면 사진 파일은 지우지만 작품·판본 행은 남는다(독서 노트가 작품에 붙어 있음).
 
 **독서 통계 (2026-12-01, ⑧)** `GET /api/shelves/me/stats?year=2026` → `200`
 
@@ -947,6 +963,7 @@ file: (이미지 파일 한 개)
 
 ## 변경 이력
 
+- 2026-12-03(hyunbin PC, 2): 5.1 사진으로 책 등록 `POST /api/shelves/me/books/photo` 추가(`book.isbn13` null = 사진 책), 3장 많이 완독한 책에서 사진 책 제외.
 - 2026-12-03(hyunbin PC): 5.1 아이템 자유 배치(shelf-3d.md 6.2). `PUT .../items/{itemId}/slot`을 `.../placement`(면·좌표·회전)로 바꾸고, 아이템 목록·`decor.placedItems`의 `slot`을 `placement` 객체로, `decor.slots` 없앰. DB는 V3.
 - 2026-12-01(12, ⑧ 통계): 5.1 `GET /api/shelves/me/stats`, 5.2 `GET /api/shelves/{shelfId}/stats` 추가(그 해 월별 완독 수 12개·완독 수·완독한 책 수·재독 수·많이 읽은 저자 3명·고를 연도, 한국 날짜 기준, 재독은 이력마다, `year` 2000~올해). 스키마 변경 없음.
 - 2026-12-01(sihyeon PC): 6장 재독 가이드 구현에 맞춰 확정. AI는 Google Gemini API 무료 등급, 응답 모양(관점·읽는 방법·질문 칸, `createdAt`), 만들기도 200, AI에 보내는 값, 회원별·전체 하루 횟수 제한(제안), 상황별 429·502 문구, 저장 형식(JSON).

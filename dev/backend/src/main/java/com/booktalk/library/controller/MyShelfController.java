@@ -11,6 +11,7 @@ import com.booktalk.library.dto.ShelfItemPlacementRequest;
 import com.booktalk.library.dto.ShelfResponse;
 import com.booktalk.library.dto.ShelfStatsResponse;
 import com.booktalk.library.dto.ShelfUpdateRequest;
+import com.booktalk.library.entity.ReadStatus;
 import com.booktalk.library.service.LibraryService;
 import com.booktalk.library.service.ShelfDecorService;
 import com.booktalk.library.service.ShelfStatsService;
@@ -67,6 +68,21 @@ public class MyShelfController {
                                                  @RequestBody @Valid ShelfBookAddRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(libraryService.addBook(loginMember.memberId(), request));
+    }
+
+    /**
+     * 사진으로 책 등록(multipart/form-data: file, title, author, readStatus) → 담긴 서재 책 (shelf-3d.md 5.2, api-spec.md 5.1).
+     * 응답의 book.isbn13은 null이고 표지는 올린 사진(UPLOAD)이다. file이 없으면 서비스가 400 INVALID_INPUT.
+     */
+    @PostMapping("/books/photo")
+    public ResponseEntity<ShelfBookResponse> addPhoto(@AuthenticationPrincipal LoginMember loginMember,
+                                                      @RequestParam(value = "file", required = false) MultipartFile file,
+                                                      @RequestParam(value = "title", required = false) String title,
+                                                      @RequestParam(value = "author", required = false) String author,
+                                                      @RequestParam(value = "readStatus", required = false)
+                                                      ReadStatus readStatus) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(libraryService.addPhotoBook(loginMember.memberId(), file, title, author, readStatus));
     }
 
     @PutMapping("/books/order")
