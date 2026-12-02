@@ -153,6 +153,9 @@ cd dev; npm create vite@latest frontend -- --template react
 | `axios` | 1.21.1 | API 호출. 요청 인터셉터로 `Authorization` 헤더, 응답 인터셉터로 오류 모양 통일·`401 LOGIN_REQUIRED` 처리 |
 | `@stomp/stompjs` | 7.5.0 | 대화방 실시간 채팅(④에서 사용) |
 | `lucide-react` | 1.84.0 | 아이콘 (design-system.md 4장) |
+| `three` | 0.187.0 | 3D 내 서재(shelf-3d.md 7장). 3D 화면 덩어리(`MyShelf3D`)만 lazy로 불러와 다른 화면 첫 로드에는 들어가지 않음 |
+| `@react-three/fiber` | 9.8.2 | three를 React 부품으로 씀(`Canvas`, `useFrame`) |
+| `@react-three/drei` | 10.7.9 | `Hud`(크게 보는 책을 방 위에 겹쳐 그림), `RoundedBox`(가구), `useGLTF`(모델 교체 지점, 모델을 넣을 때만) |
 | 드래그 라이브러리 | 쓰지 않음 (2026-11-30) | 서재 책 순서는 브라우저 기본 drag and drop과 책 패널의 "앞으로·뒤로" 버튼으로 바꿈. 옮기는 대상이 책장 목록 하나이고 데스크톱 기준이라 라이브러리(`dnd-kit` 등)를 더하지 않음. 터치 화면에서 끌어 놓기가 필요해지면 다시 검토 |
 
 - 상태 관리 라이브러리는 쓰지 않고 로그인 상태만 React Context로 공유합니다. 전역으로 나눌 상태가 로그인 정보 하나뿐이기 때문입니다. 토스트도 Context 하나(한 번에 하나만 띄움)로 둡니다.
@@ -194,6 +197,7 @@ cd dev; npm create vite@latest frontend -- --template react
 | 관리자(⑦) | `api/admin.js`, `pages/AdminPage.jsx`(W-18, 탭은 `?tab=`, `SimplePages`가 다시 내보내 `router.jsx`는 그대로), `components/admin/`(신고·회원·게시글·댓글·대화방 탭, 버튼형 페이지 번호·검색·필터 부품 `adminParts.jsx`, 목록 상태 `useAdminList.js`), `styles/admin.css` |
 | 재독 가이드(⑧) | `api/rereadGuides.js`(만들기는 AI를 기다리므로 요청 시간 제한 60초), `components/note/RereadGuide.jsx`(W-16, 책 패널 안. 생성 전·생성 중·실패·결과, 다시 만들기 확인 팝업, Gemini 전송 안내), 스타일은 `styles/note.css` 끝 |
 | 마이페이지(⑧) | `api/members.js`, `pages/MyPage.jsx`(W-17, 활동 내역 탭·페이지는 `?tab=&page=`, `SimplePages`가 다시 내보내 `router.jsx`는 그대로), `components/mypage/`(닉네임·비밀번호 폼, 활동 내역 `ActivitySection`, 칸 도움말 `FieldHelp`), `styles/mypage.css`. 닉네임을 바꾸면 `AuthProvider`의 `updateMember`로 저장된 내 정보를 맞춤 |
+| 3D 내 서재 | `components/shelf3d/`: 화면 `MyShelf3D`(lazy, 상태·메뉴·크게 보기 버튼), 장면 `Bookcase3D`(Canvas·카메라·가구 자람), `Room`·`Furniture`·`Books`·`FocusBook`·`Items3D`, 크기·자리 계산 `roomSpec.js`, 캔버스 질감 `textures.js`, WebGL·움직임 줄이기 확인과 2D/3D 기억 `support.js`, 모델 교체 지점 `models.js`(값은 모두 `null`). `components/shelf/ShelfHeaderParts.jsx`(2D·3D가 함께 쓰는 서재 전환·공개 설정·숫자). `styles/shelf3d.css`. 데이터·동작은 2D와 같은 `useMyShelf`·`useShelfItems` |
 | 서재 탐색(⑦ H1) | `pages/ShelfPages.jsx`의 `ShelvesPage`(W-13)·`OtherShelfPage`(W-14), `components/shelf/`의 `ShelfCard`(탐색 카드)·`ShelfBookView`(다른 사람 서재의 읽기 전용 책 패널)·`ShelvesWidget`(홈 "구경해 볼 서재" 부품, 홈에는 합친 뒤 넣음), `api/shelves.js`의 탐색·공개 설정 함수. 화면 경로 `/shelves/:shelfId`(누구나, 탐색 정렬은 `?sort=LIKES`) |
 
 | 화면 경로 | 레이아웃 | 권한 |
@@ -229,7 +233,7 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 7. 저장소에 넣지 않는 것
 
-`.gitignore`에 등록되어 있습니다: `.env.local`(비밀 값), `backend/build/`·`.gradle/`, `frontend/node_modules/`·`dist/`, `uploads/`(업로드 표지), `logs/`(Logback 파일).
+`.gitignore`에 등록되어 있습니다: `.env.local`(비밀 값), `backend/build/`·`.gradle/`, `frontend/node_modules/`·`dist/`, `uploads/`(업로드 표지), `logs/`(Logback 파일), `frontend/public/models/`(3D 모델 파일, 저장소에 넣지 않고 각자 PC에 둠).
 
 ## 8. 미확정
 
@@ -238,6 +242,7 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 변경 이력
 
+- 2026-12-03(hyunbin PC): 5장 라이브러리 표에 `three`·`@react-three/fiber`·`@react-three/drei`, 5.2에 3D 내 서재 줄, 7장에 `frontend/public/models/`.
 - 2026-12-01(sihyeon PC): 3.1 비밀 값 표에 `GEMINI_API_KEY` 추가(`application.yml`의 `booktalk.gemini`, 비어 있어도 서버 시작), 5장 프론트 폴더 표에 재독 가이드(⑧) 줄 추가.
 - 2026-12-01(sihyeon PC): 5장 프론트 폴더 표에 마이페이지(⑧) 줄 추가.
 - 2026-12-01(sihyeon PC): 5장 프론트 폴더 표에 관리자(⑦) 줄 추가.
