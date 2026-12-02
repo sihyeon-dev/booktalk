@@ -23,6 +23,7 @@ Word·노션·녹취록·제출 규칙은 여기서 다루지 않습니다(필�
 | 테이블·칼럼·제약·인덱스·ERD, 엔티티를 만들거나 쿼리를 짤 때 | [docs/db-design.md](docs/db-design.md) |
 | REST 엔드포인트, 요청·응답 JSON, 오류 코드, 페이지 방식, STOMP 경로, 경로별 권한을 확인하거나 컨트롤러·프론트 API 호출을 만들 때 | [docs/api-spec.md](docs/api-spec.md) |
 | 시스템 구성도, 요청 흐름(HTTP·STOMP), 패키지·도메인 의존 방향, 공통 기능 배치, 외부 연동 경계, 주요 설계 결정을 확인할 때 | [docs/architecture.md](docs/architecture.md) |
+| 내 서재를 3D 방으로 바꾸는 계획(화면·조작 흐름, 기존 기능 대응표, 성장 단계 표현, 아이템 놓는 방식, React Three Fiber 구성, 작업 순서)을 확인하거나 3D 서재를 만들 때 | [docs/shelf-3d.md](docs/shelf-3d.md) |
 | 다음에 할 작업, 작업 순서·담당, 진척 체크, 완료 기준, 기능을 버리는 기준을 확인하거나 작업을 끝내고 체크할 때 | [docs/plan.md](docs/plan.md) |
 | (종료, 기록용) 나눠 하기 기간에 sihyeon PC가 맡았던 ⑦·⑧ 진척과 합친 뒤 할 일(5장)을 볼 때 | [docs/plan-sihyeon.md](docs/plan-sihyeon.md) |
 | (종료, 기록용) 나눠 하기 기간에 hyunbin PC가 맡았던 ⑦·⑧ 진척과 합친 뒤 할 일(5장)을 볼 때 | [docs/plan-hyunbin.md](docs/plan-hyunbin.md) |
