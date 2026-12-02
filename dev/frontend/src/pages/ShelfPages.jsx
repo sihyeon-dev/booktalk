@@ -1,4 +1,4 @@
-import { ArrowLeft, Box, Lock, Plus } from 'lucide-react'
+import { ArrowLeft, Lock, Plus } from 'lucide-react'
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { fetchShelf, fetchShelfBooks, fetchShelves } from '../api/shelves'
@@ -24,7 +24,7 @@ import { useMyShelf } from '../components/shelf/useMyShelf'
 import { ShelfTabs } from '../components/note/ShelfTabs'
 import { useShelfItems } from '../components/shelf/useShelfItems'
 import { useToast } from '../components/toastContext'
-import { saveShelfView, savedShelfView, why3DUnavailable } from '../components/shelf3d/support'
+import { why3DUnavailable } from '../components/shelf3d/support'
 import '../styles/shelf.css'
 
 // 3D 내 서재는 three.js가 커서 이 화면에서만 따로 불러온다(shelf-3d.md 7장). 다른 화면 첫 로딩은 그대로.
@@ -307,21 +307,14 @@ export function MyShelfPage() {
   const [params] = useSearchParams()
   const [selectedId, setSelectedId] = useState(null)
   const [adding, setAdding] = useState(false)
-  // 3D를 못 쓰는 이유(WebGL 없음·움직임 줄이기)가 있으면 2D만. 사용자가 고른 보기는 이 브라우저에 기억한다
+  // 내 서재는 3D만 보여 준다. 3D를 못 쓰는 이유(WebGL 없음·움직임 줄이기·3D 오류)가 있을 때만 2D 대체 화면
   const [unavailable, setUnavailable] = useState(why3DUnavailable)
-  const [view, setView] = useState(() => savedShelfView() ?? '3d')
-  const use3D = view === '3d' && !unavailable
+  const use3D = !unavailable
   const position = shelf.books.findIndex((b) => b.shelfBookId === selectedId)
   const selected = position < 0 ? null : shelf.books[position]
   const ready = !shelf.loading && !shelf.error
 
-  function chooseView(next) {
-    saveShelfView(next)
-    setView(next)
-    setSelectedId(null)
-  }
-
-  // 3D는 화면 전체(머리글 아래)를 방으로 쓴다. 레이아웃의 오른쪽 책 패널 자리를 접는다
+  // 3D는 앱 헤더를 숨기고 화면 전체를 방으로 쓴다. 레이아웃의 오른쪽 책 패널 자리를 접는다
   const fullRoom = use3D && ready
   useEffect(() => {
     if (!fullRoom) return undefined
@@ -344,7 +337,6 @@ export function MyShelfPage() {
             shelfItems={shelfItems}
             initialPanel={params.get('view') === 'notes' ? 'notes' : null}
             switchEl={<ShelfSwitch current="MINE" />}
-            onUse2D={() => chooseView('2d')}
             onContextLost={() => setUnavailable('crashed')}
           />
         </Suspense>
@@ -361,12 +353,6 @@ export function MyShelfPage() {
           {ready && (
             <div className="bt-row">
               <VisibilityToggle isPublic={shelf.shelf.isPublic} onChange={shelf.changeVisibility} />
-              {!unavailable && (
-                <button type="button" className="bt-btn bt-btn-sm" onClick={() => chooseView('3d')}>
-                  <Box className="bt-icon" aria-hidden="true" />
-                  3D로 보기
-                </button>
-              )}
               <button type="button" className="bt-btn bt-btn-primary" onClick={() => setAdding(true)}>
                 <Plus className="bt-icon" aria-hidden="true" />책 추가
               </button>

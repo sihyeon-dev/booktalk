@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ChevronLeft, ChevronRight, Monitor, NotebookPen, Plus, RotateCw, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ChevronLeft, ChevronRight, NotebookPen, Plus, RotateCw, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { createNote, listNotes } from '../../api/notes'
@@ -50,7 +50,7 @@ function slotLabels(slots) {
  * 데이터·바꾸는 동작은 2D 화면과 같은 useMyShelf(shelf)·useShelfItems(shelfItems)를 그대로 쓴다.
  * 기존 기능 대응은 shelf-3d.md 4장 표: 책 추가·상태·완독·한줄평·표지·순서·빼기·노트·재독 가이드·공개 설정·통계·해금 알림·키보드.
  */
-export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, switchEl, onUse2D, onContextLost }) {
+export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, switchEl, onContextLost }) {
   const { showToast } = useToast()
   const { books } = shelf
   const decor = shelf.shelf.decor
@@ -214,7 +214,16 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
         />
       </div>
 
+      {/* 3D 모드는 앱 헤더를 숨기므로 홈으로 가는 길을 여기 둔다. 서재 탐색은 옆 전환 탭으로 */}
       <div className="s3d-top-left">
+        <Link className="s3d-home" to="/" aria-label="북톡 홈으로">
+          <span className="bt-logo-mark" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          홈
+        </Link>
         {switchEl}
       </div>
 
@@ -230,9 +239,6 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, swit
         </button>
         <button type="button" className="s3d-btn" aria-pressed={panel === 'notes'} onClick={() => setPanel((p) => (p === 'notes' ? null : 'notes'))}>
           <NotebookPen className="bt-icon" aria-hidden="true" />독서 노트
-        </button>
-        <button type="button" className="s3d-btn" onClick={onUse2D} title="2D 화면으로 보기">
-          <Monitor className="bt-icon" aria-hidden="true" />2D
         </button>
       </nav>
 

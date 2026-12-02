@@ -1,6 +1,11 @@
 /* 3D 내 서재 (W-11, shelf-3d.md 2장). 화면 전체가 방, 오른쪽 위 메뉴, 아래 가운데 보관함. */
 
-/* 3D일 때 레이아웃: 머리글 아래 전체를 방으로 쓰고 오른쪽 책 패널 자리를 접는다 */
+/* 3D일 때 레이아웃: 앱 헤더를 숨기고 화면 전체를 방으로 쓰며 오른쪽 책 패널 자리를 접는다.
+ * shelf3d-mode는 내 서재가 3D로 그려질 때만 붙으므로(ShelfPages) 2D 대체 화면·다른 화면은 헤더가 그대로다.
+ * 홈으로 가는 길은 방 왼쪽 위 "홈" 버튼(.s3d-home) */
+body.shelf3d-mode .app-header {
+  display: none;
+}
 body.shelf3d-mode .app-body {
   max-width: none;
   padding: 0;
@@ -92,11 +97,52 @@ body.shelf3d-mode .app-main {
   top: 14px;
   left: 16px;
   z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.3s;
 }
-.s3d-top-left .bt-switch {
+.s3d-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 14px 0 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
   background: var(--s3d-surface);
   backdrop-filter: blur(10px);
   box-shadow: 0 4px 14px rgba(40, 32, 20, 0.1);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s;
+}
+.s3d-home:hover {
+  border-color: var(--cloth);
+  color: var(--cloth);
+}
+.s3d-home:focus-visible {
+  outline: 2px solid var(--cloth);
+  outline-offset: 2px;
+}
+.s3d-home .bt-logo-mark {
+  height: 18px;
+}
+.s3d-home .bt-logo-mark i:nth-child(1) { height: 18px; }
+.s3d-home .bt-logo-mark i:nth-child(2) { height: 14px; }
+.s3d-home .bt-logo-mark i:nth-child(3) { height: 16px; }
+.s3d-top-left .bt-switch {
+  flex-wrap: nowrap;
+}
+.s3d-top-left .bt-switch button {
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(40, 32, 20, 0.1);
+}
+.s3d-top-left .bt-switch button:not([aria-pressed='true']) {
+  background: var(--s3d-surface);
 }
 
 .s3d-actions {
@@ -108,7 +154,7 @@ body.shelf3d-mode .app-main {
   gap: 8px;
   flex-wrap: wrap;
   justify-content: flex-end;
-  max-width: calc(100% - 260px);
+  max-width: calc(100% - 360px);
   transition: opacity 0.3s;
 }
 .s3d-lv {
@@ -519,7 +565,7 @@ body.shelf3d-mode .app-main {
 
 @media (max-width: 640px) {
   .s3d-actions {
-    top: 58px;
+    top: 64px;
     right: 12px;
     max-width: calc(100% - 24px);
   }
