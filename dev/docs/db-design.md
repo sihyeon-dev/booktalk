@@ -42,7 +42,7 @@
 | 커뮤니티 | `post`, `comment`, `post_like` | 게시글, 댓글, 추천 | 핵심 |
 | 서재 | `bookshelf`, `shelf_book`, `reading_history` | 서재, 서재에 담은 책, 완독 이력 | 중요 |
 | 서재 상호작용 | `bookshelf_like`, `guestbook` | 서재 좋아요, 방명록 | 후순위 |
-| 서재 꾸미기 | `item`, `shelf_item` | 꾸미기 아이템 정의, 서재가 얻은 아이템과 놓은 자리 | 후순위 |
+| 서재 꾸미기 | `item`, `shelf_item` | 꾸미기 아이템 정의, 서재가 얻은 아이템과 놓은 곳(면·좌표·회전) | 후순위 |
 | 기록 | `reading_note`, `reread_guide` | 독서 노트, 재독 가이드(AI) | 중요 / 후순위 |
 | 운영 | `notice`, `report` | 공지, 신고 | 중요 |
 
@@ -215,10 +215,14 @@
 | id | BIGINT | PK | |
 | bookshelf_id | BIGINT | NOT NULL, FK → bookshelf | |
 | item_id | BIGINT | NOT NULL, FK → item | |
-| slot | VARCHAR(30) | NULL | 놓은 자리(예: `DESK_LEFT`). NULL이면 보관함 |
+| surface | VARCHAR(20) | NULL | 놓은 면 `FLOOR` / `WALL` / `WINDOW` / `FURNITURE_TOP` / `CEILING`. NULL이면 보관함 (V3, shelf-3d.md 6.2) |
+| pos_x | DECIMAL(5,2) | NULL | 놓은 곳 x(미터, 방 가운데 바닥이 원점, -4~4) |
+| pos_y | DECIMAL(5,2) | NULL | 놓은 곳 y(미터, 바닥 0 ~ 천장 3.4) |
+| pos_z | DECIMAL(5,2) | NULL | 놓은 곳 z(미터, 뒷벽 쪽이 -, -2.5~2.5) |
+| rotation | SMALLINT | NULL | 회전(도, 0~315, 45도 단위). 바닥·가구 위만 0이 아닐 수 있음 |
 | acquired_at | DATETIME(6) | NOT NULL | 얻은 시각 |
 
-유니크: `(bookshelf_id, item_id)` 같은 아이템은 한 번만 얻음, `(bookshelf_id, slot)` 한 자리에 하나(MySQL은 NULL끼리 겹쳐도 허용하므로 보관함은 여러 개 가능). 아이템의 `slot_type`과 자리가 맞는지는 서비스에서 확인합니다. 한 번 얻은 아이템은 읽은 권수가 줄어도 지우지 않습니다.
+유니크: `(bookshelf_id, item_id)` 같은 아이템은 한 번만 얻음. 한 면에 여러 물건을 놓으므로 V1의 자리 유니크 `(bookshelf_id, slot)`은 V3에서 지웠습니다. 서비스는 아이템의 `slot_type`과 면이 맞는지(`DESK`·`SHELF_TOP` → `FURNITURE_TOP`, `WINDOW` → `WINDOW` 등), 좌표가 방 안인지, 회전이 45도 단위인지만 확인하고, 물건끼리·가구와 겹치는지는 프론트가 막습니다(방·가구 크기를 서버가 알 필요가 없게). 보관함이면 `surface`·좌표·회전이 모두 NULL입니다. 한 번 얻은 아이템은 읽은 권수가 줄어도 지우지 않습니다.
 
 ### bookshelf_like (서재 좋아요), guestbook (방명록)
 
@@ -383,7 +387,7 @@ erDiagram
 | 작품의 대표 판본 | 그 작품의 `edition` 중 `id`가 가장 작은 것(제안). 책 메뉴 카드의 표지·ISBN13 |
 | 이번 달 완독 | 그 서재의 `reading_history`에서 이번 달 `finished_date` 개수 |
 | 서재 성장 단계 | `bookshelf.max_read_count`를 서버 설정 경계값(기본 6, 21)과 비교: 5 이하 `DESK`, 6~20 `SMALL_SHELF`, 21 이상 `LIBRARY` |
-| 열린 아이템·놓인 아이템 | 그 서재의 `shelf_item` + `item` (놓인 것은 `slot IS NOT NULL`) |
+| 열린 아이템·놓인 아이템 | 그 서재의 `shelf_item` + `item` (놓인 것은 `surface IS NOT NULL`) |
 | 서재 탐색 목록 | `is_public = true AND book_count ≥ 1`, `updated_at` 또는 `like_count` 정렬 |
 | 신고 누적 건수 | 같은 `(target_type, target_id)`의 `report` 개수 |
 
@@ -420,13 +424,14 @@ erDiagram
 
 - 게시글 제목 등 글자 수 제한(현재 칼럼 길이는 최대치로 잡아 둠). 닉네임은 2~12자(2026-11-26), 방 제목은 1~30자(2026-12-01)로 정함.
 - 서재 꾸미기 `theme`의 값 형식(후순위 기능이라 구현할 때 정함).
-- 아이템 목록·해금 기준값, 자리 종류(`slot_type`: `DESK`·`WINDOW`·`WALL`·`SHELF_TOP`·`FLOOR`·`CEILING`)와 자리(`slot`) 이름. 초안은 prd.md 4.4(확정 전).
+- 아이템 목록·해금 기준값, 아이템 종류(`slot_type`: `DESK`·`WINDOW`·`WALL`·`SHELF_TOP`·`FLOOR`·`CEILING`). 초안은 prd.md 4.4(확정 전).
 - 재독 가이드 AI 응답 저장 형식(텍스트 / JSON).
 - 카드 숫자를 쿼리로 계산할지, 집계 칼럼으로 둘지(성능을 보고 결정).
 - 작품 구분 규칙: 유명 도서 7권(어린 왕자, 데미안, 해리 포터와 마법사의 돌, 사피엔스, 채식주의자, 총 균 쇠, 클린 코드)의 실제 카카오 결과로 검증함(2장, 2026-11-30). 서비스에서 쌓이는 실제 데이터로 잘못 묶인 사례가 나오는지는 계속 확인.
 
 ## 변경 이력
 
+- 2026-12-03(hyunbin PC): `V3__free_item_placement.sql`로 `shelf_item`을 자유 배치로 바꿈(shelf-3d.md 6.2). `slot`과 자리 유니크 키를 지우고 `surface`·`pos_x`·`pos_y`·`pos_z`·`rotation` 추가. 기존 배치는 보관함으로.
 - 2026-12-01(sihyeon PC): `reread_guide.content` 저장 형식을 JSON으로 정함(테이블 변경 없음). 8장 미확정 줄 정리는 합친 뒤.
 - 2026-12-01(H2): 7장 책 메뉴 둘째 목록 이름을 prd에 맞춰 "회원들이 많이 완독한 책"으로 변경(쿼리 기준은 그대로).
 - 2026-12-01(2): 7장에 방 설정 변경·방장 종료 묶음 추가(테이블 변경 없음).
