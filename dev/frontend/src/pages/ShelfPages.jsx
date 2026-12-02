@@ -1,8 +1,7 @@
-import { ArrowLeft, Globe, Lock, Plus } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { ArrowLeft, Box, Lock, Plus } from 'lucide-react'
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { fetchShelf, fetchShelfBooks, fetchShelves } from '../api/shelves'
-import { useAuth } from '../auth/authContext'
 import { useBottomSentinel, useSliceList } from '../chat/useSliceList'
 import { AsideExtra } from '../components/AsideExtra'
 import { AddBookModal } from '../components/shelf/AddBookModal'
@@ -16,38 +15,45 @@ import { ShelfDecor } from '../components/shelf/ShelfDecor'
 import { ShelfBookView } from '../components/shelf/ShelfBookView'
 import { ShelfCard } from '../components/shelf/ShelfCard'
 import { ShelfLikeButton } from '../components/shelf/ShelfLikeButton'
+import { ShelfStats, ShelfSwitch, VisibilityToggle } from '../components/shelf/ShelfHeaderParts'
 import { ShelfRoom } from '../components/shelf/ShelfRoom'
 import { StageProgress } from '../components/shelf/StageProgress'
 import { UnlockNotice } from '../components/shelf/UnlockNotice'
+import { statsKey } from '../components/shelf/shelfFormat'
 import { useMyShelf } from '../components/shelf/useMyShelf'
 import { ShelfTabs } from '../components/note/ShelfTabs'
 import { useShelfItems } from '../components/shelf/useShelfItems'
 import { useToast } from '../components/toastContext'
+import { saveShelfView, savedShelfView, why3DUnavailable } from '../components/shelf3d/support'
 import '../styles/shelf.css'
 
-/** 서재 화면 맨 위 "내 서재 / 서재 탐색" 전환 (prd.md 5장). 내 서재는 회원 전용 동작. */
-function ShelfSwitch({ current }) {
-  const { isMember, requireLogin } = useAuth()
-  const navigate = useNavigate()
+// 3D 내 서재는 three.js가 커서 이 화면에서만 따로 불러온다(shelf-3d.md 7장). 다른 화면 첫 로딩은 그대로.
+const MyShelf3D = lazy(() => import('../components/shelf3d/MyShelf3D'))
 
-  function goMine() {
-    if (!isMember) {
-      requireLogin('내 서재를 보려면 로그인해 주세요.')
-      return
-    }
-    navigate('/shelf')
+const UNAVAILABLE_TEXT = {
+  webgl: '이 브라우저는 3D(WebGL)를 쓸 수 없어 2D 서재로 보여 드립니다.',
+  reducedMotion: '움직임 줄이기 설정이 켜져 있어 2D 서재로 보여 드립니다.',
+  crashed: '3D 화면을 그리지 못해 2D 서재로 보여 드립니다.',
+}
+
+/** 3D 화면에서 오류가 나거나 WebGL이 끊기면 2D로 바꾼다 */
+class Shelf3DBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { failed: false }
   }
 
-  return (
-    <div className="bt-switch" role="group" aria-label="서재 범위">
-      <button type="button" aria-pressed={current === 'MINE'} onClick={goMine}>
-        내 서재
-      </button>
-      <button type="button" aria-pressed={current === 'EXPLORE'} onClick={() => navigate('/shelves')}>
-        서재 탐색
-      </button>
-    </div>
-  )
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  componentDidCatch() {
+    this.props.onFail()
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
 }
 
 const EXPLORE_SORTS = [
@@ -298,11 +304,53 @@ export function MyShelfPage() {
   const shelf = useMyShelf()
   const shelfItems = useShelfItems(shelf.decorSeq)
   const { showToast } = useToast()
+  const [params] = useSearchParams()
   const [selectedId, setSelectedId] = useState(null)
   const [adding, setAdding] = useState(false)
+  // 3D를 못 쓰는 이유(WebGL 없음·움직임 줄이기)가 있으면 2D만. 사용자가 고른 보기는 이 브라우저에 기억한다
+  const [unavailable, setUnavailable] = useState(why3DUnavailable)
+  const [view, setView] = useState(() => savedShelfView() ?? '3d')
+  const use3D = view === '3d' && !unavailable
   const position = shelf.books.findIndex((b) => b.shelfBookId === selectedId)
   const selected = position < 0 ? null : shelf.books[position]
   const ready = !shelf.loading && !shelf.error
+
+  function chooseView(next) {
+    saveShelfView(next)
+    setView(next)
+    setSelectedId(null)
+  }
+
+  // 3D는 화면 전체(머리글 아래)를 방으로 쓴다. 레이아웃의 오른쪽 책 패널 자리를 접는다
+  const fullRoom = use3D && ready
+  useEffect(() => {
+    if (!fullRoom) return undefined
+    document.body.classList.add('shelf3d-mode')
+    return () => document.body.classList.remove('shelf3d-mode')
+  }, [fullRoom])
+
+  if (fullRoom) {
+    return (
+      <Shelf3DBoundary onFail={() => setUnavailable('crashed')}>
+        <Suspense
+          fallback={
+            <div className="bt-status s3d-loading" role="status">
+              방을 정리하는 중
+            </div>
+          }
+        >
+          <MyShelf3D
+            shelf={shelf}
+            shelfItems={shelfItems}
+            initialPanel={params.get('view') === 'notes' ? 'notes' : null}
+            switchEl={<ShelfSwitch current="MINE" />}
+            onUse2D={() => chooseView('2d')}
+            onContextLost={() => setUnavailable('crashed')}
+          />
+        </Suspense>
+      </Shelf3DBoundary>
+    )
+  }
 
   return (
     <>
@@ -313,6 +361,12 @@ export function MyShelfPage() {
           {ready && (
             <div className="bt-row">
               <VisibilityToggle isPublic={shelf.shelf.isPublic} onChange={shelf.changeVisibility} />
+              {!unavailable && (
+                <button type="button" className="bt-btn bt-btn-sm" onClick={() => chooseView('3d')}>
+                  <Box className="bt-icon" aria-hidden="true" />
+                  3D로 보기
+                </button>
+              )}
               <button type="button" className="bt-btn bt-btn-primary" onClick={() => setAdding(true)}>
                 <Plus className="bt-icon" aria-hidden="true" />책 추가
               </button>
@@ -321,6 +375,7 @@ export function MyShelfPage() {
         </div>
       </div>
 
+      {unavailable && <p className="shelf-hint">{UNAVAILABLE_TEXT[unavailable]}</p>}
       {shelf.loading ? (
         <div className="bt-status" role="status">
           <span className="bt-dots" aria-hidden="true">
@@ -422,75 +477,5 @@ export function MyShelfPage() {
         )}
       </AsideExtra>
     </>
-  )
-}
-
-/**
- * 공개 설정(api-spec.md 5.1). 누르면 바로 바뀌고, 공개하면 서재 탐색에 나온다는 것을 알린다.
- * 지금 상태를 버튼 글자로 보여 주고(공개 중·비공개), 누르면 반대로 바뀐다는 것은 aria-label로 알린다.
- */
-function VisibilityToggle({ isPublic, onChange }) {
-  const { showToast } = useToast()
-  const [busy, setBusy] = useState(false)
-
-  async function toggle() {
-    setBusy(true)
-    try {
-      const shelf = await onChange(!isPublic)
-      showToast(
-        shelf.isPublic
-          ? shelf.stats.bookCount > 0
-            ? '서재를 공개했습니다. 서재 탐색에 보입니다.'
-            : '서재를 공개했습니다. 책을 1권 이상 담으면 서재 탐색에 보입니다.'
-          : '서재를 비공개로 바꿨습니다.',
-      )
-    } catch (e) {
-      showToast(e.message, 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const Icon = isPublic ? Globe : Lock
-  return (
-    <button
-      type="button"
-      className="bt-btn bt-btn-sm"
-      aria-pressed={isPublic}
-      aria-label={isPublic ? '공개 중, 누르면 비공개로 바꿉니다' : '비공개, 누르면 공개합니다'}
-      disabled={busy}
-      onClick={toggle}
-    >
-      <Icon className="bt-icon" aria-hidden="true" />
-      {isPublic ? '공개 중' : '비공개'}
-    </button>
-  )
-}
-
-/** 완독·책 빼기로 요약 통계가 바뀌면 독서 통계도 다시 불러오게 하는 값 */
-function statsKey(stats) {
-  return `${stats.bookCount}-${stats.readCount}-${stats.finishedThisMonth}`
-}
-
-/** 서재 요약 통계(prd.md 4.4) */
-function ShelfStats({ stats }) {
-  const items = [
-    { label: '담은 책', value: stats.bookCount, unit: '권' },
-    { label: '읽은 책', value: stats.readCount, unit: '권' },
-    { label: '이번 달 완독', value: stats.finishedThisMonth, unit: '회' },
-    { label: '받은 좋아요', value: stats.likeCount, unit: '개' },
-  ]
-  return (
-    <dl className="shelf-stats">
-      {items.map((item) => (
-        <div key={item.label}>
-          <dt>{item.label}</dt>
-          <dd>
-            <b>{item.value}</b>
-            {item.unit}
-          </dd>
-        </div>
-      ))}
-    </dl>
   )
 }

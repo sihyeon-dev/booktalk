@@ -132,7 +132,7 @@ export function BookPanel({ item, position, total, moveDisabled, onClose, onUpda
   )
 }
 
-function ReviewForm({ saved, busy, onSave }) {
+export function ReviewForm({ saved, busy, onSave }) {
   const [text, setText] = useState(saved)
   const id = useId()
   const changed = text.trim() !== saved
@@ -171,7 +171,7 @@ function ReviewForm({ saved, busy, onSave }) {
 }
 
 /** 되돌릴 수 없으므로 한 번 더 묻는다. */
-function RemoveButton({ busy, onRemove }) {
+export function RemoveButton({ busy, onRemove }) {
   const [asking, setAsking] = useState(false)
 
   if (!asking) {
