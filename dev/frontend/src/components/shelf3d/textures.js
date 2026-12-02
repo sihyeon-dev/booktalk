@@ -65,78 +65,350 @@ export function wrapLines(ctx, text, maxWidth) {
   return out
 }
 
-/** 마루 바닥 무늬 */
+/**
+ * 색 텍스처와 요철(bump) 텍스처를 같은 무늬로 함께 그린다. draw(color, bump, w, h)
+ * bump는 회색 128이 평면, 어두울수록 들어간 곳(널 사이 홈, 나뭇결, 회벽 얼룩)
+ */
+function canvasPair(w, h, draw, { repeat } = {}) {
+  const c1 = document.createElement('canvas')
+  const c2 = document.createElement('canvas')
+  c1.width = c2.width = w
+  c1.height = c2.height = h
+  const bump = c2.getContext('2d')
+  bump.fillStyle = 'rgb(128,128,128)'
+  bump.fillRect(0, 0, w, h)
+  draw(c1.getContext('2d'), bump, w, h)
+  const make = (canvas, color) => {
+    const t = new THREE.CanvasTexture(canvas)
+    t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace
+    t.anisotropy = 8
+    if (repeat) {
+      t.wrapS = THREE.RepeatWrapping
+      t.wrapT = THREE.RepeatWrapping
+      t.repeat.set(repeat[0], repeat[1])
+    }
+    return t
+  }
+  const map = make(c1, true)
+  const bumpMap = make(c2, false)
+  return {
+    map,
+    bumpMap,
+    dispose() {
+      map.dispose()
+      bumpMap.dispose()
+    },
+  }
+}
+
+/** 이어 붙여도 이음매가 보이지 않게, 가장자리에 걸친 무늬는 반대편에도 한 번 더 그린다 */
+function tiled(w, h, x, y, reach, fn) {
+  for (const ox of [-w, 0, w]) {
+    for (const oy of [-h, 0, h]) {
+      const px = x + ox
+      const py = y + oy
+      if (px + reach < 0 || px - reach > w || py + reach < 0 || py - reach > h) continue
+      fn(px, py)
+    }
+  }
+}
+
+/** 널 한 장의 나뭇결·옹이·잔 구멍. 같은 시드로 두 번(이음매 양쪽) 그려도 같은 모양 */
+function drawPlank(x, bump, px, py, len, rh, seed) {
+  const r = rng(seed)
+  const hue = 25 + r() * 9
+  const sat = 30 + r() * 14
+  const lit = 53 + r() * 14
+  for (const ctx of [x, bump]) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(px, py, len, rh)
+    ctx.clip()
+  }
+  // 바탕 색, 길이 방향으로 살짝 밝기가 바뀜
+  x.fillStyle = `hsl(${hue}, ${sat}%, ${lit}%)`
+  x.fillRect(px, py, len, rh)
+  const g = x.createLinearGradient(px, 0, px + len, 0)
+  g.addColorStop(0, `rgba(60,35,15,${0.04 + r() * 0.08})`)
+  g.addColorStop(0.5, 'rgba(255,240,215,0.05)')
+  g.addColorStop(1, `rgba(60,35,15,${0.04 + r() * 0.08})`)
+  x.fillStyle = g
+  x.fillRect(px, py, len, rh)
+
+  // 나뭇결: 길이 방향으로 흐르는 옅은 물결선
+  const phase = r() * 10
+  const lines = 12 + Math.floor(r() * 8)
+  const grain = (ctx, pts) => {
+    ctx.beginPath()
+    pts.forEach(([X, Y], k) => (k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y)))
+    ctx.stroke()
+  }
+  const strokeBoth = (pts, dark, lw) => {
+    x.strokeStyle = `rgba(70,40,18,${dark})`
+    bump.strokeStyle = `rgba(0,0,0,${dark * 1.4})`
+    x.lineWidth = bump.lineWidth = lw
+    grain(x, pts)
+    grain(bump, pts)
+  }
+  for (let i = 0; i < lines; i++) {
+    const base = py + 3 + ((i + 0.5) / lines) * (rh - 6)
+    const wob = 0.6 + r() * 1.4
+    const pts = []
+    for (let sx = 0; sx <= len; sx += 10) pts.push([px + sx, base + Math.sin(sx / 90 + phase + i * 0.5) * wob])
+    strokeBoth(pts, 0.04 + r() * 0.08, 0.6 + r() * 1.4)
+  }
+  // 산 모양 결(무늿결 널): 겹친 아치가 한쪽을 향하고, 아치의 두 팔은 널 끝까지 곧게 이어진다
+  if (r() < 0.6) {
+    const dir = r() < 0.5 ? 1 : -1
+    const tipX = px + len * (dir > 0 ? 0.45 + r() * 0.35 : 0.2 + r() * 0.35)
+    const cy = py + rh * (0.4 + r() * 0.2)
+    const arches = 6 + Math.floor(r() * 5)
+    const gap = 9 + r() * 7
+    for (let i = 0; i < arches; i++) {
+      const half = 5 + i * (rh * 0.45 / arches) + r() * 2
+      const reach = 40 + i * gap * 1.6
+      const tx = tipX + dir * i * gap * 0.35
+      const pts = []
+      // 위 팔(널 끝에서 아치 끝까지) → 아치 → 아래 팔
+      const endX = dir > 0 ? px : px + len
+      pts.push([endX, cy - half - 1.5])
+      for (let k = -1; k <= 1.0001; k += 0.1) {
+        const yy = cy + k * half
+        const xx = tx - dir * reach * (1 - (1 - k * k)) - dir * reach * 0.2
+        pts.push([xx + dir * reach * 0.2 * (1 - k * k) * 1.4, yy])
+      }
+      pts.push([endX, cy + half + 1.5])
+      strokeBoth(pts, 0.07 + r() * 0.1, 0.9 + r() * 1.5)
+    }
+  }
+
+  // 옹이
+  if (r() < 0.35) {
+    const kx = px + len * (0.15 + r() * 0.7)
+    const ky = py + rh * (0.25 + r() * 0.5)
+    const kr = 5 + r() * 9
+    for (let ring = 5; ring >= 1; ring--) {
+      x.strokeStyle = `rgba(70,38,15,${0.08 + ring * 0.025})`
+      x.lineWidth = 1.2
+      x.beginPath()
+      x.ellipse(kx, ky, kr * ring * 0.9, kr * ring * 0.38, 0, 0, Math.PI * 2)
+      x.stroke()
+    }
+    const kg = x.createRadialGradient(kx, ky, 0, kx, ky, kr)
+    kg.addColorStop(0, 'rgba(55,28,10,.75)')
+    kg.addColorStop(1, 'rgba(55,28,10,0)')
+    x.fillStyle = kg
+    x.beginPath()
+    x.ellipse(kx, ky, kr * 1.2, kr * 0.7, 0, 0, Math.PI * 2)
+    x.fill()
+    bump.fillStyle = 'rgba(0,0,0,.35)'
+    bump.beginPath()
+    bump.ellipse(kx, ky, kr, kr * 0.6, 0, 0, Math.PI * 2)
+    bump.fill()
+  }
+
+  // 잔 구멍(물관)
+  x.fillStyle = 'rgba(60,32,12,.18)'
+  for (let i = 0; i < len * 0.25; i++) {
+    x.fillRect(px + r() * len, py + r() * rh, 2 + r() * 5, 1)
+  }
+
+  // 널 끝 이음매와 못 자국
+  x.fillStyle = 'rgba(50,28,12,.55)'
+  x.fillRect(px, py, 2, rh)
+  x.fillStyle = 'rgba(255,235,205,.18)'
+  x.fillRect(px + 2, py, 1, rh)
+  bump.fillStyle = 'rgb(20,20,20)'
+  bump.fillRect(px, py, 3, rh)
+  x.fillStyle = 'rgba(40,25,15,.45)'
+  for (const nx of [px + 14, px + len - 14]) {
+    for (const ny of [py + rh * 0.25, py + rh * 0.75]) {
+      x.beginPath()
+      x.arc(nx, ny, 1.6, 0, Math.PI * 2)
+      x.fill()
+    }
+  }
+  for (const ctx of [x, bump]) ctx.restore()
+}
+
+/** 마루 바닥: 길이가 다른 널을 엇갈려 깔고, 널마다 색·결·옹이가 다르다. 가로·세로로 이음매 없이 이어진다 */
 export function plankTexture(repeat) {
   const r = rng(42)
-  return canvasTexture(
+  return canvasPair(
     1024,
     1024,
-    (x, w, h) => {
+    (x, bump, w, h) => {
       const rows = 8
       const rh = h / rows
       for (let i = 0; i < rows; i++) {
-        let px = -r() * 400
-        while (px < w) {
-          const len = 320 + r() * 380
-          x.fillStyle = `hsl(${28 + r() * 6}, ${34 + r() * 8}%, ${56 + r() * 10}%)`
-          x.fillRect(px, i * rh, len, rh)
-          x.strokeStyle = 'rgba(90,60,30,.10)'
-          x.lineWidth = 2
-          for (let g = 0; g < 5; g++) {
-            const gy = i * rh + 12 + r() * (rh - 24)
-            x.beginPath()
-            x.moveTo(px, gy)
-            x.bezierCurveTo(px + len * 0.3, gy + 6, px + len * 0.6, gy - 6, px + len, gy + 2)
-            x.stroke()
-          }
-          x.fillStyle = 'rgba(70,45,25,.45)'
-          x.fillRect(px, i * rh, 3, rh)
-          px += len
+        const lens = []
+        let total = 0
+        while (total < w) {
+          let len = 300 + r() * 360
+          if (w - total - len < 220) len = w - total
+          lens.push(len)
+          total += len
         }
-        x.fillStyle = 'rgba(70,45,25,.5)'
+        let px = r() * w
+        lens.forEach((len, k) => {
+          const seed = i * 97 + k * 13 + 5
+          drawPlank(x, bump, px, i * rh, len, rh, seed)
+          if (px + len > w) drawPlank(x, bump, px - w, i * rh, len, rh, seed)
+          px = (px + len) % w
+        })
+        // 줄 사이 홈
+        x.fillStyle = 'rgba(45,25,10,.6)'
         x.fillRect(0, i * rh, w, 3)
+        x.fillStyle = 'rgba(255,235,205,.15)'
+        x.fillRect(0, i * rh + 3, w, 1)
+        bump.fillStyle = 'rgb(15,15,15)'
+        bump.fillRect(0, i * rh, w, 3)
       }
     },
     { repeat },
   )
 }
 
-/** 회벽: 아주 옅은 얼룩 */
+/** 회벽: 크고 작은 얼룩, 흙손 자국, 잔 알갱이. 요철도 같은 무늬로 */
 export function plasterTexture(repeat, base = '#efe9df') {
   const r = rng(9)
-  return canvasTexture(
-    512,
-    512,
-    (x, w, h) => {
+  return canvasPair(
+    1024,
+    1024,
+    (x, bump, w, h) => {
       x.fillStyle = base
       x.fillRect(0, 0, w, h)
-      for (let i = 0; i < 900; i++) {
-        x.fillStyle = r() < 0.5 ? 'rgba(120,100,70,.035)' : 'rgba(255,255,255,.05)'
-        const s = 2 + r() * 10
-        x.fillRect(r() * w, r() * h, s, s)
+      // 넓고 옅은 얼룩
+      for (let i = 0; i < 70; i++) {
+        const cx = r() * w
+        const cy = r() * h
+        const rad = 50 + r() * 170
+        const darkSpot = r() < 0.55
+        const a = 0.04 + r() * 0.05
+        tiled(w, h, cx, cy, rad, (px, py) => {
+          const g = x.createRadialGradient(px, py, 0, px, py, rad)
+          g.addColorStop(0, darkSpot ? `rgba(120,95,60,${a})` : `rgba(255,255,255,${a * 1.6})`)
+          g.addColorStop(1, 'rgba(0,0,0,0)')
+          x.fillStyle = g
+          x.fillRect(px - rad, py - rad, rad * 2, rad * 2)
+          const gb = bump.createRadialGradient(px, py, 0, px, py, rad)
+          gb.addColorStop(0, darkSpot ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.10)')
+          gb.addColorStop(1, 'rgba(0,0,0,0)')
+          bump.fillStyle = gb
+          bump.fillRect(px - rad, py - rad, rad * 2, rad * 2)
+        })
+      }
+      // 흙손 자국: 납작한 호
+      for (let i = 0; i < 55; i++) {
+        const cx = r() * w
+        const cy = r() * h
+        const rad = 40 + r() * 90
+        const start = r() * Math.PI * 2
+        const lw = 6 + r() * 14
+        tiled(w, h, cx, cy, rad + lw, (px, py) => {
+          x.strokeStyle = `rgba(255,255,255,${0.04 + r() * 0.04})`
+          x.lineWidth = lw
+          x.beginPath()
+          x.arc(px, py, rad, start, start + 0.6 + r() * 0.8)
+          x.stroke()
+          bump.strokeStyle = 'rgba(255,255,255,.12)'
+          bump.lineWidth = lw
+          bump.beginPath()
+          bump.arc(px, py, rad, start, start + 0.7)
+          bump.stroke()
+        })
+      }
+      // 잔 알갱이
+      for (let i = 0; i < 9000; i++) {
+        const px = r() * w
+        const py = r() * h
+        const s = 1 + r() * 2
+        const dark = r() < 0.5
+        x.fillStyle = dark ? 'rgba(110,90,60,.07)' : 'rgba(255,255,255,.09)'
+        x.fillRect(px, py, s, s)
+        bump.fillStyle = dark ? 'rgba(0,0,0,.25)' : 'rgba(255,255,255,.25)'
+        bump.fillRect(px, py, s, s)
+      }
+      // 아주 가는 실금 몇 개
+      x.strokeStyle = 'rgba(110,90,65,.10)'
+      x.lineWidth = 1
+      for (let i = 0; i < 6; i++) {
+        let cx = 60 + r() * (w - 120)
+        let cy = 60 + r() * (h - 120)
+        x.beginPath()
+        x.moveTo(cx, cy)
+        for (let k = 0; k < 6; k++) {
+          cx += (r() - 0.5) * 30
+          cy += 6 + r() * 10
+          x.lineTo(cx, cy)
+        }
+        x.stroke()
       }
     },
     { repeat },
   )
 }
 
-/** 판벽: 세로 널 */
+/** 판벽: 세로 널(널마다 색·결이 조금씩 다름), 널 사이 홈, 아래쪽이 조금 어둡다 */
 export function wainscotTexture(repeat) {
-  return canvasTexture(
+  const r = rng(77)
+  return canvasPair(
     512,
     256,
-    (x, w, h) => {
-      x.fillStyle = '#d6cab6'
-      x.fillRect(0, 0, w, h)
-      for (let i = 0; i < 8; i++) {
-        x.fillStyle = 'rgba(90,70,40,.18)'
-        x.fillRect((i * w) / 8, 0, 3, h)
-        x.fillStyle = 'rgba(255,255,255,.18)'
-        x.fillRect((i * w) / 8 + 3, 0, 2, h)
+    (x, bump, w, h) => {
+      const boards = 6
+      const bw = w / boards
+      for (let i = 0; i < boards; i++) {
+        const bx = i * bw
+        x.fillStyle = `hsl(${36 + r() * 6}, ${22 + r() * 8}%, ${78 + r() * 5}%)`
+        x.fillRect(bx, 0, bw, h)
+        // 옅은 세로 결
+        for (let k = 0; k < 7; k++) {
+          const gx = bx + 6 + r() * (bw - 12)
+          const a = 0.03 + r() * 0.05
+          x.strokeStyle = `rgba(120,95,60,${a})`
+          x.lineWidth = 0.8 + r() * 1.4
+          bump.strokeStyle = `rgba(0,0,0,${a * 2})`
+          bump.lineWidth = x.lineWidth
+          const ph = r() * 6
+          for (const ctx of [x, bump]) {
+            ctx.beginPath()
+            ctx.moveTo(gx, 0)
+            for (let y = 0; y <= h; y += 16) ctx.lineTo(gx + Math.sin(y / 40 + ph) * 1.5, y)
+            ctx.stroke()
+          }
+        }
+        // 홈: 그림자 + 빛 받는 모서리
+        x.fillStyle = 'rgba(80,60,35,.32)'
+        x.fillRect(bx, 0, 3, h)
+        x.fillStyle = 'rgba(255,255,255,.35)'
+        x.fillRect(bx + 3, 0, 2, h)
+        bump.fillStyle = 'rgb(20,20,20)'
+        bump.fillRect(bx, 0, 4, h)
       }
+      // 위 몰딩 아래 그늘, 아래쪽 바닥 가까이 어두움
+      const g = x.createLinearGradient(0, 0, 0, h)
+      g.addColorStop(0, 'rgba(70,50,30,.16)')
+      g.addColorStop(0.08, 'rgba(70,50,30,0)')
+      g.addColorStop(0.75, 'rgba(70,50,30,0)')
+      g.addColorStop(1, 'rgba(70,50,30,.14)')
+      x.fillStyle = g
+      x.fillRect(0, 0, w, h)
     },
     { repeat },
   )
+}
+
+/** 벽과 바닥이 만나는 구석의 옅은 그늘(가장자리에서 진하고 안쪽으로 사라짐) */
+export function cornerShadeTexture() {
+  return canvasTexture(4, 256, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h)
+    g.addColorStop(0, 'rgba(40,25,10,0.42)')
+    g.addColorStop(0.35, 'rgba(40,25,10,0.14)')
+    g.addColorStop(1, 'rgba(40,25,10,0)')
+    x.fillStyle = g
+    x.fillRect(0, 0, w, h)
+  })
 }
 
 /** 책등: 책등 색 + 위아래 띠 + 세로 제목 */
