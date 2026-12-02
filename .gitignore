@@ -21,10 +21,6 @@ node_modules/
 dist/
 build/
 coverage/
-# 3D 모델·질감 파일은 저장소에 넣지 않음(shelf-3d.md 7장)
-dev/frontend/public/models/
-*.glb
-*.gltf
 
 # Spring (backend)
 target/

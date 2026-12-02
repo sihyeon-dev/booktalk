@@ -399,18 +399,6 @@ export function wainscotTexture(repeat) {
   )
 }
 
-/** 벽과 바닥이 만나는 구석의 옅은 그늘(가장자리에서 진하고 안쪽으로 사라짐) */
-export function cornerShadeTexture() {
-  return canvasTexture(4, 256, (x, w, h) => {
-    const g = x.createLinearGradient(0, 0, 0, h)
-    g.addColorStop(0, 'rgba(40,25,10,0.42)')
-    g.addColorStop(0.35, 'rgba(40,25,10,0.14)')
-    g.addColorStop(1, 'rgba(40,25,10,0)')
-    x.fillStyle = g
-    x.fillRect(0, 0, w, h)
-  })
-}
-
 /** 책등: 책등 색 + 위아래 띠 + 세로 제목 */
 /** fontsKey는 글꼴을 불러온 뒤 다시 그리게 하는 값(그리기에는 쓰지 않음) */
 export function spineTexture(item, fontsKey) { // eslint-disable-line no-unused-vars

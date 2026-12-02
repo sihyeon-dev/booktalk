@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import * as THREE from 'three'
 import { DeskLamp } from './Furniture'
+import { useModel } from './models'
 import { slotPosition } from './roomSpec'
 import { clockFaceTexture, globeTexture, nameplateTexture, paintingTexture, rugTexture, stainedGlassTexture } from './textures'
 
@@ -14,7 +16,7 @@ function M({ color, roughness = 0.7, metalness = 0, ...rest }) {
 }
 
 // 아이템 15개(prd 4.4)를 코드로 만든 기본 도형으로 그린다. 바닥(또는 벽면) 가운데가 원점.
-// 모델로 바꾸려면 models.js ITEM_MODELS에 주소를 적고 여기서 분기한다(지금은 모두 기본 도형).
+// 시안에 모델이 있는 안락의자·액자는 그 모델(models.js)을 쓰고, 불러오기 전·실패 시 기본 도형.
 
 function Mug() {
   return (
@@ -56,6 +58,21 @@ function Plant() {
 
 function Frame() {
   const map = useTex(paintingTexture)
+  const model = useModel('frame')
+  // 시안 액자 모델(0.9 × 0.66, 뒷면이 원점)을 엽서 액자 크기로 줄이고, 그림 면에 풍경화를 넣는다
+  const framed = useMemo(() => {
+    if (!model) return null
+    model.traverse((o) => {
+      if (!o.isMesh || o.material.name !== 'picture' || o.material.userData.painted) return
+      const t = map.clone()
+      t.flipY = false
+      t.needsUpdate = true
+      o.material = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })
+      o.material.userData.painted = true
+    })
+    return model
+  }, [model, map])
+  if (framed) return <primitive object={framed} scale={0.69} />
   return (
     <group position={[0, 0, 0.02]}>
       <mesh castShadow>
@@ -140,6 +157,8 @@ function Clock() {
 
 function Armchair() {
   const fabric = '#7a2e3a'
+  const model = useModel('armchair')
+  if (model) return <primitive object={model} rotation={[0, -0.5, 0]} />
   return (
     <group rotation={[0, -0.5, 0]}>
       <mesh castShadow receiveShadow position={[0, 0.25, 0]}>

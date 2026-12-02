@@ -204,6 +204,8 @@ export function Bookcase3D({
       dpr={[1, 2]}
       camera={{ fov: 36, near: 0.1, far: 100, position: [0, 1.45, 7] }}
       onCreated={({ gl }) => {
+        // 시안과 같은 색 처리(ACES 톤 매핑은 R3F 기본값, 노출만 시안 값으로)
+        gl.toneMappingExposure = 1.05
         gl.domElement.addEventListener('webglcontextlost', (e) => {
           e.preventDefault()
           // 화면을 떠나며(2D 전환 등) 캔버스가 지워질 때도 이 이벤트가 오므로, 떠난 뒤의 것은 무시한다

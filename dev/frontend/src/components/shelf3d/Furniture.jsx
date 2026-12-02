@@ -1,6 +1,5 @@
-import { RoundedBox, useGLTF } from '@react-three/drei'
-import { Component, Suspense } from 'react'
-import { FURNITURE_MODELS } from './models'
+import { RoundedBox } from '@react-three/drei'
+import { useModel } from './models'
 
 const WOOD = '#8a5a3b'
 const WOOD_D = '#6b4429'
@@ -108,47 +107,18 @@ function SideTable({ x }) {
   )
 }
 
-/** 받아 둔 .glb 모델(models.js에 주소를 적었을 때만). 크기는 기본 도형과 같은 바닥 폭으로 맞춘다 */
-function GltfFurniture({ url, spec }) {
-  const { scene } = useGLTF(url)
-  return <primitive object={scene.clone(true)} scale={1} userData={{ spec }} />
-}
-
-/** 모델을 못 불러오면 기본 도형으로 그린다 */
-class ModelFallback extends Component {
-  constructor(props) {
-    super(props)
-    this.state = { failed: false }
-  }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children
-  }
-}
-
 /**
  * 성장 단계 가구(책상 → 작은 책장 → 도서관, shelf-3d.md 6.1). spec은 roomSpec.furnitureSpec.
- * 모델 교체 지점: models.js의 FURNITURE_MODELS[spec.kind]에 .glb 주소가 있으면 그 모델을 쓰고, 없으면 코드 도형.
+ * 시안과 같은 가구 모델(models.js MODEL_FILES[spec.kind])을 쓰고, 불러오는 중이거나 못 불러오면 코드 도형.
+ * 모델은 기본 도형과 같은 크기(폭·높이·깊이)로 만들어져 있어 책 놓는 자리 계산(roomSpec)이 그대로 맞는다.
  */
 export function Furniture({ spec, onClick, onPointerOver, onPointerOut }) {
+  const model = useModel(spec.kind)
   const shape = spec.topY > 0 ? <DeskShape spec={spec} /> : <ShelfShape spec={spec} />
-  const url = FURNITURE_MODELS[spec.kind]
   return (
     <group>
       <group onClick={onClick} onPointerOver={onPointerOver} onPointerOut={onPointerOut}>
-        {url ? (
-          <ModelFallback fallback={shape}>
-            <Suspense fallback={shape}>
-              <GltfFurniture url={url} spec={spec} />
-            </Suspense>
-          </ModelFallback>
-        ) : (
-          shape
-        )}
+        {model ? <primitive object={model} /> : shape}
       </group>
       {spec.lamp && <DeskLamp position={[spec.lamp.x, spec.lamp.y, spec.lamp.z]} />}
       {spec.sideTable != null && <SideTable x={spec.sideTable} />}
