@@ -50,6 +50,16 @@ function subdirsOf(top) {
   return [...dirs].filter((d) => existsSync(join(ROOT, top, d))).sort()
 }
 
+/** git이 무시하는 경로인가(.gitignore). 판단이 안 되면 무시 대상이 아닌 것으로 본다. */
+function isGitIgnored(rel) {
+  try {
+    execFileSync('git', ['check-ignore', '-q', '--', rel.split('\\').join('/')], { cwd: ROOT, stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+}
+
 const problems = []
 const rootMd = read('CLAUDE.md') ?? ''
 const folderMd = { dev: read('dev/CLAUDE.md') ?? '', school: read('school/CLAUDE.md') ?? '' }
@@ -103,7 +113,8 @@ for (const file of claudeMdFiles) {
     const target = m[1]
     if (/^[a-z]+:/i.test(target) || target.startsWith('#')) continue
     const path = decodeURIComponent(target.split('#')[0])
-    if (path && !existsSync(join(ROOT, base, path))) {
+    // school/의 녹취록·요건 등은 git에 올리지 않아(.gitignore) 다른 PC에는 없다. 무시 대상 경로는 검사하지 않는다.
+    if (path && !existsSync(join(ROOT, base, path)) && !isGitIgnored(join(base, path))) {
       problems.push(`${file}의 링크 \`${target}\`가 가리키는 파일이 없습니다.`)
     }
   }
