@@ -40,7 +40,6 @@ start.spring.io에서 아래 값으로 만들어 `dev/backend/`에 두었습니�
 | Spring Boot DevTools | 개발 중 자동 재시작 |
 | Flyway Migration (`spring-boot-starter-flyway`, `flyway-mysql`) | 앱 시작 시 테이블 생성·변경 (4장) |
 | `io.jsonwebtoken:jjwt-api`·`jjwt-impl`·`jjwt-jackson` (0.12.6, 2026-11-30 추가) | JWT 발급·검증 |
-| `com.twelvemonkeys.imageio:imageio-webp` (3.12.0, 2026-12-03 추가) | WebP 표지 이미지 읽기(책등 색을 뽑는 `CoverColor`). JDK `ImageIO`는 JPEG·PNG만 읽어서. 읽기 전용 |
 | `spring-boot-starter-cache` + `com.github.ben-manes.caffeine:caffeine` (버전은 Boot 관리, 2026-11-30 추가) | 카카오 검색 결과 캐시(10분, 최대 2,000건), 검색 호출 제한 카운터 (가이드 4장) |
 
 - 캐시는 처음에 Spring 기본(`ConcurrentMap`)으로 충분하다고 봤으나, 기본 캐시는 유지 시간·개수 제한이 없어 "짧게 캐시"를 할 수 없어 Caffeine을 더했습니다(2026-11-30). 설정은 `application.yml`의 `spring.cache`.
@@ -243,7 +242,6 @@ cd dev; npm create vite@latest frontend -- --template react
 
 ## 변경 이력
 
-- 2026-12-03(hyunbin PC): 백엔드 라이브러리 표에 TwelveMonkeys `imageio-webp` 3.12.0 추가(표지 이미지 대표 색).
 - 2026-12-03(hyunbin PC, 2): 3D 모델·질감을 `public/shelf3d/`에 넣고 저장소에 올림(사용자 결정). 7장에서 `public/models/` 제외 줄 삭제.
 - 2026-12-03(hyunbin PC): 5장 라이브러리 표에 `three`·`@react-three/fiber`·`@react-three/drei`, 5.2에 3D 내 서재 줄, 7장에 `frontend/public/models/`.
 - 2026-12-01(sihyeon PC): 3.1 비밀 값 표에 `GEMINI_API_KEY` 추가(`application.yml`의 `booktalk.gemini`, 비어 있어도 서버 시작), 5장 프론트 폴더 표에 재독 가이드(⑧) 줄 추가.
