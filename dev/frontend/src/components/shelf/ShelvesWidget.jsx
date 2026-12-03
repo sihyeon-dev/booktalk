@@ -7,7 +7,7 @@ const WIDGET_SIZE = 4 // api-spec.md 5.2 "구경해 볼 서재" size=4 (개수 �
 
 /**
  * 홈 오른쪽 "구경해 볼 서재" 위젯 (prd.md 4.5 진입 경로 ②). 최근 갱신순 공개 서재 몇 개와 "더 보기".
- * 홈 화면(HomePage)에 넣는 일은 두 PC 작업을 합친 뒤에 한다(plan-hyunbin.md 5장).
+ * 홈 오른쪽 영역(HomePage)의 내 서재 바로가기와 공지사항 사이에 둔다(prd.md 5장 오른쪽 영역 순서).
  * 오른쪽 영역은 스크롤되지 않으므로 목록이 비거나 불러오지 못하면 위젯을 통째로 숨긴다.
  */
 export function ShelvesWidget() {

@@ -5,7 +5,7 @@
 export const VIEWS = [
   { value: 'ALL', label: '전체글' },
   { value: 'POPULAR', label: '인기글' },
-  { value: 'NOTICE', label: '공지' }, // 게시글이 아니라 공지 API(api-spec.md 8장). ⑦에서 연결한다.
+  { value: 'NOTICE', label: '공지' }, // 게시글이 아니라 공지 API(api-spec.md 8장, display=COMMUNITY). NoticeList가 그린다.
 ]
 export const CATEGORIES = [
   { value: '', label: '전체' },

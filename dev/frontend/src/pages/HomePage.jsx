@@ -8,6 +8,7 @@ import { KEYWORD_MAX } from '../chat/roomRules'
 import { useBottomSentinel, useSliceList } from '../chat/useSliceList'
 import { AsideExtra } from '../components/AsideExtra'
 import { NoticeWidget } from '../components/notice/NoticeWidget'
+import { ShelvesWidget } from '../components/shelf/ShelvesWidget'
 import { useToast } from '../components/toastContext'
 
 const PAGE_SIZE = 20
@@ -106,6 +107,8 @@ export function HomePage() {
             </Link>
           </section>
         )}
+        {/* 구경해 볼 서재: 공개 서재가 없거나 불러오지 못하면 위젯이 스스로 숨는다(prd.md 4.5 진입 경로 ②) */}
+        <ShelvesWidget />
         <NoticeWidget />
       </AsideExtra>
     </>

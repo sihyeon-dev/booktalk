@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
 import { fetchNotice, listNotices } from '../../api/notices'
 import { Modal } from '../Modal'
+import { formatNoticeDate } from './noticeFormat'
 import '../../styles/report.css'
 
 const WIDGET_SIZE = 3 // 홈 오른쪽 공지사항 개수 (제안)
 
-function formatDate(iso) {
-  return iso.slice(0, 10).replaceAll('-', '.')
-}
 
 /**
  * 홈 오른쪽 "공지사항" 위젯 (prd.md 4.3·4.8, api-spec.md 8장). 비회원도 본다.
@@ -42,7 +40,7 @@ export function NoticeWidget() {
             <li key={notice.noticeId}>
               <button type="button" className="notice-item" onClick={() => setOpenId(notice.noticeId)}>
                 <span className="notice-item-title">{notice.title}</span>
-                <span className="notice-item-date">{formatDate(notice.createdAt)}</span>
+                <span className="notice-item-date">{formatNoticeDate(notice.createdAt)}</span>
               </button>
             </li>
           ))}
@@ -53,8 +51,8 @@ export function NoticeWidget() {
   )
 }
 
-/** 공지 본문 팝업. 열 때마다 상세를 다시 불러온다(목록에는 본문이 없음). */
-function NoticeModal({ noticeId, onClose }) {
+/** 공지 본문 팝업. 열 때마다 상세를 다시 불러온다(목록에는 본문이 없음). 커뮤니티 공지 탭·고정 공지도 같이 쓴다. */
+export function NoticeModal({ noticeId, onClose }) {
   const [state, setState] = useState({ notice: null, error: null })
 
   useEffect(() => {
@@ -87,7 +85,7 @@ function NoticeModal({ noticeId, onClose }) {
         <p className="bt-help">불러오는 중</p>
       ) : (
         <>
-          <p className="notice-date">관리자 · {formatDate(notice.createdAt)}</p>
+          <p className="notice-date">관리자 · {formatNoticeDate(notice.createdAt)}</p>
           {/* 글자 그대로 보여 준다(줄바꿈 유지). HTML로 해석하지 않는다(api-spec.md 1.2) */}
           <p className="notice-content">{notice.content}</p>
         </>

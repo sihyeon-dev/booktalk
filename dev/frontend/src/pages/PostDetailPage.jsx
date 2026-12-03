@@ -1,6 +1,7 @@
 import { ArrowLeft, ThumbsUp } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { deleteAdminPost } from '../api/admin'
 import { deletePost, fetchPost, likePost } from '../api/posts'
 import { useAuth } from '../auth/authContext'
 import { AsideExtra } from '../components/AsideExtra'
@@ -124,7 +125,10 @@ function PostBody({ postId, listPath, onCountChange }) {
 }
 
 function PostArticle({ post, listPath, onLiked }) {
-  const { isMember, requireLogin } = useAuth()
+  const { isMember, isAdmin, requireLogin } = useAuth()
+  // 관리자가 남의 글을 지울 때는 관리자 API로 지운다. 그 글의 대기 중 신고도 함께 처리된다(api-spec.md 9장).
+  // 버튼을 보일지만 여기서 정하고, 권한은 서버가 확인한다.
+  const adminDelete = isAdmin && !post.mine
   const { showToast } = useToast()
   const navigate = useNavigate()
   const [liking, setLiking] = useState(false)
@@ -158,8 +162,9 @@ function PostArticle({ post, listPath, onLiked }) {
   async function remove() {
     setDeleting(true)
     try {
-      await deletePost(post.postId)
-      showToast('글을 삭제했습니다.')
+      if (adminDelete) await deleteAdminPost(post.postId)
+      else await deletePost(post.postId)
+      showToast(adminDelete ? '관리자 권한으로 글을 삭제했습니다.' : '글을 삭제했습니다.')
       navigate(listPath, { replace: true })
     } catch (e) {
       showToast(e.message, 'error')
@@ -227,13 +232,24 @@ function PostArticle({ post, listPath, onLiked }) {
           <ThumbsUp className="bt-icon" aria-hidden="true" />
           {post.liked ? '추천함' : '추천'} {post.likeCount}
         </button>
-        {!post.mine && <ReportButton targetType="POST" targetId={post.postId} targetLabel={post.title} />}
+        {!post.mine && !adminDelete && (
+          <ReportButton targetType="POST" targetId={post.postId} targetLabel={post.title} />
+        )}
+        {adminDelete && (
+          <button type="button" className="bt-btn bt-btn-danger" onClick={() => setConfirming(true)}>
+            관리자 삭제
+          </button>
+        )}
       </div>
 
       {confirming && (
         <ConfirmDialog
-          title="글을 삭제할까요?"
-          description="삭제한 글과 댓글은 다시 볼 수 없습니다."
+          title={adminDelete ? '이 글을 관리자 권한으로 삭제할까요?' : '글을 삭제할까요?'}
+          description={
+            adminDelete
+              ? '삭제한 글과 댓글은 다시 볼 수 없고, 이 글에 들어온 대기 중 신고도 처리 완료가 됩니다.'
+              : '삭제한 글과 댓글은 다시 볼 수 없습니다.'
+          }
           confirmLabel="삭제하기"
           busy={deleting}
           onConfirm={remove}

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { deleteAdminComment } from '../../api/admin'
 import { createComment, deleteComment, fetchComments, updateComment } from '../../api/posts'
 import { useAuth } from '../../auth/authContext'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -99,6 +100,9 @@ export function CommentSection({ postId, onCountChange }) {
 
 function CommentItem({ comment, onSaved, onDeleted, onGone }) {
   const { showToast } = useToast()
+  const { isAdmin } = useAuth()
+  // 관리자가 남의 댓글을 지울 때는 관리자 API(그 댓글의 대기 중 신고도 처리됨, api-spec.md 9장)
+  const adminDelete = isAdmin && !comment.mine
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -114,8 +118,9 @@ function CommentItem({ comment, onSaved, onDeleted, onGone }) {
   async function remove() {
     setBusy(true)
     try {
-      await deleteComment(comment.commentId)
-      showToast('댓글을 삭제했습니다.')
+      if (adminDelete) await deleteAdminComment(comment.commentId)
+      else await deleteComment(comment.commentId)
+      showToast(adminDelete ? '관리자 권한으로 댓글을 삭제했습니다.' : '댓글을 삭제했습니다.')
       onDeleted(comment.commentId)
     } catch (e) {
       showToast(e.message, 'error')
@@ -148,6 +153,10 @@ function CommentItem({ comment, onSaved, onDeleted, onGone }) {
                 </button>
               </>
             )
+          ) : adminDelete ? (
+            <button type="button" className="bt-btn bt-btn-quiet bt-btn-sm comment-admin-delete" onClick={() => setConfirming(true)}>
+              관리자 삭제
+            </button>
           ) : (
             <ReportButton targetType="COMMENT" targetId={comment.commentId} targetLabel={comment.content} className="bt-btn bt-btn-quiet bt-btn-sm" icon={false} />
           )}
@@ -178,8 +187,12 @@ function CommentItem({ comment, onSaved, onDeleted, onGone }) {
       )}
       {confirming && (
         <ConfirmDialog
-          title="댓글을 삭제할까요?"
-          description="삭제한 댓글은 되돌릴 수 없습니다."
+          title={adminDelete ? '이 댓글을 관리자 권한으로 삭제할까요?' : '댓글을 삭제할까요?'}
+          description={
+            adminDelete
+              ? '삭제한 댓글은 되돌릴 수 없고, 이 댓글에 들어온 대기 중 신고도 처리 완료가 됩니다.'
+              : '삭제한 댓글은 되돌릴 수 없습니다.'
+          }
           confirmLabel="삭제하기"
           busy={busy}
           onConfirm={remove}
