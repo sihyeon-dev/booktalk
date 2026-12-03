@@ -551,7 +551,7 @@
 - **데이터와 화면 표현 분리**: API는 단계·놓은 곳(면·좌표·회전)·아이템 코드만 내려 줍니다. 3D 방은 `components/shelf3d/`, 2D 대체 화면은 `components/shelf/decorView.js`(좌표 → 정면 그림의 대략 위치)와 `ShelfRoom.jsx`가 같은 데이터를 그립니다.
 - 다른 사람 서재(`GET /api/shelves/{shelfId}`)의 `decor`도 같은 값(놓인 아이템 포함)이며 화면은 읽기 전용입니다. 아이템 API는 `/api/shelves/me/**`라 주인만 부를 수 있습니다.
 
-**표지 업로드**: jpg·png·webp, 2MB 이하(prd.md 4.4 가정). 응답은 바뀐 서재 책 한 권. 업로드 파일은 `/files/covers/...` 주소로 보여 줍니다. 응답의 `spineColor`는 올린 이미지의 대표 색으로 바뀝니다(이미지를 읽지 못하면 ISBN13 규칙 색).
+**표지 업로드**: jpg·png·webp, 2MB 이하(prd.md 4.4 가정). 응답은 바뀐 서재 책 한 권. 업로드 파일은 `/files/covers/...` 주소로 보여 줍니다. 응답의 `spineColor`는 올린 이미지의 대표 색으로 바뀝니다(JPEG·PNG만. WebP이거나 읽지 못하면 ISBN13 규칙 색).
 
 **표지 업로드 구현 (2026-12-01, ⑧)** `POST /api/shelves/me/books/{shelfBookId}/cover` → `200`: 서재 책 한 권
 
