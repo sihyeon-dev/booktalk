@@ -17,8 +17,9 @@ import javax.imageio.ImageIO;
  * 무게는 채도·밝기가 있을수록 크게 두고, 종이 흰색(아주 밝고 채도 없음)과 그림자(아주 어두움)는 작게 둔다.
  * 그래야 사진 가장자리의 흰 여백이나 책상 그림자보다 표지를 대표하는 색이 뽑힌다. 투명한 픽셀은 세지 않는다.
  *
- * <p>JPEG·PNG는 JDK의 ImageIO가, WebP는 TwelveMonkeys imageio-webp(읽기 전용, build.gradle)가 읽는다.
- * 읽지 못하면 빈 값이고, 부르는 쪽이 기존 팔레트 색(SpineColor)을 쓴다.
+ * <p>JDK의 ImageIO로 읽으므로 JPEG·PNG만 대표 색을 고른다. WebP는 JDK가 읽지 못해 빈 값이 되고(라이브러리를 더하지 않기로 함,
+ * 2026-12-03 사용자 결정), 그때는 부르는 쪽이 기존 팔레트 색(SpineColor)을 쓴다. 3D 사진 등록은 올리기 전에 JPEG로 바꿔 보내므로
+ * WebP가 오는 경우는 2D 표지 올리기뿐이다.
  */
 public final class CoverColor {
 

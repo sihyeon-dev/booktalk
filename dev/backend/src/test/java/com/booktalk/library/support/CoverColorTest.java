@@ -7,7 +7,6 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
@@ -34,11 +33,11 @@ class CoverColorTest {
     }
 
     @Test
-    void WebP도_읽는다() throws IOException {
-        // 브라우저 canvas로 만든 무손실 WebP: 흰 여백 + 빨강(#9B1C2C) 표지 + 밝은 제목 띠
-        try (InputStream in = getClass().getResourceAsStream("/covers/red-cover.webp")) {
-            assertThat(CoverColor.of(in.readAllBytes())).contains("#9B1C2C");
-        }
+    void WebP는_읽지_않아_빈_값이다() {
+        // WebP 라이브러리를 더하지 않기로 해서(2026-12-03) JDK ImageIO가 못 읽는다 → 부르는 쪽이 팔레트 색을 쓴다
+        byte[] webpHead = {'R', 'I', 'F', 'F', 0x1A, 0, 0, 0, 'W', 'E', 'B', 'P', 'V', 'P', '8', 'L', 0x0D, 0, 0, 0, 0x2F, 0, 0, 0, 0x10};
+
+        assertThat(CoverColor.of(webpHead)).isEmpty();
     }
 
     @Test
