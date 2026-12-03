@@ -32,7 +32,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      */
     @Query(value = """
             select new com.booktalk.post.dto.PostListItem(
-                p.id, p.category, p.title, m.nickname, p.commentCount, p.likeCount, p.viewCount, p.createdAt)
+                p.id, p.category, p.title, m.id, m.nickname, p.commentCount, p.likeCount, p.viewCount, p.createdAt)
             from Post p join p.writer m
             """ + SEARCH_WHERE,
             countQuery = "select count(p) from Post p join p.writer m " + SEARCH_WHERE)
@@ -45,7 +45,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
      */
     @Query("""
             select new com.booktalk.post.dto.PostListItem(
-                p.id, p.category, p.title, m.nickname, p.commentCount, p.likeCount, p.viewCount, p.createdAt)
+                p.id, p.category, p.title, m.id, m.nickname, p.commentCount, p.likeCount, p.viewCount, p.createdAt)
             from Post p join p.writer m
             where p.deletedAt is null and p.createdAt >= :since and p.likeCount > 0
             """)
@@ -54,7 +54,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     /** 작품의 추천글 (api-spec.md 3장). 책추천 글만 work가 있다. 정렬은 pageable이 정한다. */
     @Query("""
             select new com.booktalk.post.dto.PostListItem(
-                p.id, p.category, p.title, m.nickname, p.commentCount, p.likeCount, p.viewCount, p.createdAt)
+                p.id, p.category, p.title, m.id, m.nickname, p.commentCount, p.likeCount, p.viewCount, p.createdAt)
             from Post p join p.writer m
             where p.work.id = :workId and p.deletedAt is null
             """)

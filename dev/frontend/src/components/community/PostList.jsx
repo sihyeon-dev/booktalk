@@ -5,6 +5,7 @@ import { Pagination } from '../Pagination'
 import { listSearch } from './listParams'
 import { Loading, Notice } from './ListStates'
 import { CATEGORY_LABELS, formatListDate } from './postFormat'
+import { MemberLink } from '../MemberLink'
 
 /**
  * 글 목록 표 + 페이지 번호 (W-08, 글 상세 아래 "보던 목록").
@@ -119,7 +120,9 @@ export function PostList({ params, basePath = '/community', currentPostId, empty
                       )}
                     </Link>
                   </td>
-                  <td className="post-cell-writer">{post.nickname}</td>
+                  <td className="post-cell-writer">
+                    <MemberLink memberId={post.writerId} nickname={post.nickname} />
+                  </td>
                   <td className="post-cell-num">{formatListDate(post.createdAt)}</td>
                   <td className="post-cell-num">{post.viewCount}</td>
                   <td className="post-cell-num">{post.likeCount}</td>
