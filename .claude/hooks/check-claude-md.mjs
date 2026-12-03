@@ -69,7 +69,8 @@ for (const top of ['dev', 'school']) {
   for (const d of subdirsOf(top)) {
     const token = `${d}/`
     if (!rootMd.includes(token)) problems.push(`루트 CLAUDE.md 폴더 구조에 \`${top}/${d}/\`가 없습니다.`)
-    if (!folderMd[top].includes(token)) problems.push(`${top}/CLAUDE.md에 \`${d}/\` 폴더 설명이 없습니다.`)
+    // school/CLAUDE.md는 git에 올리지 않아(.gitignore) 다른 PC에는 없을 수 있다. 파일이 있을 때만 검사한다.
+    if (existsSync(join(ROOT, top, 'CLAUDE.md')) && !folderMd[top].includes(token)) problems.push(`${top}/CLAUDE.md에 \`${d}/\` 폴더 설명이 없습니다.`)
   }
 }
 
