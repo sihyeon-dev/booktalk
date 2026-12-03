@@ -9,6 +9,7 @@ import { BooksPage } from './pages/BooksPage'
 import { ChatRoomPage } from './pages/ChatRoomPage'
 import { CommunityPage } from './pages/CommunityPage'
 import { HomePage } from './pages/HomePage'
+import { MemberShelfPage } from './pages/MemberShelfPage'
 import { MyShelfPage, OtherShelfPage, ShelvesPage } from './pages/ShelfPages'
 import { PostDetailPage } from './pages/PostDetailPage'
 import { PostWritePage } from './pages/PostWritePage'
@@ -59,6 +60,7 @@ export const router = createBrowserRouter([
           },
           { path: 'shelves', element: <ShelvesPage /> },
           { path: 'shelves/:shelfId', element: <OtherShelfPage /> },
+          { path: 'members/:memberId/shelf', element: <MemberShelfPage /> },
           {
             path: 'mypage',
             element: (

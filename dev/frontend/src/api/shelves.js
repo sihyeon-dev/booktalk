@@ -114,6 +114,12 @@ export async function fetchShelves({ sort = 'RECENT', page = 0, size = 20 } = {}
   return data
 }
 
+/** 회원 번호로 그 사람의 서재 찾기 → { shelfId, isPublic }. 비공개여도 막지 않는다. 없는 회원이면 404 */
+export async function fetchMemberShelf(memberId, { signal } = {}) {
+  const { data } = await api.get(`/api/shelves/by-member/${memberId}`, { signal })
+  return data
+}
+
 /** 다른 사람(또는 내)의 서재 정보 → 내 서재 정보 + { liked, mine }. 비공개면 403 PRIVATE_SHELF */
 export async function fetchShelf(shelfId, { signal } = {}) {
   const { data } = await api.get(`/api/shelves/${shelfId}`, { signal })

@@ -15,6 +15,7 @@ import { PostWorkRooms } from '../components/community/PostWorkRooms'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ReportButton } from '../components/report/ReportButton'
 import { useToast } from '../components/toastContext'
+import { MemberLink } from '../components/MemberLink'
 
 /**
  * 커뮤니티 글 상세 W-09 (prd.md 4.7, api-spec.md 7장).
@@ -177,7 +178,9 @@ function PostArticle({ post, listPath, onLiked }) {
         </div>
         <h1 className="bt-h1 post-title">{post.title}</h1>
         <div className="post-meta">
-          <b>{post.writer.nickname}</b>
+          <b>
+            <MemberLink memberId={post.writer.memberId} nickname={post.writer.nickname} />
+          </b>
           <span>
             {formatDateTime(post.createdAt)}
             {edited && ' (수정됨)'}

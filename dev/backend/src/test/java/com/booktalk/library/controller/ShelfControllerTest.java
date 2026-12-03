@@ -254,6 +254,27 @@ class ShelfControllerTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void 회원_번호로_서재를_찾으면_비공개여도_번호와_공개_여부만_알려_준다() throws Exception {
+        Owner owner = newOwner();
+
+        mockMvc.perform(get("/api/shelves/by-member/{id}", owner.memberId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shelfId").value(owner.shelfId()))
+                .andExpect(jsonPath("$.isPublic").value(false));
+
+        makePublic(owner);
+        mockMvc.perform(get("/api/shelves/by-member/{id}", owner.memberId()))
+                .andExpect(jsonPath("$.isPublic").value(true));
+    }
+
+    @Test
+    void 없는_회원의_서재_찾기는_404() throws Exception {
+        mockMvc.perform(get("/api/shelves/by-member/{id}", Long.MAX_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
     // ---------- 도우미 ----------
 
     private record Owner(Long memberId, Long shelfId, String nickname, String token) {

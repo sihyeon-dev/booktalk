@@ -6,6 +6,7 @@ import { ReportButton } from '../report/ReportButton'
 import { useToast } from '../toastContext'
 import { Loading } from './ListStates'
 import { formatDateTime } from './postFormat'
+import { MemberLink } from '../MemberLink'
 
 const MAX = 500
 const WRITE_LOGIN = '댓글을 쓰려면 로그인해 주세요.'
@@ -130,7 +131,7 @@ function CommentItem({ comment, onSaved, onDeleted, onGone }) {
   return (
     <li className="comment">
       <div className="comment-head">
-        <b className="comment-writer">{comment.writer.nickname}</b>
+        <b className="comment-writer"><MemberLink memberId={comment.writer.memberId} nickname={comment.writer.nickname} /></b>
         <span className="comment-time">
           {formatDateTime(comment.createdAt)}
           {edited && ' (수정됨)'}

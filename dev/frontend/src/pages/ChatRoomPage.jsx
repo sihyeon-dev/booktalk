@@ -12,6 +12,7 @@ import { QuickMemo } from '../components/note/QuickMemo'
 import { ReportButton } from '../components/report/ReportButton'
 import { spineColor } from '../components/bookFormat'
 import { useToast } from '../components/toastContext'
+import { MemberLink } from '../components/MemberLink'
 
 const PAGE_SIZE = 30
 const NEAR_BOTTOM_PX = 120
@@ -391,7 +392,7 @@ function MessageList({ messages, myId }) {
           </span>
         )}
         <div>
-          {!mine && !continued && <div className="bt-msg-name">{m.sender?.nickname}</div>}
+          {!mine && !continued && <div className="bt-msg-name"><MemberLink memberId={m.sender?.memberId} nickname={m.sender?.nickname} newTab /></div>}
           <div className="bt-msg-line">
             <div className="bt-bubble">{m.content}</div>
             <span className="bt-msg-time">{formatTime(m.createdAt)}</span>
@@ -476,7 +477,7 @@ function ParticipantPanel({ participants, myId, count }) {
               {p.nickname.slice(0, 1)}
             </span>
             <span className="chat-people-name">
-              {p.nickname}
+              <MemberLink memberId={p.memberId} nickname={p.nickname} newTab />
               {p.memberId === myId && <span className="bt-muted"> (나)</span>}
             </span>
             {p.owner && (
