@@ -117,8 +117,7 @@ class BookServiceStorageTest {
         Edition again = bookService.getOrCreateEdition(isbn);
 
         assertThat(again.getId()).isEqualTo(first.getId());
-        // 사진으로 등록한 책의 판본(V4, isbn13 없음)이 DB에 있어도 깨지지 않게 isbn 쪽에서 비교한다
-        assertThat(editionRepository.findAll().stream().filter(e -> isbn.equals(e.getIsbn13()))).hasSize(1);
+        assertThat(editionRepository.findAll().stream().filter(e -> e.getIsbn13().equals(isbn))).hasSize(1);
     }
 
     @Test
