@@ -326,52 +326,399 @@ id, post_id(FK), member_id(FK), created_at. 유니크 `(post_id, member_id)`로 
 
 유니크: `(reporter_id, target_type, target_id)` 중복 신고 방지. 인덱스: `(status, created_at)` 처리 대기 목록, `(target_type, target_id)` 같은 대상 신고 일괄 처리·누적 건수.
 
-## 5. ERD
+## 5. ERD (논리 설계)
+
+테이블 21개, 실제 FK 36개(V1 35개 + V4 `fk_work_owner`)와 FK 없는 논리 참조 3개(`report` → 대상)를 모두 그렸습니다. 4장의 테이블 정의가 기준이고, 이 장은 그 관계를 눈으로 보게 한 것입니다.
+
+### 5.1 읽는 법
+
+- **선의 양 끝(카디널리티)**: `||` 정확히 1, `|o` 0 또는 1(선택), `o{` 0개 이상, `|{` 1개 이상. 부모(1) 쪽에서 자식(다) 쪽으로 읽습니다. 예: `member ||--o{ post`는 "회원 한 명은 글을 0개 이상 쓰고, 글은 반드시 한 회원이 쓴다".
+- **실선(종속)**: 자식이 부모 없이는 의미가 없는 관계(태그·참여자·메시지·완독 이력 등). 부모 데이터와 같이 다룹니다.
+- **점선(참조)**: 자식이 독립적으로 존재하고 부모는 참조만 하는 관계. 점선 중 `report`의 세 줄은 **FK가 없는 논리 참조**입니다(`target_type`에 따라 셋 중 하나만 가리킴).
+- 모든 PK가 대리키(`id`)라 물리적으로는 전부 비식별 관계입니다. 실선·점선은 논리적 종속 여부를 나타냅니다.
+- 같은 두 테이블 사이에 FK가 둘이면 선도 둘입니다(`member`–`chat_room`: 개설자·방장, `member`–`report`: 신고자·처리자).
+- 아래 속성 그림에서 `created_at`·`updated_at`(공통 시각)은 생략했습니다.
+
+### 5.2 전체 관계도
 
 ```mermaid
 erDiagram
-    member ||--|| bookshelf : "가입 때 생성"
-    member ||--o{ chat_room : "개설·방장"
-    member ||--o{ chat_participant : "참여"
-    member ||--o{ chat_message : "보냄"
-    member ||--o{ post : "작성"
-    member ||--o{ comment : "작성"
-    member ||--o{ post_like : "추천"
-    member ||--o{ bookshelf_like : "좋아요"
-    member ||--o{ guestbook : "작성"
-    member ||--o{ reading_note : "기록"
-    member ||--o{ reread_guide : "생성"
-    member ||--o{ notice : "작성(관리자)"
-    member ||--o{ report : "신고"
+    member ||--|| bookshelf : "서재 소유(가입 때 생성)"
+    member ||--o{ chat_participant : "대화방 참여"
+    member ||..o{ chat_room : "개설 creator_id"
+    member |o..o{ chat_room : "방장 owner_id"
+    member |o..o{ chat_message : "발신 sender_id(시스템은 NULL)"
+    member ||..o{ post : "작성"
+    member ||..o{ comment : "작성"
+    member ||..o{ post_like : "추천"
+    member ||..o{ bookshelf_like : "서재 좋아요"
+    member ||..o{ guestbook : "방명록 작성 writer_id"
+    member ||..o{ reading_note : "기록"
+    member ||..o{ reread_guide : "AI 가이드 생성"
+    member ||..o{ notice : "공지 작성(관리자)"
+    member ||..o{ report : "신고 reporter_id"
+    member |o..o{ report : "처리 processed_by(관리자)"
+    member |o..o{ work : "사진 책 주인 owner_member_id"
 
-    work ||--o{ edition : "판본"
-    work ||--o{ chat_room : "작품별 방"
-    work ||--o{ reading_note : ""
-    work ||--o{ reread_guide : ""
-    work |o--o{ post : "책추천"
-    edition ||--o{ shelf_book : "담김"
-    edition ||--o{ chat_room : "카드 표지"
-    edition |o--o{ post : "책 카드"
+    work ||--|{ edition : "판본(1개 이상 저장됨)"
+    work ||..o{ chat_room : "작품별 방"
+    work ||..o{ reading_note : "작품 단위 노트"
+    work ||..o{ reread_guide : "작품 단위 가이드"
+    work |o..o{ post : "책추천 글"
+    edition ||..o{ shelf_book : "서재에 담김"
+    edition ||..o{ chat_room : "카드 표지"
+    edition |o..o{ post : "책 카드 표지"
 
     chat_room ||--o{ chat_room_tag : "태그(최대 3)"
-    chat_room ||--o{ chat_participant : ""
-    chat_room ||--o{ chat_message : ""
-    chat_room |o--o{ reading_note : "빠른 메모 출처"
+    chat_room ||--o{ chat_participant : "참여자"
+    chat_room ||--o{ chat_message : "메시지"
+    chat_room |o..o{ reading_note : "빠른 메모 출처"
 
-    bookshelf ||--o{ shelf_book : "책장"
-    bookshelf ||--o{ bookshelf_like : ""
-    bookshelf ||--o{ guestbook : ""
+    bookshelf ||--o{ shelf_book : "책장에 꽂힌 책"
     bookshelf ||--o{ shelf_item : "얻은 아이템"
-    item ||--o{ shelf_item : ""
+    bookshelf ||--o{ bookshelf_like : "받은 좋아요"
+    bookshelf ||--o{ guestbook : "받은 방명록"
     shelf_book ||--o{ reading_history : "완독 이력"
+    item ||..o{ shelf_item : "아이템 정의"
 
-    post ||--o{ comment : ""
-    post ||--o{ post_like : ""
+    post ||--o{ comment : "댓글"
+    post ||--o{ post_like : "추천"
+
+    report }o..o| chat_room : "target_type=ROOM"
+    report }o..o| post : "target_type=POST"
+    report }o..o| comment : "target_type=COMMENT"
 ```
 
-`report`는 대상(`ROOM`·`POST`·`COMMENT`)을 `target_type` + `target_id`로 가리키므로 ERD에 선으로 잇지 않았습니다.
+**다대다를 푼 곳**: `member`–`chat_room`은 `chat_participant`, `member`–`post`는 `post_like`, `member`–`bookshelf`는 `bookshelf_like`, `bookshelf`–`edition`은 `shelf_book`, `bookshelf`–`item`은 `shelf_item`이 연결 테이블입니다. 연결 테이블마다 한 쌍에 한 줄만 두는 유니크 키가 있습니다(4장).
 
-컬럼까지 보이는 ERD는 [db/02_erd_for_da.sql](../db/02_erd_for_da.sql)을 DA#에서 DDL 스크립트로 역공학해 그립니다(칼럼 COMMENT가 논리명). 이 파일은 V1 스키마에서 인덱스를 빼고 FK를 ALTER로 모은 것이라, 테이블을 바꾸면 함께 다시 만듭니다.
+### 5.3 영역별 논리 ERD (속성 포함)
+
+표기: `PK` 기본키, `FK` 외래키, `UK` 유니크. 따옴표 안은 논리명(칼럼 설명)입니다. 다른 영역의 테이블은 `id`만 보입니다.
+
+#### 회원·책·기록
+
+```mermaid
+erDiagram
+    member {
+        bigint id PK "회원번호"
+        varchar email UK "이메일(로그인 ID)"
+        varchar password "비밀번호(BCrypt)"
+        varchar nickname UK "닉네임"
+        varchar role "권한 USER/ADMIN"
+    }
+    work {
+        bigint id PK "작품번호"
+        varchar work_key UK "작품 구분값"
+        varchar title "대표 제목"
+        varchar author "대표 저자"
+        bigint owner_member_id FK "사진 책 주인(NULL이면 공용)"
+    }
+    edition {
+        bigint id PK "판본번호"
+        bigint work_id FK "작품"
+        char isbn13 UK "ISBN13(사진 책은 NULL)"
+        varchar source "등록 출처 KAKAO/PHOTO"
+        varchar title "제목"
+        varchar authors "저자들"
+        varchar publisher "출판사"
+        date published_date "출간일"
+        varchar thumbnail_url "표지 URL"
+        int price "정가"
+        int sale_price "판매가"
+    }
+    reading_note {
+        bigint id PK "노트번호"
+        bigint member_id FK "작성 회원"
+        bigint work_id FK "작품"
+        bigint source_room_id FK "빠른 메모 출처 방(선택)"
+        varchar page "쪽수"
+        varchar quote "구절"
+        text thought "내 생각"
+    }
+    reread_guide {
+        bigint id PK "가이드번호"
+        bigint member_id FK "생성 회원"
+        bigint work_id FK "작품"
+        text content "AI 응답(JSON)"
+    }
+    chat_room {
+        bigint id PK
+    }
+
+    member |o..o{ work : "사진 책 주인"
+    work ||--|{ edition : "판본"
+    member ||..o{ reading_note : "기록"
+    work ||..o{ reading_note : "작품 단위"
+    chat_room |o..o{ reading_note : "빠른 메모 출처"
+    member ||..o{ reread_guide : "생성"
+    work ||..o{ reread_guide : "작품 단위(회원당 1개)"
+```
+
+#### 대화방
+
+```mermaid
+erDiagram
+    member {
+        bigint id PK
+    }
+    work {
+        bigint id PK
+    }
+    edition {
+        bigint id PK
+    }
+    chat_room {
+        bigint id PK "방번호"
+        bigint work_id FK "작품"
+        bigint edition_id FK "개설 때 고른 판본"
+        bigint creator_id FK "개설자(불변)"
+        bigint owner_id FK "현재 방장(없으면 NULL)"
+        varchar title "방 제목"
+        int max_members "최대 인원"
+        varchar status "상태 OPEN/ENDED/CLOSED"
+        datetime last_message_at "최근 메시지 시각"
+    }
+    chat_room_tag {
+        bigint id PK "태그번호"
+        bigint room_id FK "방"
+        varchar name "태그(UK: room_id+name)"
+    }
+    chat_participant {
+        bigint id PK "참여번호"
+        bigint room_id FK "방(UK: room_id+member_id)"
+        bigint member_id FK "회원"
+        datetime joined_at "마지막 입장 시각"
+        datetime left_at "퇴장 시각(NULL이면 참여 중)"
+    }
+    chat_message {
+        bigint id PK "메시지번호"
+        bigint room_id FK "방"
+        bigint sender_id FK "보낸 회원(시스템은 NULL)"
+        varchar type "TALK/SYSTEM"
+        varchar content "내용"
+    }
+
+    work ||..o{ chat_room : "작품별 방"
+    edition ||..o{ chat_room : "카드 표지"
+    member ||..o{ chat_room : "개설 creator_id"
+    member |o..o{ chat_room : "방장 owner_id"
+    chat_room ||--o{ chat_room_tag : "태그(최대 3)"
+    chat_room ||--o{ chat_participant : "참여자"
+    member ||--o{ chat_participant : "참여"
+    chat_room ||--o{ chat_message : "메시지"
+    member |o..o{ chat_message : "발신"
+```
+
+#### 서재
+
+```mermaid
+erDiagram
+    member {
+        bigint id PK
+    }
+    edition {
+        bigint id PK
+    }
+    bookshelf {
+        bigint id PK "서재번호"
+        bigint member_id FK "주인(UK, 회원당 1개)"
+        boolean is_public "공개 여부"
+        int book_count "담은 책 수"
+        int like_count "좋아요 수"
+        int max_read_count "최고 읽은 권수(성장 단계)"
+        varchar theme "꾸미기 설정"
+    }
+    shelf_book {
+        bigint id PK "담은 책 번호"
+        bigint bookshelf_id FK "서재(UK: bookshelf_id+edition_id)"
+        bigint edition_id FK "판본"
+        varchar read_status "BEFORE/READING/DONE"
+        int read_count "회독 수"
+        date last_finished_date "최근 완독일"
+        int sort_order "꽂힌 순서"
+        varchar one_line_review "한줄평"
+        varchar spine_color "책등 색"
+        varchar cover_source "표지 출처"
+        varchar cover_url "표지 URL"
+    }
+    reading_history {
+        bigint id PK "이력번호"
+        bigint shelf_book_id FK "담은 책(삭제 시 CASCADE)"
+        int round "몇 번째 완독"
+        date finished_date "완독일"
+    }
+    item {
+        bigint id PK "아이템번호"
+        varchar code UK "아이템 코드"
+        varchar name "이름"
+        varchar slot_type "놓을 수 있는 자리 종류"
+        varchar unlock_type "해금 조건 종류"
+        int unlock_value "해금 기준 권수"
+        varchar min_stage "최소 성장 단계"
+    }
+    shelf_item {
+        bigint id PK "보유 아이템 번호"
+        bigint bookshelf_id FK "서재(UK: bookshelf_id+item_id)"
+        bigint item_id FK "아이템"
+        varchar surface "놓은 면(NULL이면 보관함)"
+        decimal pos_x "x 좌표"
+        decimal pos_y "y 좌표"
+        decimal pos_z "z 좌표"
+        smallint rotation "회전각"
+        datetime acquired_at "획득 시각"
+    }
+    bookshelf_like {
+        bigint id PK "좋아요번호"
+        bigint bookshelf_id FK "서재(UK: bookshelf_id+member_id)"
+        bigint member_id FK "누른 회원"
+    }
+    guestbook {
+        bigint id PK "방명록번호"
+        bigint bookshelf_id FK "서재"
+        bigint writer_id FK "작성 회원"
+        varchar content "내용"
+    }
+
+    member ||--|| bookshelf : "소유"
+    bookshelf ||--o{ shelf_book : "책장"
+    edition ||..o{ shelf_book : "담김"
+    shelf_book ||--o{ reading_history : "완독 이력"
+    bookshelf ||--o{ shelf_item : "얻은 아이템"
+    item ||..o{ shelf_item : "정의"
+    bookshelf ||--o{ bookshelf_like : "받은 좋아요"
+    member ||..o{ bookshelf_like : "누름"
+    bookshelf ||--o{ guestbook : "받은 방명록"
+    member ||..o{ guestbook : "작성"
+```
+
+#### 커뮤니티·운영
+
+```mermaid
+erDiagram
+    member {
+        bigint id PK
+    }
+    work {
+        bigint id PK
+    }
+    edition {
+        bigint id PK
+    }
+    chat_room {
+        bigint id PK
+    }
+    post {
+        bigint id PK "글번호"
+        bigint member_id FK "작성자"
+        bigint work_id FK "책추천이면 필수"
+        bigint edition_id FK "책 카드 표지"
+        varchar category "GENERAL/RECOMMEND"
+        varchar title "제목"
+        text content "내용"
+        int view_count "조회수"
+        int like_count "추천 수"
+        int comment_count "댓글 수"
+        datetime deleted_at "삭제 시각(소프트 삭제)"
+    }
+    comment {
+        bigint id PK "댓글번호"
+        bigint post_id FK "글"
+        bigint member_id FK "작성자"
+        varchar content "내용"
+        datetime deleted_at "삭제 시각(소프트 삭제)"
+    }
+    post_like {
+        bigint id PK "추천번호"
+        bigint post_id FK "글(UK: post_id+member_id)"
+        bigint member_id FK "누른 회원"
+    }
+    notice {
+        bigint id PK "공지번호"
+        bigint admin_id FK "작성 관리자"
+        varchar title "제목"
+        text content "내용"
+        varchar display "HOME/COMMUNITY/BOTH"
+    }
+    report {
+        bigint id PK "신고번호"
+        bigint reporter_id FK "신고자(UK: reporter_id+target_type+target_id)"
+        bigint processed_by FK "처리 관리자(선택)"
+        varchar target_type "ROOM/POST/COMMENT"
+        bigint target_id "대상 id(FK 없음)"
+        varchar reason "사유"
+        varchar detail "상세"
+        varchar status "PENDING/RESOLVED/REJECTED"
+        datetime processed_at "처리 시각"
+    }
+
+    member ||..o{ post : "작성"
+    work |o..o{ post : "책추천"
+    edition |o..o{ post : "책 카드"
+    post ||--o{ comment : "댓글"
+    member ||..o{ comment : "작성"
+    post ||--o{ post_like : "추천"
+    member ||..o{ post_like : "누름"
+    member ||..o{ notice : "작성(관리자)"
+    member ||..o{ report : "신고 reporter_id"
+    member |o..o{ report : "처리 processed_by"
+    report }o..o| chat_room : "ROOM"
+    report }o..o| post : "POST"
+    report }o..o| comment : "COMMENT"
+```
+
+### 5.4 관계 명세표
+
+부모 → 자식 순서입니다. 카디널리티는 "부모 1 : 자식 N", **필수**는 자식의 FK가 `NOT NULL`인지입니다. 물리 FK는 `reading_history`만 `ON DELETE CASCADE`이고 나머지는 기본(RESTRICT)이라, 아래 "지울 때"는 서비스가 지키는 규칙입니다.
+
+| 부모 | 자식 | FK 칼럼 | 관계 | 필수 | 지울 때 |
+|---|---|---|---|---|---|
+| member | bookshelf | member_id (UK) | 1 : 1 | 필수 | 회원은 지우지 않음 |
+| member | chat_room | creator_id | 1 : N | 필수 | 방·회원 모두 지우지 않음 |
+| member | chat_room | owner_id | 1 : N | 선택 | 전원 퇴장하면 NULL |
+| member | chat_participant | member_id | 1 : N | 필수 | 한 쌍에 한 줄(재입장은 같은 줄 갱신) |
+| member | chat_message | sender_id | 1 : N | 선택 | 시스템 메시지는 NULL |
+| member | post | member_id | 1 : N | 필수 | 소프트 삭제 |
+| member | comment | member_id | 1 : N | 필수 | 소프트 삭제 |
+| member | post_like | member_id | 1 : N | 필수 | 추천 취소 시 실제 삭제 |
+| member | bookshelf_like | member_id | 1 : N | 필수 | 취소 시 실제 삭제, 본인 서재는 서비스가 막음 |
+| member | guestbook | writer_id | 1 : N | 필수 | 실제 삭제(작성자·서재 주인·관리자) |
+| member | reading_note | member_id | 1 : N | 필수 | 실제 삭제 |
+| member | reread_guide | member_id | 1 : N | 필수 | 다시 만들면 같은 줄 덮어씀 |
+| member | notice | admin_id | 1 : N | 필수 | 관리자만 작성 |
+| member | report | reporter_id | 1 : N | 필수 | 중복 신고는 유니크로 막음 |
+| member | report | processed_by | 1 : N | 선택 | 처리 전엔 NULL |
+| member | work | owner_member_id | 1 : N | 선택 | NULL이면 공용 책, 값이 있으면 사진 책 |
+| work | edition | work_id | 1 : N | 필수 | 작품·판본은 지우지 않음(사진 책도 남김) |
+| work | chat_room | work_id | 1 : N | 필수 | |
+| work | reading_note | work_id | 1 : N | 필수 | 작품 단위라 판본을 바꿔도 이어짐 |
+| work | reread_guide | work_id | 1 : N | 필수 | `(member_id, work_id)` 유니크 |
+| work | post | work_id | 1 : N | 선택 | 책추천이면 필수(서비스가 검사) |
+| edition | shelf_book | edition_id | 1 : N | 필수 | `(bookshelf_id, edition_id)` 유니크 |
+| edition | chat_room | edition_id | 1 : N | 필수 | 개설 때 고른 판본(카드 표지) |
+| edition | post | edition_id | 1 : N | 선택 | 책추천 글만 |
+| chat_room | chat_room_tag | room_id | 1 : N | 필수 | 방 설정 변경 시 모두 지우고 다시 넣음, 최대 3개 |
+| chat_room | chat_participant | room_id | 1 : N | 필수 | `left_at`으로 퇴장 표시 |
+| chat_room | chat_message | room_id | 1 : N | 필수 | 지우지 않음 |
+| chat_room | reading_note | source_room_id | 1 : N | 선택 | 빠른 메모로 저장했을 때만 |
+| bookshelf | shelf_book | bookshelf_id | 1 : N | 필수 | 책 빼기는 실제 삭제 |
+| bookshelf | shelf_item | bookshelf_id | 1 : N | 필수 | 얻은 아이템은 지우지 않음 |
+| bookshelf | bookshelf_like | bookshelf_id | 1 : N | 필수 | |
+| bookshelf | guestbook | bookshelf_id | 1 : N | 필수 | |
+| shelf_book | reading_history | shelf_book_id | 1 : N | 필수 | **ON DELETE CASCADE**(책을 빼면 이력도 삭제) |
+| item | shelf_item | item_id | 1 : N | 필수 | `(bookshelf_id, item_id)` 유니크 |
+| post | comment | post_id | 1 : N | 필수 | 소프트 삭제, 대댓글 없음 |
+| post | post_like | post_id | 1 : N | 필수 | `(post_id, member_id)` 유니크 |
+| chat_room / post / comment | report | target_id (+ target_type) | 1 : N | **FK 없음** | 종류가 셋이라 FK를 걸 수 없음. 서비스가 존재를 검사 |
+
+### 5.5 설계 판단
+
+- **`work` 1 : N `edition`으로 나눈 이유**: 같은 작품의 여러 판본(출판사·표지)을 한 방·한 노트로 묶기 위해서입니다. 대화방·독서 노트·재독 가이드는 작품 단위, 서재·표지는 판본 단위입니다(2장).
+- **`member` 1 : 1 `bookshelf`로 나눈 이유**: 서재 전용 값(공개 여부, 책 수, 좋아요 수, 성장 단계)이 많고, 좋아요·방명록·책이 서재를 가리키기 때문입니다. 회원 정보를 읽을 때마다 서재 칼럼을 끌고 다니지 않습니다.
+- **`chat_room`에 `creator_id`와 `owner_id`가 둘인 이유**: 개설자는 바뀌지 않는 기록이고, 방장은 위임·퇴장으로 바뀌며 비어 있을 수 있기 때문입니다.
+- **`report`에 FK를 걸지 않은 이유**: 대상이 방·글·댓글 세 가지입니다. 대상마다 신고 테이블을 나누면 처리 대기 목록을 한 번에 못 보고, 대상 칼럼을 셋 두면 항상 둘이 비게 됩니다. 신고는 "종류 + id"로 가리키고 존재 검사는 서비스가 맡는 쪽을 골랐습니다(데이터가 작아 정합성 위험이 작음).
+- **`post_like`·`bookshelf_like`를 연결 테이블로 둔 이유**: "누가 눌렀는지"를 남겨 1인 1회를 DB 유니크 키로 막기 위해서입니다. 개수는 `like_count` 집계 칼럼에 같은 트랜잭션으로 함께 씁니다(1장).
+
+컬럼까지 보이는 ERD 그림은 [db/02_erd_for_da.sql](../db/02_erd_for_da.sql)을 DA#에서 DDL 스크립트로 역공학해 그립니다(칼럼 COMMENT가 논리명). 이 파일은 V1 스키마에 V3·V4 변경을 반영하고 인덱스를 빼고 FK를 ALTER로 모은 것이라, 테이블을 바꾸면 함께 다시 만듭니다.
 
 ## 6. 기능별 조회 방법 (화면 → 쿼리 대응)
 
@@ -433,6 +780,7 @@ erDiagram
 
 ## 변경 이력
 
+- 2026-12-04: 5장 ERD를 논리 설계로 다시 그림(영역별 속성 ERD, 관계 명세표, 설계 판단). 빠져 있던 관계 추가(`work.owner_member_id`, 방장 `owner_id`, 신고 `processed_by`, `report`의 논리 참조 3개). `db/02_erd_for_da.sql`에 V3·V4 반영(`shelf_item` 자유 배치, `work.owner_member_id`, `edition.source`·`isbn13` NULL). 테이블 변경 없음.
 - 2026-12-03(hyunbin PC): `shelf_book.spine_color` 설명에 올린 표지 이미지의 대표 색 규칙 추가(테이블 변경 없음).
 - 2026-12-03(hyunbin PC, 3): `V5__blender_items_only.sql` — 아이템을 Blender로 만든 5개로 줄임(13개 삭제와 그 `shelf_item` 삭제, 스탠드·꽃병·협탁 추가, 엽서 액자·안락의자 기준값 변경). 테이블 변경 없음.
 - 2026-12-03(hyunbin PC, 2): 사진으로 책 등록(shelf-3d.md 5.2 B-2) — `V4__photo_books.sql`로 `work.owner_member_id`, `edition.isbn13` NULL 허용, `edition.source` 추가. 사진 책의 작품·판본은 서재에서 빼도 남는다(독서 노트가 작품에 붙어 있음).
