@@ -1,10 +1,10 @@
 import { Client } from '@stomp/stompjs'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { API_BASE_URL } from '../api/client'
+import { getWebSocketUrl } from '../api/client'
 import { getToken } from '../api/tokenStorage'
 
 // SockJS 없이 순수 WebSocket에 STOMP를 올린다(api-spec.md 4.2).
-const WS_URL = `${API_BASE_URL.replace(/^http/, 'ws')}/ws`
+const WS_URL = getWebSocketUrl()
 const RECONNECT_DELAY_MS = 3000
 // 다시 연결해도 같은 이유로 거부될 오류. 받으면 자동 재연결을 멈춘다(그대로 두면 3초마다 거부가 반복됨).
 const FATAL_CODES = ['LOGIN_REQUIRED', 'NOT_PARTICIPANT', 'FORBIDDEN']
@@ -34,9 +34,9 @@ export function useRoomSocket(roomId, { enabled, onMessage, onSendError, onConne
     const client = new Client({
       brokerURL: WS_URL,
       reconnectDelay: RECONNECT_DELAY_MS,
-      // 하트비트는 서버에서 아직 쓰지 않는다(api-spec.md 4.2, 미확정).
-      heartbeatIncoming: 0,
-      heartbeatOutgoing: 0,
+      // 10초마다 서로 신호를 보낸다(서버 WebSocketConfig와 같은 값). 조용한 연결을 터널이 약 2분 뒤 끊기 때문이다(deploy.md 4.6).
+      heartbeatIncoming: 10000,
+      heartbeatOutgoing: 10000,
       beforeConnect: (c) => {
         c.connectHeaders = { Authorization: `Bearer ${getToken() ?? ''}` }
       },

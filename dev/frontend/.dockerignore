@@ -1,0 +1,5 @@
+# Windows에서 설치한 node_modules를 리눅스 이미지에 복사하면 네이티브 모듈이 깨진다.
+node_modules
+dist
+.env*
+*.log

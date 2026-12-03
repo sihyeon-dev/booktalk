@@ -238,10 +238,11 @@ cd dev; npm create vite@latest frontend -- --template react
 ## 8. 미확정
 
 - 시연용 계정 만드는 방법.
-- 배포 환경과 그에 따른 설정 프로필.
+- 배포 설정은 별도 프로필 없이 환경변수(`SPRING_DATASOURCE_URL`, `BOOKTALK_CORS_ALLOWED_ORIGINS`, `BOOKTALK_UPLOAD_DIR` 등)로 `application.yml`을 덮어씁니다. 방법은 [deploy.md](deploy.md).
 
 ## 변경 이력
 
+- 2026-12-03: 8장 미확정의 배포 설정을 환경변수 덮어쓰기 방식으로 정리하고 deploy.md로 연결.
 - 2026-12-03(hyunbin PC, 2): 3D 모델·질감을 `public/shelf3d/`에 넣고 저장소에 올림(사용자 결정). 7장에서 `public/models/` 제외 줄 삭제.
 - 2026-12-03(hyunbin PC): 5장 라이브러리 표에 `three`·`@react-three/fiber`·`@react-three/drei`, 5.2에 3D 내 서재 줄, 7장에 `frontend/public/models/`.
 - 2026-12-01(sihyeon PC): 3.1 비밀 값 표에 `GEMINI_API_KEY` 추가(`application.yml`의 `booktalk.gemini`, 비어 있어도 서버 시작), 5장 프론트 폴더 표에 재독 가이드(⑧) 줄 추가.
