@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ChevronLeft, ChevronRight, NotebookPen, Plus, RotateCcw, RotateCw, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BarChart3, BookOpen, ChevronLeft, ChevronRight, Compass, NotebookPen, Plus, RotateCcw, RotateCw, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { createNote, listNotes } from '../../api/notes'
@@ -291,7 +291,7 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, onCo
         />
       </div>
 
-      {/* 3D 모드는 앱 헤더를 숨기므로 홈으로 가는 길을 여기 둔다(서재 탐색 탭은 사용자 결정으로 뺌, 서재 탐색은 홈 헤더에서) */}
+      {/* 3D 모드는 앱 헤더를 숨기므로 홈으로 가는 길을 여기 둔다. 서재 탐색은 오른쪽 위 메뉴의 "서재 탐색" 버튼(2026-12-03 사용자 결정으로 다시 넣음) */}
       <div className="s3d-top-left">
         <Link className="s3d-home" to="/" aria-label="북톡 홈으로">
           <span className="bt-logo-mark" aria-hidden="true">
@@ -316,6 +316,9 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, onCo
         <button type="button" className="s3d-btn" aria-pressed={panel === 'notes'} onClick={() => setPanel((p) => (p === 'notes' ? null : 'notes'))}>
           <NotebookPen className="bt-icon" aria-hidden="true" />독서 노트
         </button>
+        <Link className="s3d-btn" to="/shelves">
+          <Compass className="bt-icon" aria-hidden="true" />서재 탐색
+        </Link>
       </nav>
 
       {panel === 'shelf' && (
