@@ -90,15 +90,16 @@
 
 **합친 뒤 할 일** (두 PC의 결과가 모두 있어야 하는 일):
 
-- [ ] 홈 오른쪽에 "구경해 볼 서재" 위젯 넣기 (hyunbin의 부품 + 이 PC의 `HomePage`)
-- [ ] 커뮤니티 "공지" 탭을 공지 API에 연결 (이 PC의 공지 API + hyunbin의 `CommunityPage`)
-- [ ] 글 상세에서 관리자가 글·댓글을 지울 때 관리자 API 부르기 (이 PC의 관리자 API + hyunbin의 `PostDetailPage`)
+- [x] 홈 오른쪽에 "구경해 볼 서재" 위젯 넣기 (hyunbin의 부품 + 이 PC의 `HomePage`) (2026-12-03 합친 뒤 연결, PR #14)
+- [x] 커뮤니티 "공지" 탭을 공지 API에 연결 (이 PC의 공지 API + hyunbin의 `CommunityPage`) (2026-12-03 합친 뒤 연결, PR #14)
+- [x] 글 상세에서 관리자가 글·댓글을 지울 때 관리자 API 부르기 (이 PC의 관리자 API + hyunbin의 `PostDetailPage`) (2026-12-03 합친 뒤 연결, PR #14)
 - [ ] architecture.md 4장 "URL 앞부분과 패키지" 표의 `/api/members/me/posts`, `/me/comments` 담당을 `post` → `member`로 고치기(마이페이지에서 `member` 패키지에 둠, 이유는 api-spec 2장. 공용 문서라 나눠 하기 기간에는 고치지 않음)
 - [ ] plan.md ⑦·⑧ 체크와 0장을 5단계로 갱신, 이 문서와 plan-hyunbin.md를 "종료"로 표시
 - [ ] 생성형 AI "미확정" 정리(재독 가이드 W-16에서 Google Gemini API 무료 등급으로 정함): plan.md의 AI 미확정 해소, prd.md 10장 열린 질문·architecture.md 8장·db-design.md 8장·api-spec.md 11장의 AI·재독 가이드 형식 줄 지우기, api-spec.md 1.4 `429 TOO_MANY_REQUESTS` 설명에 재독 가이드 생성 횟수 초과 더하기(공용 장이라 나눠 하기 기간에는 고치지 않음)
 
 ## 변경 이력
 
+- 2026-12-03: 5장 합친 뒤 할 일 중 홈 서재 위젯·커뮤니티 공지 탭·글 상세 관리자 삭제 연결 완료 표시(hyunbin PC, PR #14).
 - 2026-12-01: 시간이 남으면 항목 중 재독 가이드 W-16 BE·FE 완료(AI는 Google Gemini API 무료 등급). 1장 항목 모두 끝, 다음은 hyunbin이 끝나면 5장 합치기. 5장 합친 뒤 할 일에 AI 미확정 정리 추가.
 - 2026-12-01: 시간이 남으면 항목 중 관리자 공지 관리 BE·FE 완료. 남은 항목은 재독 가이드 W-16(AI 서비스 결정 대기), 다음은 hyunbin이 끝나면 5장 합치기.
 - 2026-12-01: 시간이 남으면 항목 중 마이페이지 W-17 BE·FE 완료. 다음은 관리자 공지 관리. 5장 합친 뒤 할 일에 architecture.md 담당 패키지 표 고치기 추가.
