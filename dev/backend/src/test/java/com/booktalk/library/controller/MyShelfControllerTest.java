@@ -276,8 +276,8 @@ class MyShelfControllerTest {
                 .andExpect(jsonPath("$.readCount").value(1))
                 .andExpect(jsonPath("$.lastFinishedDate").value(today()))
                 .andExpect(jsonPath("$.unlocked.stage").value((Object) null))
-                .andExpect(jsonPath("$.unlocked.items[0].code").value("MUG"))
-                .andExpect(jsonPath("$.unlocked.items[0].name").value("머그잔"))
+                .andExpect(jsonPath("$.unlocked.items[0].code").value("POSTCARD_FRAME"))
+                .andExpect(jsonPath("$.unlocked.items[0].name").value("엽서 액자"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
         assertThat(readingHistoryRepository.findByShelfBookIdOrderByRound(id(response))).hasSize(1);
@@ -383,7 +383,7 @@ class MyShelfControllerTest {
                 .andExpect(jsonPath("$.readStatus").value("DONE"))
                 .andExpect(jsonPath("$.readCount").value(1))
                 .andExpect(jsonPath("$.lastFinishedDate").value(today()))
-                .andExpect(jsonPath("$.unlocked.items[0].code").value("MUG"));
+                .andExpect(jsonPath("$.unlocked.items[0].code").value("POSTCARD_FRAME"));
         update(id, "{\"readStatus\":\"DONE\"}")
                 .andExpect(jsonPath("$.readCount").value(1))
                 .andExpect(jsonPath("$.unlocked").doesNotExist());

@@ -285,7 +285,6 @@ export default function MyShelf3D({ shelf, shelfItems, initialPanel = null, onCo
           placedItems={placed}
           onPickItem={shelfItems.loaded ? pickItem : undefined}
           placing={placing}
-          shelfName={`${shelf.shelf.nickname}의 서재`}
           growSeq={growSeq}
           onContextLost={onContextLost}
         />

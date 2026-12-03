@@ -8,6 +8,7 @@ import { PlacedItems } from './Items3D'
 import { PlacementLayer } from './PlacementLayer'
 import { Room } from './Room'
 import { BACK_Z, fovFor, furnitureSpec, furnitureZ, homeView, layoutBooks, zoomView } from './roomSpec'
+import { isNightLight } from '../shelf/decorView'
 import { fontsReady, rng } from './textures'
 
 const noop = () => {}
@@ -156,7 +157,6 @@ export function Bookcase3D({
   placedItems,
   onPickItem,
   placing = null,
-  shelfName,
   growSeq,
   onContextLost,
 }) {
@@ -196,7 +196,7 @@ export function Bookcase3D({
   }, [])
   const projectRef = useRef(() => null)
   const getTarget = useCallback(() => (focus ? projectRef.current(focus.id) : null), [focus])
-  const night = placedItems.some((i) => i.code === 'DESK_LAMP')
+  const night = isNightLight(placedItems)
   const focusItem = focus ? books.find((b) => b.shelfBookId === focus.id) : null
   const focusPlace = focusItem ? places.get(focusItem.shelfBookId) : null
   const getStart = useCallback(
@@ -248,8 +248,8 @@ export function Bookcase3D({
           registerRef={registerRef}
         />
       </FurnitureGroup>
-      <PlacedItems items={placedItems} night={night} shelfName={shelfName} onPick={placing ? undefined : onPickItem} hiddenId={placing?.itemId} />
-      {placing && <PlacementLayer placing={placing} spec={spec} night={night} shelfName={shelfName} />}
+      <PlacedItems items={placedItems} night={night} onPick={placing ? undefined : onPickItem} hiddenId={placing?.itemId} />
+      {placing && <PlacementLayer placing={placing} spec={spec} night={night} />}
       {growSeq > 0 && <Burst seed={growSeq} origin={[0, 1.3, BACK_Z + 0.9]} />}
       {focusItem && focusPlace && (
         <FocusBook
