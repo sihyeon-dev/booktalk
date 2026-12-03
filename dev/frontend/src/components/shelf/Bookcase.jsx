@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { spineColor } from '../bookFormat'
+import { bookColor, isLightColor } from '../shelf3d/roomSpec'
 import { readStatusLabel, spineSize, splitIntoRows } from './shelfFormat'
 
 const SHELF_PADDING = 32 // .bt-shelf의 좌우 안쪽 여백 합
@@ -71,6 +72,10 @@ export function Bookcase({ books, selectedId, onSelect, onMove, moveDisabled }) 
               const isLastInRow = i === row.books.length - 1
               const marker =
                 dropAt === index ? ' shelf-drop-before' : isLastInRow && dropAt === index + 1 ? ' shelf-drop-after' : ''
+              // 책등 색은 서버가 정한 값(사진·올린 표지면 그 이미지의 대표 색, shelf-3d.md 5.2)을 3D와 똑같이 쓴다.
+              // 글자색도 3D처럼 바탕 밝기로 고른다. 클래스(bt-cN)는 값이 없을 때의 기본값으로만 남는다.
+              const color = bookColor(item)
+              const spineStyle = { backgroundColor: color, color: isLightColor(color) ? '#1b1e24' : '#ffffff' }
               return (
                 <button
                   key={item.shelfBookId}
@@ -78,6 +83,7 @@ export function Bookcase({ books, selectedId, onSelect, onMove, moveDisabled }) 
                   className={`bt-spine bt-c${spineColor(isbn13, title)}${spineSize(isbn13).className}${
                     dragId === item.shelfBookId ? ' shelf-dragging' : ''
                   }${marker}`}
+                  style={spineStyle}
                   aria-pressed={selectedId === item.shelfBookId}
                   aria-label={`${title}, ${readStatusLabel(item.readStatus)}`}
                   title={title}

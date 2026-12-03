@@ -175,7 +175,7 @@
 | last_finished_date | DATE | NULL | 최근 완독일 |
 | sort_order | INT | NOT NULL | 책장에 꽂힌 순서. 새 책은 맨 끝(최댓값+1) |
 | one_line_review | VARCHAR(100) | NULL | 한줄평 |
-| spine_color | VARCHAR(7) | NOT NULL | 책등 색 `#RRGGBB`, 담을 때 자동 배정 |
+| spine_color | VARCHAR(7) | NOT NULL | 책등 색 `#RRGGBB`. 담을 때 자동 배정(ISBN13 규칙), 표지가 올린 이미지면 그 이미지의 대표 색(2026-12-03) |
 | cover_source | VARCHAR(20) | NOT NULL | `KAKAO` / `UPLOAD` / `NONE` |
 | cover_url | VARCHAR(500) | NULL | 카카오 표지 URL 또는 업로드 파일 경로 |
 | created_at, updated_at | DATETIME(6) | NOT NULL | created_at = 담은 시각 |
@@ -433,6 +433,7 @@ erDiagram
 
 ## 변경 이력
 
+- 2026-12-03(hyunbin PC): `shelf_book.spine_color` 설명에 올린 표지 이미지의 대표 색 규칙 추가(테이블 변경 없음).
 - 2026-12-03(hyunbin PC, 3): `V5__blender_items_only.sql` — 아이템을 Blender로 만든 5개로 줄임(13개 삭제와 그 `shelf_item` 삭제, 스탠드·꽃병·협탁 추가, 엽서 액자·안락의자 기준값 변경). 테이블 변경 없음.
 - 2026-12-03(hyunbin PC, 2): 사진으로 책 등록(shelf-3d.md 5.2 B-2) — `V4__photo_books.sql`로 `work.owner_member_id`, `edition.isbn13` NULL 허용, `edition.source` 추가. 사진 책의 작품·판본은 서재에서 빼도 남는다(독서 노트가 작품에 붙어 있음).
 - 2026-12-03(hyunbin PC): `V3__free_item_placement.sql`로 `shelf_item`을 자유 배치로 바꿈(shelf-3d.md 6.2). `slot`과 자리 유니크 키를 지우고 `surface`·`pos_x`·`pos_y`·`pos_z`·`rotation` 추가. 기존 배치는 보관함으로.

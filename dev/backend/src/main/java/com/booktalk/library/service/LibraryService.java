@@ -26,6 +26,7 @@ import com.booktalk.library.repository.BookshelfLikeRepository;
 import com.booktalk.library.repository.BookshelfRepository;
 import com.booktalk.library.repository.ReadingHistoryRepository;
 import com.booktalk.library.repository.ShelfBookRepository;
+import com.booktalk.library.support.CoverColor;
 import com.booktalk.library.support.CoverImage;
 import com.booktalk.library.support.ShelfProperties;
 import com.booktalk.member.entity.Member;
@@ -204,21 +205,22 @@ public class LibraryService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "저자는 " + PHOTO_AUTHOR_MAX + "자까지 쓸 수 있습니다.");
         }
         ReadStatus status = readStatus == null ? ReadStatus.BEFORE : readStatus;
+        String coverColor = CoverColor.of(image.content()).orElse(null); // 잠그기 전에(이미지 계산은 DB와 무관)
         Bookshelf shelf = lockShelf(memberId);
         Edition edition = bookService.createPhotoEdition(memberId, cleanTitle, cleanAuthor);
         String stored = fileStorage.store(COVER_DIRECTORY, image.type().extension(), image.content());
         cleanUpFiles(stored, null);
-        return placeOnShelf(shelf, edition, CoverSource.NONE, stored, status);
+        return placeOnShelf(shelf, edition, CoverSource.NONE, stored, coverColor, status);
     }
 
     private ShelfBookResponse placeOnShelf(Long memberId, Edition edition, CoverSource coverSource,
                                            ReadStatus readStatus) {
-        return placeOnShelf(lockShelf(memberId), edition, coverSource, null, readStatus);
+        return placeOnShelf(lockShelf(memberId), edition, coverSource, null, null, readStatus);
     }
 
-    /** uploadedCover가 있으면 그 파일을 표지로 쓴다(사진 등록) */
+    /** uploadedCover가 있으면 그 파일을 표지로, coverColor(그 사진의 대표 색)를 책등 색으로 쓴다(사진 등록) */
     private ShelfBookResponse placeOnShelf(Bookshelf shelf, Edition edition, CoverSource coverSource,
-                                           String uploadedCover, ReadStatus readStatus) {
+                                           String uploadedCover, String coverColor, ReadStatus readStatus) {
         if (shelfBookRepository.existsByBookshelfIdAndEditionId(shelf.getId(), edition.getId())) {
             throw new BusinessException(ErrorCode.ALREADY_IN_LIBRARY);
         }
@@ -226,7 +228,7 @@ public class LibraryService {
         ShelfBook shelfBook = shelfBookRepository.save(
                 ShelfBook.place(shelf, edition, lastOrder + 1, coverSource));
         if (uploadedCover != null) {
-            shelfBook.useUploadedCover(uploadedCover);
+            shelfBook.useUploadedCover(uploadedCover, coverColor);
         }
         shelf.addBook();
         UnlockedResponse unlocked = null;
@@ -314,12 +316,13 @@ public class LibraryService {
     @Transactional
     public ShelfBookResponse uploadCover(Long memberId, Long shelfBookId, MultipartFile file) {
         CoverImage image = CoverImage.of(file, uploadProperties.coverMaxSize());
+        String coverColor = CoverColor.of(image.content()).orElse(null); // 새 표지의 색으로 책등 색도 바꾼다
         Bookshelf shelf = lockShelf(memberId);
         ShelfBook shelfBook = findMyBook(shelf, shelfBookId);
         String previous = shelfBook.uploadedCoverUrl();
         String stored = fileStorage.store(COVER_DIRECTORY, image.type().extension(), image.content());
         cleanUpFiles(stored, previous);
-        shelfBook.useUploadedCover(stored);
+        shelfBook.useUploadedCover(stored, coverColor);
         touch(shelf);
         return ShelfBookResponse.from(shelfBook);
     }

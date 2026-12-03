@@ -81,8 +81,12 @@ public class ShelfBook extends BaseTimeEntity {
         return shelfBook;
     }
 
-    /** 카카오 표지 또는 기본 표지. 판본에 카카오 표지가 없으면 기본 표지(NONE)가 된다. */
+    /**
+     * 카카오 표지 또는 기본 표지. 판본에 카카오 표지가 없으면 기본 표지(NONE)가 된다.
+     * 올린 표지에서 바꾸는 경우를 위해 책등 색도 판본의 팔레트 색으로 되돌린다(SpineColor).
+     */
     public void changeCover(CoverSource source) {
+        this.spineColor = SpineColor.of(edition);
         if (source == CoverSource.KAKAO && edition.getThumbnailUrl() != null) {
             this.coverSource = CoverSource.KAKAO;
             this.coverUrl = edition.getThumbnailUrl();
@@ -92,10 +96,15 @@ public class ShelfBook extends BaseTimeEntity {
         }
     }
 
-    /** 직접 올린 표지로 바꾼다. url은 FileStorage가 돌려준 주소(/files/covers/...). */
-    public void useUploadedCover(String url) {
+    /**
+     * 직접 올린 표지로 바꾼다. url은 FileStorage가 돌려준 주소(/files/covers/...).
+     * coverColor는 그 이미지에서 뽑은 대표 색(CoverColor, "#RRGGBB")이고 책등 색이 된다(shelf-3d.md 5.2).
+     * 이미지에서 색을 뽑지 못했으면(null) 판본의 팔레트 색을 쓴다.
+     */
+    public void useUploadedCover(String url, String coverColor) {
         this.coverSource = CoverSource.UPLOAD;
         this.coverUrl = url;
+        this.spineColor = coverColor != null ? coverColor : SpineColor.of(edition);
     }
 
     /** 지금 표지가 직접 올린 것이면 그 파일 주소, 아니면 null. 표지를 바꾸거나 책을 뺄 때 지울 파일을 고른다. */

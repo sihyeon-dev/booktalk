@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -15,6 +16,12 @@ import com.booktalk.member.entity.Member;
 import com.booktalk.member.entity.Role;
 import com.booktalk.member.repository.MemberRepository;
 import com.jayway.jsonpath.JsonPath;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import javax.imageio.ImageIO;
+import org.hamcrest.Matchers;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -34,6 +41,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -198,6 +206,37 @@ class ShelfPhotoBookControllerTest {
         assertThat(ranked).doesNotContain(workId.longValue());
     }
 
+    @Test
+    void 진짜_사진이면_책등_색이_표지의_대표_색이고_표지를_바꾸면_따라_바뀌며_되돌리면_팔레트_색이다() throws Exception {
+        // shelf-3d.md 5.2 "책등 색": 흰 여백보다 표지의 대표 색을 고른다
+        String body = register(realPhoto(new Color(0x9B, 0x1C, 0x2C)), "빨간 책", null, null)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.spineColor").value("#9B1C2C"))
+                .andReturn().getResponse().getContentAsString();
+        Integer shelfBookId = JsonPath.read(body, "$.shelfBookId");
+
+        mockMvc.perform(multipart("/api/shelves/me/books/" + shelfBookId + "/cover")
+                        .file(realPhoto(new Color(0x1F, 0x3A, 0x8A))).header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.coverSource").value("UPLOAD"))
+                .andExpect(jsonPath("$.spineColor").value("#1F3A8A"));
+
+        mockMvc.perform(patch("/api/shelves/me/books/" + shelfBookId).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"coverSource\":\"NONE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.coverSource").value("NONE"))
+                .andExpect(jsonPath("$.spineColor").value(Matchers.in(List.of(
+                        "#2E4A6B", "#7A2E3A", "#2F5D50", "#C9A24A", "#D9CBB0", "#4B3F6B", "#A4512F", "#8FA7A0"))));
+    }
+
+    @Test
+    void 이미지로_읽을_수_없는_사진이면_책등은_팔레트_색이다() throws Exception {
+        register(photo(), "읽을 수 없는 사진", null, null)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.spineColor").value(Matchers.in(List.of(
+                        "#2E4A6B", "#7A2E3A", "#2F5D50", "#C9A24A", "#D9CBB0", "#4B3F6B", "#A4512F", "#8FA7A0"))));
+    }
+
     private ResultActions register(MockMultipartFile file, String title, String author, String readStatus)
             throws Exception {
         MockMultipartHttpServletRequestBuilder request = multipart("/api/shelves/me/books/photo").file(file);
@@ -211,6 +250,20 @@ class ShelfPhotoBookControllerTest {
             request.param("readStatus", readStatus);
         }
         return mockMvc.perform(request.header("Authorization", token));
+    }
+
+    /** 흰 여백 가운데에 body 색 표지가 있는 진짜 PNG 사진 */
+    private static MockMultipartFile realPhoto(Color body) throws IOException {
+        BufferedImage image = new BufferedImage(60, 90, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = image.createGraphics();
+        g.setColor(Color.WHITE);
+        g.fillRect(0, 0, 60, 90);
+        g.setColor(body);
+        g.fillRect(12, 10, 36, 70);
+        g.dispose();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return new MockMultipartFile("file", "표지.png", "image/png", out.toByteArray());
     }
 
     private static MockMultipartFile photo() {
