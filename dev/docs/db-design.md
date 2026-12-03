@@ -720,7 +720,13 @@ erDiagram
 
 **그림 파일(PNG)**: 위 Mermaid 그림 5장을 이미지로 내보낸 것이 [erd/](erd/) 폴더에 있습니다(`00-overview` 전체 관계도, `01-member-book-note`, `02-chatroom`, `03-bookshelf`, `04-community-admin`). 5장 그림을 바꾸면 다시 내보냅니다.
 
-컬럼까지 보이는 ERD 그림은 [db/02_erd_for_da.sql](../db/02_erd_for_da.sql)을 DA#에서 DDL 스크립트로 역공학해 그립니다(칼럼 COMMENT가 논리명). 이 파일은 V1 스키마에 V3·V4 변경을 반영하고 인덱스를 빼고 FK를 ALTER로 모은 것이라, 테이블을 바꾸면 함께 다시 만듭니다.
+**DA# 논리 모델**: 칼럼까지 보이는 논리 ERD는 DA# 모델 파일 [db/booktalk_logical.damx](../db/booktalk_logical.damx)입니다. 손으로 그리지 않고 [db/make_da_model.ps1](../db/make_da_model.ps1)이 [db/02_erd_for_da.sql](../db/02_erd_for_da.sql)을 읽어 DA#의 COM API로 만듭니다(DA#을 켜 둔 채 `pwsh -File dev/db/make_da_model.ps1`). 테이블을 바꾸면 `02_erd_for_da.sql`(V1 스키마에 V3·V4 변경을 반영하고 인덱스를 빼고 FK를 ALTER로 모은 것)을 고친 뒤 스크립트를 다시 돌립니다.
+
+- 엔터티 이름·속성 이름은 테이블·칼럼 COMMENT(논리명), 물리명은 테이블·칼럼 이름 그대로입니다. 속성 순서는 DDL과 같습니다.
+- FK 칼럼은 속성으로 따로 만들지 않고 관계로 이관합니다. 부모 PK와 이름이 다른 FK(`creator_id`·`owner_id`·`processed_by` 등)는 역할명으로 칼럼 논리명을 붙입니다. 관계 이름은 5.4 관계 명세표의 이름입니다.
+- 관계 36개 중 NULL을 허용하는 FK 7개는 선택 관계, `work`→`edition`·`member`→`bookshelf` 2개는 부모 쪽도 필수, `member`–`bookshelf`는 1:1입니다.
+- 주제영역은 5개입니다: 전체(21개), 회원·책·기록, 대화방, 서재, 커뮤니티·운영(5.3과 같은 묶음). 전체는 관계선이 많아 겹치므로 개요로만 보고, 읽을 때는 영역별 다이어그램을 봅니다. 커뮤니티·운영에는 `report`의 대상이 FK 없는 논리 참조라는 메모를 붙였습니다(`chat_room`은 이 영역에 넣지 않음).
+- DA#의 선은 IE 표기라 **실선 = 필수(NOT NULL FK), 점선 = 선택(NULL FK)**입니다. 위 Mermaid 그림의 실선·점선(논리적 종속·참조)과 뜻이 다릅니다.
 
 ## 6. 기능별 조회 방법 (화면 → 쿼리 대응)
 
@@ -783,6 +789,7 @@ erDiagram
 ## 변경 이력
 
 - 2026-12-04: 5장 ERD를 논리 설계로 다시 그림(영역별 속성 ERD, 관계 명세표, 설계 판단). 빠져 있던 관계 추가(`work.owner_member_id`, 방장 `owner_id`, 신고 `processed_by`, `report`의 논리 참조 3개). `db/02_erd_for_da.sql`에 V3·V4 반영(`shelf_item` 자유 배치, `work.owner_member_id`, `edition.source`·`isbn13` NULL). 테이블 변경 없음. 그림 5장을 PNG로 내보내 `docs/erd/`에 둠.
+- 2026-12-04: DA# 논리 모델 파일 `db/booktalk_logical.damx`와 생성 스크립트 `db/make_da_model.ps1` 추가(5장 끝). 테이블 변경 없음.
 - 2026-12-03(hyunbin PC): `shelf_book.spine_color` 설명에 올린 표지 이미지의 대표 색 규칙 추가(테이블 변경 없음).
 - 2026-12-03(hyunbin PC, 3): `V5__blender_items_only.sql` — 아이템을 Blender로 만든 5개로 줄임(13개 삭제와 그 `shelf_item` 삭제, 스탠드·꽃병·협탁 추가, 엽서 액자·안락의자 기준값 변경). 테이블 변경 없음.
 - 2026-12-03(hyunbin PC, 2): 사진으로 책 등록(shelf-3d.md 5.2 B-2) — `V4__photo_books.sql`로 `work.owner_member_id`, `edition.isbn13` NULL 허용, `edition.source` 추가. 사진 책의 작품·판본은 서재에서 빼도 남는다(독서 노트가 작품에 붙어 있음).
