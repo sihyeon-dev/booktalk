@@ -9,6 +9,7 @@ import com.booktalk.common.storage.FileStorage;
 import com.booktalk.common.storage.UploadProperties;
 import com.booktalk.library.dto.ShelfBookAddRequest;
 import com.booktalk.library.dto.ShelfBookFinishResponse;
+import com.booktalk.library.dto.MemberShelfResponse;
 import com.booktalk.library.dto.ShelfBookResponse;
 import com.booktalk.library.dto.ShelfBookUpdateRequest;
 import com.booktalk.library.dto.ShelfCardResponse;
@@ -136,6 +137,13 @@ public class LibraryService {
                                         Collectors.toList())));
         return SliceResponse.from(shelves,
                 shelf -> ShelfCardResponse.of(shelf, spines.getOrDefault(shelf.getId(), List.of())));
+    }
+
+    /** 회원의 서재 번호와 공개 여부. 없는 회원이면 404(서재는 가입 때 만들어지므로 회원이 있으면 있다). */
+    public MemberShelfResponse getMemberShelf(Long memberId) {
+        return bookshelfRepository.findByMemberId(memberId)
+                .map(MemberShelfResponse::from)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     }
 
     /** 다른 사람(또는 내)의 서재 정보. 비공개면 주인·관리자만 본다(아니면 403 PRIVATE_SHELF). */

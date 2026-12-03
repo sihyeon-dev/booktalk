@@ -613,6 +613,7 @@ file: (표지 사진 한 개)   title: 바다의 책   author: (선택)   readSt
 | 메서드 | 경로 | 권한 | 설명 | 우선순위 |
 |---|---|---|---|---|
 | GET | `/api/shelves?sort=&page=&size=` | 누구나 | 서재 탐색 목록(공개 + 책 1권 이상, 무한 스크롤) | 중요 |
+| GET | `/api/shelves/by-member/{memberId}` | 누구나 | 회원의 서재 찾기(닉네임에서 서재로 갈 때). `{ "shelfId", "isPublic" }`. 비공개여도 막지 않고(책·꾸미기는 서재 조회가 막음), 없는 회원은 `404 NOT_FOUND`(2026-12-03) | 후순위 |
 | GET | `/api/shelves/{shelfId}` | 누구나 (비공개는 주인·관리자) | 서재 정보 | 중요 |
 | GET | `/api/shelves/{shelfId}/books` | 누구나 (비공개는 주인·관리자) | 그 서재의 책장(읽기 전용) | 중요 |
 | POST | `/api/shelves/{shelfId}/like` | 회원 | 좋아요(본인 서재는 `400 SELF_LIKE`) | 후순위 |
@@ -939,7 +940,7 @@ file: (표지 사진 한 개)   title: 바다의 책   author: (선택)   readSt
 
 | 구분 | 경로 |
 |---|---|
-| `permitAll` | `POST /api/auth/**`, `GET /api/auth/**`, `GET /api/books/**`, `GET /api/works/*/rooms`, `GET /api/works/*/posts`, `GET /api/works/most-talked`, `GET /api/works/most-read`, `GET /api/rooms`, `GET /api/rooms/*`, `GET /api/shelves`, `GET /api/shelves/{id}`, `GET /api/shelves/{id}/books`, `GET /api/shelves/{id}/guestbook`, `GET /api/posts/**`, `GET /api/notices/**`, `GET /files/**`, **`/ws/**`(WebSocket 연결 요청)** |
+| `permitAll` | `POST /api/auth/**`, `GET /api/auth/**`, `GET /api/books/**`, `GET /api/works/*/rooms`, `GET /api/works/*/posts`, `GET /api/works/most-talked`, `GET /api/works/most-read`, `GET /api/rooms`, `GET /api/rooms/*`, `GET /api/shelves`, `GET /api/shelves/{id}`, `GET /api/shelves/by-member/{memberId}`, `GET /api/shelves/{id}/books`, `GET /api/shelves/{id}/guestbook`, `GET /api/posts/**`, `GET /api/notices/**`, `GET /files/**`, **`/ws/**`(WebSocket 연결 요청)** |
 | `hasRole('ADMIN')` | `/api/admin/**` |
 | `authenticated` | 나머지 `/api/**` 전부 |
 | STOMP `ChannelInterceptor` | `CONNECT`(토큰 검증, 익명 거부), `SUBSCRIBE`(참여자 확인) |

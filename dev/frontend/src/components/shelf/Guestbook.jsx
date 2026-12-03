@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/authContext'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { Pagination } from '../Pagination'
 import { useToast } from '../toastContext'
+import { MemberLink } from '../MemberLink'
 
 const MAX = 300
 const PAGE_SIZE = 10
@@ -146,7 +147,7 @@ function GuestbookItem({ entry, onDeleted }) {
   return (
     <li className="shelf-guestbook-item">
       <div className="shelf-guestbook-head">
-        <b className="shelf-guestbook-writer">{entry.writer.nickname}</b>
+        <b className="shelf-guestbook-writer"><MemberLink memberId={entry.writer.memberId} nickname={entry.writer.nickname} /></b>
         <span className="shelf-guestbook-time">{formatDateTime(entry.createdAt)}</span>
         {entry.deletable && (
           <button

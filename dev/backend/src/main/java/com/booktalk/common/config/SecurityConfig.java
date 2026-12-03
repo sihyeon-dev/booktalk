@@ -41,7 +41,8 @@ public class SecurityConfig {
             "/api/posts/**",
             "/api/notices/**",
             "/files/**",
-            "/api/shelves/*/stats"
+            "/api/shelves/*/stats",
+            "/api/shelves/by-member/*"
     };
 
     @Bean

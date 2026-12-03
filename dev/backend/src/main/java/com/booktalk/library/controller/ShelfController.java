@@ -2,6 +2,7 @@ package com.booktalk.library.controller;
 
 import com.booktalk.auth.jwt.LoginMember;
 import com.booktalk.common.response.SliceResponse;
+import com.booktalk.library.dto.MemberShelfResponse;
 import com.booktalk.library.dto.ShelfBookResponse;
 import com.booktalk.library.dto.ShelfCardResponse;
 import com.booktalk.library.dto.ShelfStatsResponse;
@@ -45,6 +46,12 @@ public class ShelfController {
             @Min(value = 1, message = "size는 1~50입니다.") @Max(value = 50, message = "size는 1~50입니다.")
             int size) {
         return ResponseEntity.ok(libraryService.getShelves(sort, page, size));
+    }
+
+    /** 닉네임을 눌러 서재로 갈 때: 회원 번호로 그 사람의 서재 번호와 공개 여부를 찾는다. 비공개여도 막지 않는다. */
+    @GetMapping("/by-member/{memberId}")
+    public ResponseEntity<MemberShelfResponse> byMember(@PathVariable Long memberId) {
+        return ResponseEntity.ok(libraryService.getMemberShelf(memberId));
     }
 
     @GetMapping("/{shelfId}")
