@@ -754,7 +754,7 @@ file: (표지 사진 한 개)   title: 바다의 책   author: (선택)   readSt
 - 정렬: `ALL`은 최신순, `POPULAR`는 추천 수가 많은 순(같으면 최신순)입니다. 작성 시각까지 같으면 `postId`가 큰 글이 먼저입니다. 삭제한 글은 목록에 나오지 않습니다.
 - 위 범위를 벗어난 값(`size=20`, 없는 `view` 등)은 `400 INVALID_INPUT`입니다.
 - 커뮤니티 "공지" 전환은 게시글 API가 아니라 8장 공지 API(`display=COMMUNITY`)를 씁니다. 목록 맨 위 고정 공지도 같은 API에서 가져옵니다.
-- 목록 한 항목: `{ "postId", "category", "title", "nickname", "commentCount", "likeCount", "viewCount", "createdAt" }`. 응답은 페이지 번호 모양(1.3)이고, 범위를 넘는 `page`는 `items: []`입니다.
+- 목록 한 항목: `{ "postId", "category", "title", "writerId"(닉네임에서 서재로 갈 때, 2026-12-03), "nickname", "commentCount", "likeCount", "viewCount", "createdAt" }`. 응답은 페이지 번호 모양(1.3)이고, 범위를 넘는 `page`는 `items: []`입니다.
 - 조회 수를 새로고침마다 올릴지(중복 방지)는 (미확정). 지금은 상세를 부를 때마다 1씩 올립니다.
 
 **이번 주 인기글** `GET /api/posts/weekly-popular?size=5` → `200` (2026-12-01 H3 구현)
