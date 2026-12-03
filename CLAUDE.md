@@ -20,7 +20,7 @@ backendPrd/
 ├─ COMMIT_CONVENTION.md  커밋·브랜치·PR·CI 규칙 (.gitmessage는 커밋 템플릿)
 ├─ .github/           PR 설명 틀(pull_request_template.md), CI(workflows/ci.yml)
 ├─ dev/               개발 전용: backend/(Spring Boot), frontend/(React + Vite), db/(DB 준비 SQL), docs/(prd·설계 문서·plan), .env.local
-└─ school/            학교 전용: 요건/, 개발기록/, 노션/, 녹음본/, 제출물/<N>주차/, 샘플양식/
+└─ school/            학교 전용: 요건/, 개발기록/, 노션/, 녹음본/, 발표/, 제출물/<N>주차/, 샘플양식/
 ```
 
 ## 공통 규칙
