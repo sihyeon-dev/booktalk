@@ -36,9 +36,14 @@ export function ShelfBookView({ item, mine, onClose }) {
         <div className="shelf-panel-book">
           <h2 className="shelf-panel-title">{book.title}</h2>
           {book.author && <p className="shelf-panel-meta">{book.author}</p>}
-          <Link className="shelf-panel-link" to={`/books/${book.isbn13}`}>
-            책 상세 보기
-          </Link>
+          {book.isbn13 ? (
+            <Link className="shelf-panel-link" to={`/books/${book.isbn13}`}>
+              책 상세 보기
+            </Link>
+          ) : (
+            // 사진으로 등록한 책은 ISBN이 없어 책 상세·대화방과 이어지지 않는다(shelf-3d.md 5.2)
+            <p className="shelf-panel-meta">사진으로 등록한 책</p>
+          )}
         </div>
         <button type="button" className="bt-iconbtn" aria-label="책 패널 닫기" onClick={onClose}>
           <X className="bt-icon" aria-hidden="true" />
@@ -60,13 +65,13 @@ export function ShelfBookView({ item, mine, onClose }) {
         </p>
       </div>
 
-      {!mine && (
+      {!mine && book.isbn13 && (
         <div className="shelf-panel-section">
           <AddToShelfButton book={pickable} onShelved={() => setPickable((b) => ({ ...b, inMyShelf: true }))} />
         </div>
       )}
 
-      <WorkRooms workId={book.workId} />
+      {book.isbn13 && <WorkRooms workId={book.workId} />}
     </section>
   )
 }

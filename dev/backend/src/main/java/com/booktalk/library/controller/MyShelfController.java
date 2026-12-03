@@ -7,10 +7,11 @@ import com.booktalk.library.dto.ShelfBookOrderRequest;
 import com.booktalk.library.dto.ShelfBookResponse;
 import com.booktalk.library.dto.ShelfBookUpdateRequest;
 import com.booktalk.library.dto.ShelfItemResponse;
-import com.booktalk.library.dto.ShelfItemSlotRequest;
+import com.booktalk.library.dto.ShelfItemPlacementRequest;
 import com.booktalk.library.dto.ShelfResponse;
 import com.booktalk.library.dto.ShelfStatsResponse;
 import com.booktalk.library.dto.ShelfUpdateRequest;
+import com.booktalk.library.entity.ReadStatus;
 import com.booktalk.library.service.LibraryService;
 import com.booktalk.library.service.ShelfDecorService;
 import com.booktalk.library.service.ShelfStatsService;
@@ -69,6 +70,21 @@ public class MyShelfController {
                 .body(libraryService.addBook(loginMember.memberId(), request));
     }
 
+    /**
+     * 사진으로 책 등록(multipart/form-data: file, title, author, readStatus) → 담긴 서재 책 (shelf-3d.md 5.2, api-spec.md 5.1).
+     * 응답의 book.isbn13은 null이고 표지는 올린 사진(UPLOAD)이다. file이 없으면 서비스가 400 INVALID_INPUT.
+     */
+    @PostMapping("/books/photo")
+    public ResponseEntity<ShelfBookResponse> addPhoto(@AuthenticationPrincipal LoginMember loginMember,
+                                                      @RequestParam(value = "file", required = false) MultipartFile file,
+                                                      @RequestParam(value = "title", required = false) String title,
+                                                      @RequestParam(value = "author", required = false) String author,
+                                                      @RequestParam(value = "readStatus", required = false)
+                                                      ReadStatus readStatus) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(libraryService.addPhotoBook(loginMember.memberId(), file, title, author, readStatus));
+    }
+
     @PutMapping("/books/order")
     public ResponseEntity<Void> saveOrder(@AuthenticationPrincipal LoginMember loginMember,
                                           @RequestBody @Valid ShelfBookOrderRequest request) {
@@ -108,18 +124,18 @@ public class MyShelfController {
         return ResponseEntity.noContent().build();
     }
 
-    /** 아이템 전부(잠긴 것 포함)와 열렸는지·놓은 자리 (api-spec.md 5.1) */
+    /** 아이템 전부(잠긴 것 포함)와 열렸는지·놓은 곳 (api-spec.md 5.1) */
     @GetMapping("/items")
     public ResponseEntity<List<ShelfItemResponse>> items(@AuthenticationPrincipal LoginMember loginMember) {
         return ResponseEntity.ok(shelfDecorService.getMyItems(loginMember.memberId()));
     }
 
-    /** 아이템 놓기·옮기기 { "slot": "DESK_LEFT" }, 보관함으로 { "slot": null } → 바뀐 아이템 한 개 */
-    @PutMapping("/items/{itemId}/slot")
+    /** 아이템 놓기·옮기기 { "surface": "FLOOR", "x", "y", "z", "rotation" }, 보관함으로 { "surface": null } → 바뀐 아이템 한 개 */
+    @PutMapping("/items/{itemId}/placement")
     public ResponseEntity<ShelfItemResponse> placeItem(@AuthenticationPrincipal LoginMember loginMember,
                                                        @PathVariable Long itemId,
-                                                       @RequestBody ShelfItemSlotRequest request) {
-        return ResponseEntity.ok(shelfDecorService.placeItem(loginMember.memberId(), itemId, request.slot()));
+                                                       @RequestBody ShelfItemPlacementRequest request) {
+        return ResponseEntity.ok(shelfDecorService.placeItem(loginMember.memberId(), itemId, request));
     }
 
     /** 독서 통계: 그 해 월별 완독 수·요약 (api-spec.md 5.1). year가 없으면 올해(한국 시간) */

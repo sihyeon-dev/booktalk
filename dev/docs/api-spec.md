@@ -410,13 +410,14 @@
 | PATCH | `/api/shelves/me` | 회원 | 공개 설정·꾸미기 변경 `{ "isPublic": true, "theme": "..." }` | 중요 / 꾸미기는 후순위 |
 | GET | `/api/shelves/me/books` | 회원 | 책장의 책 전부(`sortOrder` 순, 페이지 없음) | 중요 |
 | POST | `/api/shelves/me/books` | 회원 | 책 담기(맨 끝에 꽂힘) | 중요 |
+| POST | `/api/shelves/me/books/photo` | 회원 | 사진으로 책 등록(`multipart/form-data`: `file`, `title`, `author`, `readStatus`). 아래 "사진으로 책 등록" | 후순위 |
 | PATCH | `/api/shelves/me/books/{shelfBookId}` | 본인 | 읽기 상태·한줄평·표지 변경 | 중요 |
 | POST | `/api/shelves/me/books/{shelfBookId}/finish` | 본인 | 완독(+1회). 회독 수·최근 완독일·완독 이력. 응답에 단계·아이템 해금 결과(`unlocked`) | 중요 |
 | PUT | `/api/shelves/me/books/order` | 회원 | 책 순서 저장 `{ "shelfBookIds": [5, 2, 9, ...] }` | 중요 |
 | DELETE | `/api/shelves/me/books/{shelfBookId}` | 본인 | 서재에서 빼기(완독 이력도 삭제) | 중요 |
 | POST | `/api/shelves/me/books/{shelfBookId}/cover` | 본인 | 표지 이미지 업로드(`multipart/form-data`, `file`) | 후순위 |
-| GET | `/api/shelves/me/items` | 회원 | 아이템 전체(잠긴 것 포함)와 내가 얻은 것·놓은 자리 | 후순위 |
-| PUT | `/api/shelves/me/items/{itemId}/slot` | 회원 | 아이템 놓기·옮기기 `{ "slot": "DESK_LEFT" }`, 보관함으로 `{ "slot": null }` | 후순위 |
+| GET | `/api/shelves/me/items` | 회원 | 아이템 전체(잠긴 것 포함)와 내가 얻은 것·놓은 곳 | 후순위 |
+| PUT | `/api/shelves/me/items/{itemId}/placement` | 회원 | 아이템 놓기·옮기기 `{ "surface": "FLOOR", "x": 1.25, "y": 0, "z": -1.5, "rotation": 45 }`, 보관함으로 `{ "surface": null }` (자유 배치, shelf-3d.md 6.2) | 후순위 |
 | GET | `/api/shelves/me/stats?year=` | 회원 | 독서 통계: 그 해 월별 완독 수·요약·많이 읽은 저자 | 후순위 |
 
 **공개 설정** `PATCH /api/shelves/me` → `200`: 내 서재 정보 (2026-12-01 구현)
@@ -444,16 +445,15 @@
   "decor": {
     "stage": "SMALL_SHELF", "maxReadCount": 12,
     "nextStage": { "stage": "LIBRARY", "readCountNeeded": 21 },
-    "slots": [{ "slot": "DESK_LEFT", "slotType": "DESK" }, { "slot": "DESK_RIGHT", "slotType": "DESK" }, "..."],
-    "placedItems": [{ "itemId": 3, "code": "DESK_LAMP", "name": "독서등", "slot": "DESK_LEFT" }]
+    "placedItems": [{ "itemId": 3, "code": "DESK_LAMP", "name": "독서등", "slotType": "DESK",
+                      "placement": { "surface": "FURNITURE_TOP", "x": 0.6, "y": 0.8, "z": -2.0, "rotation": 0 } }]
   }
 }
 ```
 
 - `decor.stage`: 성장 단계 `DESK` / `SMALL_SHELF` / `LIBRARY`. 서버가 최고 읽은 권수(`max_read_count`)로 계산합니다(prd 4.4, 내려가지 않음). 마지막 단계면 `nextStage`는 `null`. `readCountNeeded`는 그 단계가 되는 읽은 권수(경계값, 서버 설정 `booktalk.shelf.stage-thresholds`)입니다. 남은 권수가 아닙니다.
 - `decor.maxReadCount`: 단계를 정하는 최고 읽은 권수(내려가지 않음, 2026-12-01 ⑧). 다음 단계까지 남은 권수는 `nextStage.readCountNeeded - maxReadCount`로 프론트가 계산합니다(`stats.readCount`는 책을 빼면 줄어 단계 기준과 다를 수 있음).
-- `decor.slots`: 지금 단계에서 쓸 수 있는 자리(prd 4.4 자리 표의 순서, 책상 4·작은 책장 9·도서관 14개)와 그 자리 종류(`slotType`). 자리가 화면 어디에 그려지는지는 프론트가 정합니다(아래 "꾸미기 구현").
-- `decor.placedItems`: 자리에 놓인 아이템(`slots` 순서). 보관함에 있는 아이템은 빠집니다. ⑧ 서재 꾸미기 전까지는 항상 `[]`였습니다(2026-11-30).
+- `decor.placedItems`: 방에 놓인 아이템(아이템 해금 순서). `slotType`은 아이템 종류, `placement`는 놓은 곳(면·좌표·회전, 아래 "자유 배치"). 보관함에 있는 아이템은 빠집니다. 2026-12-03 자유 배치로 바꾸며 `decor.slots`(단계별 자리 목록)는 없앴습니다.
 - `stats`: `bookCount` 담은 책 수, `readCount` 회독 수 1 이상인 책 수, `finishedThisMonth` 이번 달(한국 시간) 완독 이력 수(같은 책을 두 번 완독하면 2), `likeCount` 받은 좋아요.
 - 다른 사람 서재 정보(`GET /api/shelves/{shelfId}`)에도 같은 `decor`가 붙습니다(읽기 전용).
 
@@ -464,14 +464,15 @@
 ```json
 [
   { "itemId": 4, "code": "DESK_LAMP", "name": "독서등", "slotType": "DESK", "minStage": "DESK",
-    "unlockType": "READ_COUNT", "unlockValue": 3, "unlocked": true, "slot": "DESK_LEFT" },
+    "unlockType": "READ_COUNT", "unlockValue": 3, "unlocked": true,
+    "placement": { "surface": "FURNITURE_TOP", "x": 0.6, "y": 0.8, "z": -2.0, "rotation": 0 } },
   { "itemId": 7, "code": "ARMCHAIR", "name": "안락의자", "slotType": "FLOOR", "minStage": "SMALL_SHELF",
-    "unlockType": "READ_COUNT", "unlockValue": 16, "unlocked": false, "slot": null }
+    "unlockType": "READ_COUNT", "unlockValue": 16, "unlocked": false, "placement": null }
 ]
 ```
 
-- 잠긴 아이템도 보여 줘서 "몇 권 더 읽으면 열린다"를 알 수 있게 합니다. 아이템 코드·이름·기준값과 자리 이름은 prd.md 4.4 초안을 따릅니다(확정 전).
-- 아이템 놓기는 얻지 않았으면 `400 ITEM_LOCKED`, 자리가 맞지 않거나 이미 차 있으면 `400 SLOT_NOT_ALLOWED`. 응답은 바뀐 아이템 한 개.
+- 잠긴 아이템도 보여 줘서 "몇 권 더 읽으면 열린다"를 알 수 있게 합니다. 아이템 코드·이름·기준값은 prd.md 4.4 초안을 따릅니다(확정 전).
+- 아이템 놓기는 얻지 않았으면 `400 ITEM_LOCKED`, 면이 맞지 않거나 좌표·회전이 범위 밖이면 `400 SLOT_NOT_ALLOWED`. 응답은 바뀐 아이템 한 개.
 
 **완독 처리** `POST /api/shelves/me/books/{shelfBookId}/finish` → `200`
 
@@ -538,13 +539,16 @@
 
 **꾸미기 구현 (2026-12-01, ⑧ 성장 단계 표현·아이템 해금·배치)**
 
-- 스키마 변경 없음: V1 `item`·`shelf_item`과 V2 시드 아이템 15개를 씁니다. 자리 14개는 코드의 목록(`ShelfSlot`: 이름·종류·쓸 수 있는 단계)이고 DB에는 `shelf_item.slot`에 이름만 저장합니다.
+- V1 `item`·`shelf_item`과 V2 시드 아이템 15개를 씁니다. 처음에는 단계별 자리 14개(`ShelfSlot`)에 놓았고, 2026-12-03 자유 배치(V3, 아래)로 바꿨습니다.
 - **해금 판정**: `unlockType = READ_COUNT`이고 최고 읽은 권수 ≥ `unlockValue`이며 지금 단계 ≥ `minStage`이면 열린 것입니다. 단계 경계값을 설정으로 바꿔도(시연) 권수만으로 앞 단계 아이템이 열리지 않게 단계도 함께 봅니다. 아이템 목록의 `unlocked`는 늘 이 계산 값이고, `shelf_item` 행은 "얻은 기록과 놓은 자리"입니다.
-- **아이템 목록** `GET /api/shelves/me/items` → `200`: 위 모양의 배열, 아이템 `sort_order` 순(15개). 잠긴 아이템의 `slot`은 `null`.
-- **놓기·옮기기·빼기** `PUT /api/shelves/me/items/{itemId}/slot` `{ "slot": "DESK_LEFT" }` → `200`: 아이템 한 개(목록과 같은 모양). `{ "slot": null }`이면 보관함으로. 지금 있는 자리로 다시 보내도 `200`. 서재 행을 먼저 잠가 차례로 처리합니다. 얻은 기록이 없던 열린 아이템도 바로 놓을 수 있습니다(그때 기록을 만듦).
-  - 오류: 없는 아이템 `404 NOT_FOUND`, 아직 열리지 않음 `400 ITEM_LOCKED`(보관함으로 보내도 같음), 없는 자리 이름·지금 단계에 없는 자리·종류가 다른 자리 `400 SLOT_NOT_ALLOWED`, 다른 아이템이 있는 자리 `400 SLOT_NOT_ALLOWED`("이미 다른 아이템이 놓인 자리입니다."). 자리 바꾸기(맞바꾸기)는 없고, 먼저 한쪽을 보관함으로 뺍니다.
+- **아이템 목록** `GET /api/shelves/me/items` → `200`: 위 모양의 배열, 아이템 `sort_order` 순(15개). 잠긴 아이템과 보관함 아이템의 `placement`는 `null`.
+- **놓기·옮기기·빼기 (자유 배치, 2026-12-03)** `PUT /api/shelves/me/items/{itemId}/placement` `{ "surface": "FLOOR", "x": 1.25, "y": 0, "z": -1.5, "rotation": 45 }` → `200`: 아이템 한 개(목록과 같은 모양). `{ "surface": null }`이면 보관함으로. 서재 행을 먼저 잠가 차례로 처리합니다. 얻은 기록이 없던 열린 아이템도 바로 놓을 수 있습니다(그때 기록을 만듦).
+  - 좌표는 미터(방 가운데 바닥이 원점, x -4~4, y 0~3.4, z -2.5~2.5, 뒷벽 쪽이 -)이고 소수 둘째 자리까지 저장합니다. `rotation`은 도(0~315, 45도 단위, 없으면 0)이며 바닥·가구 위(`FLOOR`·`FURNITURE_TOP`)만 돌릴 수 있습니다.
+  - 면과 아이템 종류(`slotType`): `FLOOR`←`FLOOR`, `WALL`←`WALL`, `WINDOW`←`WINDOW`, `FURNITURE_TOP`←`DESK`·`SHELF_TOP`, `CEILING`←`CEILING`.
+  - 서버는 면 종류·방 범위·회전 단위만 봅니다. 그 면이 지금 단계 방의 어디인지(가구 윗면 등), 격자 맞추기, 물건끼리·가구와 겹침은 프론트(`components/shelf3d/placement.js`)가 계산합니다. 단계가 바뀌어 저장된 곳이 맞지 않게 되면 프론트가 그릴 때 가까운 빈 곳으로 옮겨 보여 줍니다.
+  - 오류: 없는 아이템 `404 NOT_FOUND`, 아직 열리지 않음 `400 ITEM_LOCKED`(보관함으로 보내도 같음), 없는 면·종류가 맞지 않는 면 `400 SLOT_NOT_ALLOWED`("이 물건은 그 면에 놓을 수 없습니다."), 좌표 빠짐·방 밖·45도 단위가 아닌 회전 `400 SLOT_NOT_ALLOWED`("방 안의 위치와 45도 단위 회전으로 놓아 주세요.").
   - 아이템 놓기는 서재 갱신 시각을 올리지 않습니다(서재 탐색 "최근 갱신순"은 책장 변경만).
-- **데이터와 화면 표현 분리**: API는 단계·자리 이름·아이템 코드만 내려 줍니다. 자리의 화면 좌표, 아이템 그림, 단계별 배경은 프론트 `components/shelf/decorView.js`와 `ShelfRoom.jsx`에만 있어, 3D 등 다른 표현으로 바꿔도 API·데이터는 그대로 씁니다.
+- **데이터와 화면 표현 분리**: API는 단계·놓은 곳(면·좌표·회전)·아이템 코드만 내려 줍니다. 3D 방은 `components/shelf3d/`, 2D 대체 화면은 `components/shelf/decorView.js`(좌표 → 정면 그림의 대략 위치)와 `ShelfRoom.jsx`가 같은 데이터를 그립니다.
 - 다른 사람 서재(`GET /api/shelves/{shelfId}`)의 `decor`도 같은 값(놓인 아이템 포함)이며 화면은 읽기 전용입니다. 아이템 API는 `/api/shelves/me/**`라 주인만 부를 수 있습니다.
 
 **표지 업로드**: jpg·png·webp, 2MB 이하(prd.md 4.4 가정). 응답은 바뀐 서재 책 한 권. 업로드 파일은 `/files/covers/...` 주소로 보여 줍니다.
@@ -563,6 +567,21 @@ file: (이미지 파일 한 개)
 - **이전 파일 정리**: 표지를 다시 올리거나, `PATCH`로 `KAKAO`·`NONE`으로 바꾸거나, 서재에서 빼면 이전에 올린 파일을 **지웁니다**(커밋된 뒤). 요청이 실패해 되돌려지면 방금 저장한 파일을 지웁니다. 한 서재 책은 업로드 파일을 많아야 하나만 가집니다.
 - 담기(`POST /api/shelves/me/books`)는 여전히 `UPLOAD`를 받지 않습니다. 책 추가 팝업(W-12)의 "직접 올리기"는 기본 표지(`NONE`)로 담은 뒤 이 API를 부르고, 업로드만 실패하면 책은 기본 표지로 담긴 채 "표지를 올리지 못했습니다"를 알립니다. 이미 담은 책은 내 서재 책 패널 아래 "서재 표지" → 표지 바꾸기 팝업(검색 결과 표지·직접 올리기·기본 표지)에서 바꿉니다.
 - 업로드 파일은 `GET /files/**`(누구나, 10장)로 받습니다. 비공개 서재의 표지도 주소를 알면 받을 수 있습니다(주소는 추측할 수 없는 UUID).
+
+**사진으로 책 등록 (2026-12-03, shelf-3d.md 5.2)** `POST /api/shelves/me/books/photo` → `201`: 서재 책 한 권
+
+```
+Content-Type: multipart/form-data
+file: (표지 사진 한 개)   title: 바다의 책   author: (선택)   readStatus: BEFORE | READING | DONE (생략하면 BEFORE)
+// 응답: { "shelfBookId": 9, "book": { "workId": 3040, "isbn13": null, "title": "바다의 책", "author": null },
+//         "coverSource": "UPLOAD", "coverUrl": "/files/covers/....jpg", "readStatus": "BEFORE", ..., "unlocked": (완독일 때만) }
+```
+
+- 그 회원만 쓰는 작품·판본을 새로 만들어 담는다(`work.owner_member_id`, `edition.source = PHOTO`, `isbn13` 없음). 같은 제목을 두 번 등록해도 따로 담긴다.
+- **응답의 `book.isbn13`이 `null`이면 사진으로 등록한 책**이다. 이 값은 내 서재·다른 사람 서재 책 목록에도 같다. 프론트는 책 상세 링크, 이 책의 대화방, "내 서재에 담기"를 보이지 않는다. 독서 노트·재독 가이드는 `workId`로 그대로 된다.
+- **검사**: 사진은 표지 업로드와 같다(형식 세 가지 일치, 2MB, `INVALID_FILE_TYPE`·`FILE_TOO_LARGE`). `file`이 없거나 제목이 비었거나 200자를 넘으면, 저자가 100자를 넘으면 `400 INVALID_INPUT`. 프론트는 사진을 표지 비율(5:7, 750×1050)로 잘라 JPEG로 줄여 올린다.
+- 사진 책은 "회원들이 많이 완독한 책"(3장)에 나오지 않는다. 대화방 개설·책추천 글은 ISBN13으로만 받으므로 이어지지 않는다.
+- 서재에서 빼면 사진 파일은 지우지만 작품·판본 행은 남는다(독서 노트가 작품에 붙어 있음).
 
 **독서 통계 (2026-12-01, ⑧)** `GET /api/shelves/me/stats?year=2026` → `200`
 
@@ -940,10 +959,12 @@ file: (이미지 파일 한 개)
 - (확정, 2026-11-30) 게시글 제목은 1~100자, 본문 10,000자 이하, 댓글 500자 이하(7장).
 - 재독 가이드 응답 형식.
 - 책 검색 호출 제한 횟수: 2026-11-30 제안값으로 구현(3장). 실제 사용량을 보고 조정.
-- 서재 꾸미기: 아이템 목록·기준값, 자리 이름(`slot`), `theme` 값 형식, 3D 보기용 표지 이미지 프록시 필요 여부.
+- 서재 꾸미기: 아이템 목록·기준값, `theme` 값 형식, 3D 보기용 표지 이미지 프록시 필요 여부.
 
 ## 변경 이력
 
+- 2026-12-03(hyunbin PC, 2): 5.1 사진으로 책 등록 `POST /api/shelves/me/books/photo` 추가(`book.isbn13` null = 사진 책), 3장 많이 완독한 책에서 사진 책 제외.
+- 2026-12-03(hyunbin PC): 5.1 아이템 자유 배치(shelf-3d.md 6.2). `PUT .../items/{itemId}/slot`을 `.../placement`(면·좌표·회전)로 바꾸고, 아이템 목록·`decor.placedItems`의 `slot`을 `placement` 객체로, `decor.slots` 없앰. DB는 V3.
 - 2026-12-01(12, ⑧ 통계): 5.1 `GET /api/shelves/me/stats`, 5.2 `GET /api/shelves/{shelfId}/stats` 추가(그 해 월별 완독 수 12개·완독 수·완독한 책 수·재독 수·많이 읽은 저자 3명·고를 연도, 한국 날짜 기준, 재독은 이력마다, `year` 2000~올해). 스키마 변경 없음.
 - 2026-12-01(sihyeon PC): 6장 재독 가이드 구현에 맞춰 확정. AI는 Google Gemini API 무료 등급, 응답 모양(관점·읽는 방법·질문 칸, `createdAt`), 만들기도 200, AI에 보내는 값, 회원별·전체 하루 횟수 제한(제안), 상황별 429·502 문구, 저장 형식(JSON).
 - 2026-12-01(sihyeon PC): 9장 공지 관리(작성·수정·삭제) 구현에 맞춰 확정. 요청·응답 모양(201·200·204), 수정도 세 칸 모두, 입력 검사와 오류 칸, 실제 삭제, 목록·상세는 8장 공개 API를 그대로 씀.

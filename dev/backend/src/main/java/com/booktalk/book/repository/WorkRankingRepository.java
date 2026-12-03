@@ -32,7 +32,10 @@ public interface WorkRankingRepository extends Repository<Work, Long> {
             """)
     List<WorkRankRow> findMostTalked(@Param("since") LocalDateTime since, @Param("limit") int limit);
 
-    /** 작품별 한 번 이상 완독한 회원(서재) 수 내림차순, 같으면 작품 id 최신순. 책 상세 readerCount와 같은 기준. */
+    /**
+     * 작품별 한 번 이상 완독한 회원(서재) 수 내림차순, 같으면 작품 id 최신순. 책 상세 readerCount와 같은 기준.
+     * 사진으로 등록한 책(work.owner_member_id 있음)은 그 회원만 쓰는 책이라 뺀다(shelf-3d.md 5.2).
+     */
     @Query(nativeQuery = true, value = """
             SELECT w.id AS workId, e.isbn13 AS isbn13, w.title AS title, w.author AS author,
                    e.thumbnail_url AS thumbnailUrl, t.cnt AS count
@@ -43,6 +46,7 @@ public interface WorkRankingRepository extends Repository<Work, Long> {
                   GROUP BY ed.work_id) t
             JOIN work w ON w.id = t.work_id
             JOIN edition e ON e.id = (SELECT MIN(e2.id) FROM edition e2 WHERE e2.work_id = w.id)
+            WHERE w.owner_member_id IS NULL
             ORDER BY t.cnt DESC, w.id DESC
             LIMIT :limit
             """)

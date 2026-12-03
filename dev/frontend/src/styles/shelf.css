@@ -1265,3 +1265,58 @@ button.shelf-item-chip[aria-pressed="true"] {
     transition: none;
   }
 }
+
+/* 책 등록(사진으로) 팝업 (shelf-3d.md 5.2) */
+.photo-book {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.photo-book-drop {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-3);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-md, 10px);
+  margin-bottom: var(--space-2);
+}
+.photo-book-drop.is-dragging {
+  border-color: var(--cloth);
+  background: color-mix(in srgb, var(--cloth) 8%, transparent);
+}
+.photo-book-drop.has-cover {
+  border-style: solid;
+}
+.photo-book-preview,
+.photo-book-empty {
+  flex: none;
+  width: 100px;
+  aspect-ratio: 5 / 7;
+  border-radius: 3px 6px 6px 3px;
+  object-fit: cover;
+  box-shadow: 0 6px 16px rgba(40, 32, 20, 0.22);
+}
+.photo-book-empty {
+  display: grid;
+  place-items: center;
+  background: var(--surface-sunken, #f1ece2);
+  box-shadow: none;
+  color: var(--ink-subtle);
+}
+.photo-book-icon {
+  width: 32px;
+  height: 32px;
+}
+.photo-book-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* 카메라로 찍기는 휴대폰(손가락 화면)에서만 */
+@media (hover: hover) and (pointer: fine) {
+  .photo-book-camera {
+    display: none;
+  }
+}

@@ -173,15 +173,53 @@ public class LibraryService {
                 memberId, edition, request.coverSourceOrDefault(), request.readStatusOrDefault()));
     }
 
+    /** 사진 책의 제목·저자 최대 길이(글자) */
+    private static final int PHOTO_TITLE_MAX = 200;
+    private static final int PHOTO_AUTHOR_MAX = 100;
+
+    /**
+     * 사진으로 책 등록 (shelf-3d.md 5.2 B안, api-spec.md 5.1): 표지 사진과 직접 쓴 제목(필수)·저자(선택)만으로 담는다.
+     * 그 회원만 쓰는 작품·판본을 새로 만들고(ISBN 없음) 사진은 업로드 표지로 저장한다. 같은 책을 두 번 등록해도 막지 않는다.
+     * 파일·입력 검사는 잠그기 전에 한다(DB 조회가 없어 잠금이 첫 조회라는 규칙은 그대로). 저장한 사진은 트랜잭션이 실패하면 지운다.
+     */
+    @Transactional
+    public ShelfBookResponse addPhotoBook(Long memberId, MultipartFile file, String title, String author,
+                                          ReadStatus readStatus) {
+        CoverImage image = CoverImage.of(file, uploadProperties.coverMaxSize());
+        String cleanTitle = title == null ? "" : title.strip();
+        if (cleanTitle.isEmpty() || cleanTitle.length() > PHOTO_TITLE_MAX) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "책 제목을 1~" + PHOTO_TITLE_MAX + "자로 써 주세요.");
+        }
+        String cleanAuthor = author == null || author.isBlank() ? null : author.strip();
+        if (cleanAuthor != null && cleanAuthor.length() > PHOTO_AUTHOR_MAX) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "저자는 " + PHOTO_AUTHOR_MAX + "자까지 쓸 수 있습니다.");
+        }
+        ReadStatus status = readStatus == null ? ReadStatus.BEFORE : readStatus;
+        Bookshelf shelf = lockShelf(memberId);
+        Edition edition = bookService.createPhotoEdition(memberId, cleanTitle, cleanAuthor);
+        String stored = fileStorage.store(COVER_DIRECTORY, image.type().extension(), image.content());
+        cleanUpFiles(stored, null);
+        return placeOnShelf(shelf, edition, CoverSource.NONE, stored, status);
+    }
+
     private ShelfBookResponse placeOnShelf(Long memberId, Edition edition, CoverSource coverSource,
                                            ReadStatus readStatus) {
-        Bookshelf shelf = lockShelf(memberId);
+        return placeOnShelf(lockShelf(memberId), edition, coverSource, null, readStatus);
+    }
+
+    /** uploadedCover가 있으면 그 파일을 표지로 쓴다(사진 등록) */
+    private ShelfBookResponse placeOnShelf(Bookshelf shelf, Edition edition, CoverSource coverSource,
+                                           String uploadedCover, ReadStatus readStatus) {
         if (shelfBookRepository.existsByBookshelfIdAndEditionId(shelf.getId(), edition.getId())) {
             throw new BusinessException(ErrorCode.ALREADY_IN_LIBRARY);
         }
         int lastOrder = shelfBookRepository.findMaxSortOrder(shelf.getId());
         ShelfBook shelfBook = shelfBookRepository.save(
                 ShelfBook.place(shelf, edition, lastOrder + 1, coverSource));
+        if (uploadedCover != null) {
+            shelfBook.useUploadedCover(uploadedCover);
+        }
         shelf.addBook();
         UnlockedResponse unlocked = null;
         if (readStatus == ReadStatus.DONE) {

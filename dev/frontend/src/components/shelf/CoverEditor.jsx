@@ -30,7 +30,7 @@ export function CoverEditor({ item, onUpdate, onUpload }) {
   )
 }
 
-function CoverModal({ item, onUpdate, onUpload, onClose }) {
+export function CoverModal({ item, onUpdate, onUpload, onClose }) {
   const { book } = item
   const [value, setValue] = useState(item.coverSource)
   const [file, setFile] = useState(null)

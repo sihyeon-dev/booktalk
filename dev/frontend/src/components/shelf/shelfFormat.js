@@ -59,3 +59,8 @@ export function moveBook(books, fromId, insertAt) {
   next.splice(to, 0, moved)
   return next
 }
+
+/** 완독·책 빼기로 요약 통계가 바뀌면 독서 통계도 다시 불러오게 하는 값 */
+export function statsKey(stats) {
+  return `${stats.bookCount}-${stats.readCount}-${stats.finishedThisMonth}`
+}

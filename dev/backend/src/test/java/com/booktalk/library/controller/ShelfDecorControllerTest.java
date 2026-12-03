@@ -47,7 +47,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 서재 꾸미기 (api-spec.md 5.1 decor·아이템, prd.md 4.4): 성장 단계의 자리, 완독 때 아이템 해금, 놓기·옮기기·빼기,
+ * 서재 꾸미기 (api-spec.md 5.1 decor·아이템, prd.md 4.4, shelf-3d.md 6.2): 성장 단계, 완독 때 아이템 해금, 자유 배치(면·좌표·회전) 놓기·옮기기·빼기,
  * 다른 사람 서재의 놓인 아이템. 로컬 MySQL과 시드 아이템(V2)을 쓴다. 테스트 ISBN은 800번대를 쓴다.
  * 높은 단계는 책을 수십 권 담는 대신 bookshelf.max_read_count를 직접 올려 만든다.
  */
@@ -132,7 +132,7 @@ class ShelfDecorControllerTest {
     void 토큰_없이_아이템_API를_부르면_401() throws Exception {
         for (MockHttpServletRequestBuilder request : List.of(
                 get("/api/shelves/me/items"),
-                json(put("/api/shelves/me/items/1/slot"), "{\"slot\":\"DESK_LEFT\"}"))) {
+                json(put("/api/shelves/me/items/1/placement"), "{\"surface\":\"FLOOR\",\"x\":0,\"y\":0,\"z\":0}"))) {
             mockMvc.perform(request)
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.code").value("LOGIN_REQUIRED"));
@@ -140,14 +140,10 @@ class ShelfDecorControllerTest {
     }
 
     @Test
-    void 새_서재는_책상_자리_4개이고_아이템_15개가_모두_잠겨_있다() throws Exception {
+    void 새_서재는_책상_단계이고_아이템_15개가_모두_잠겨_있다() throws Exception {
         mockMvc.perform(get("/api/shelves/me").header("Authorization", token))
                 .andExpect(jsonPath("$.decor.stage").value("DESK"))
                 .andExpect(jsonPath("$.decor.maxReadCount").value(0))
-                .andExpect(jsonPath("$.decor.slots.length()").value(4))
-                .andExpect(jsonPath("$.decor.slots[0].slot").value("DESK_LEFT"))
-                .andExpect(jsonPath("$.decor.slots[0].slotType").value("DESK"))
-                .andExpect(jsonPath("$.decor.slots[3].slot").value("WINDOW_1"))
                 .andExpect(jsonPath("$.decor.placedItems").isEmpty());
         mockMvc.perform(get("/api/shelves/me/items").header("Authorization", token))
                 .andExpect(status().isOk())
@@ -159,7 +155,7 @@ class ShelfDecorControllerTest {
                 .andExpect(jsonPath("$[0].unlockType").value("READ_COUNT"))
                 .andExpect(jsonPath("$[0].unlockValue").value(1))
                 .andExpect(jsonPath("$[0].unlocked").value(false))
-                .andExpect(jsonPath("$[0].slot").value((Object) null))
+                .andExpect(jsonPath("$[0].placement").value((Object) null))
                 .andExpect(jsonPath("$[14].code").value("NAME_PLATE"))
                 .andExpect(jsonPath("$[?(@.unlocked == true)]").isEmpty());
     }
@@ -173,27 +169,35 @@ class ShelfDecorControllerTest {
         long mug = itemId("MUG");
         mockMvc.perform(get("/api/shelves/me/items").header("Authorization", token))
                 .andExpect(jsonPath("$[0].unlocked").value(true))
-                .andExpect(jsonPath("$[0].slot").value((Object) null))
+                .andExpect(jsonPath("$[0].placement").value((Object) null))
                 .andExpect(jsonPath("$[1].unlocked").value(false));
 
-        place(mug, "\"DESK_LEFT\"")
+        place(mug, top(-0.5, 0.8, -1.9, 45))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.itemId").value(mug))
                 .andExpect(jsonPath("$.unlocked").value(true))
-                .andExpect(jsonPath("$.slot").value("DESK_LEFT"));
+                .andExpect(jsonPath("$.placement.surface").value("FURNITURE_TOP"))
+                .andExpect(jsonPath("$.placement.x").value(-0.5))
+                .andExpect(jsonPath("$.placement.y").value(0.8))
+                .andExpect(jsonPath("$.placement.z").value(-1.9))
+                .andExpect(jsonPath("$.placement.rotation").value(45));
         mockMvc.perform(get("/api/shelves/me").header("Authorization", token))
                 .andExpect(jsonPath("$.decor.placedItems.length()").value(1))
                 .andExpect(jsonPath("$.decor.placedItems[0].itemId").value(mug))
                 .andExpect(jsonPath("$.decor.placedItems[0].code").value("MUG"))
                 .andExpect(jsonPath("$.decor.placedItems[0].name").value("머그잔"))
-                .andExpect(jsonPath("$.decor.placedItems[0].slot").value("DESK_LEFT"));
+                .andExpect(jsonPath("$.decor.placedItems[0].slotType").value("DESK"))
+                .andExpect(jsonPath("$.decor.placedItems[0].placement.surface").value("FURNITURE_TOP"))
+                .andExpect(jsonPath("$.decor.placedItems[0].placement.x").value(-0.5));
 
-        place(mug, "\"DESK_RIGHT\"").andExpect(jsonPath("$.slot").value("DESK_RIGHT"));
-        place(mug, "\"DESK_RIGHT\"").andExpect(status().isOk());
+        // 좌표는 소수 둘째 자리까지 저장한다
+        place(mug, top(0.333, 0.8, -1.95, 0)).andExpect(jsonPath("$.placement.x").value(0.33));
+        place(mug, top(0.333, 0.8, -1.95, 0)).andExpect(status().isOk());
         mockMvc.perform(get("/api/shelves/me/items").header("Authorization", token))
-                .andExpect(jsonPath("$[0].slot").value("DESK_RIGHT"));
+                .andExpect(jsonPath("$[0].placement.x").value(0.33))
+                .andExpect(jsonPath("$[0].placement.rotation").value(0));
 
-        place(mug, "null").andExpect(status().isOk()).andExpect(jsonPath("$.slot").value((Object) null));
+        place(mug, "{\"surface\":null}").andExpect(status().isOk()).andExpect(jsonPath("$.placement").value((Object) null));
         mockMvc.perform(get("/api/shelves/me").header("Authorization", token))
                 .andExpect(jsonPath("$.decor.placedItems").isEmpty());
         assertThat(shelfItemRepository.findWithItemByShelfId(shelfId())).hasSize(1);
@@ -218,8 +222,8 @@ class ShelfDecorControllerTest {
     void 여섯째_완독은_작은_책장으로_커지며_북엔드를_준다() throws Exception {
         setMaxReadCount(5);
         jdbc.update("""
-                INSERT INTO shelf_item (bookshelf_id, item_id, slot, acquired_at)
-                SELECT ?, id, NULL, NOW(6) FROM item WHERE unlock_value <= 5
+                INSERT INTO shelf_item (bookshelf_id, item_id, acquired_at)
+                SELECT ?, id, NOW(6) FROM item WHERE unlock_value <= 5
                 """, shelfId());
         for (int i = 0; i < 5; i++) {
             add(register(810 + i, "꾸미기 단계 " + i), "DONE");
@@ -232,55 +236,64 @@ class ShelfDecorControllerTest {
                 .andExpect(jsonPath("$.unlocked.items.length()").value(1))
                 .andExpect(jsonPath("$.unlocked.items[0].code").value("BOOKEND"));
         mockMvc.perform(get("/api/shelves/me").header("Authorization", token))
-                .andExpect(jsonPath("$.decor.slots.length()").value(9));
+                .andExpect(jsonPath("$.decor.stage").value("SMALL_SHELF"));
     }
 
     @Test
-    void 작은_책장_단계에서는_9개_자리와_10권까지의_아이템이_열린다() throws Exception {
+    void 작은_책장_단계에서는_10권까지의_아이템이_열린다() throws Exception {
         setMaxReadCount(12);
         mockMvc.perform(get("/api/shelves/me").header("Authorization", token))
                 .andExpect(jsonPath("$.decor.stage").value("SMALL_SHELF"))
-                .andExpect(jsonPath("$.decor.maxReadCount").value(12))
-                .andExpect(jsonPath("$.decor.slots.length()").value(9))
-                .andExpect(jsonPath("$.decor.slots[8].slot").value("FLOOR_2"));
+                .andExpect(jsonPath("$.decor.maxReadCount").value(12));
         mockMvc.perform(get("/api/shelves/me/items").header("Authorization", token))
                 .andExpect(jsonPath("$[?(@.unlocked == true)].code").value(org.hamcrest.Matchers.contains(
                         "MUG", "WINDOW_PLANT", "DESK_LAMP", "POSTCARD_FRAME", "BOOKEND", "RUG", "CAT_FIGURE")));
         // 얻은 기록이 없던 열린 아이템도 바로 놓을 수 있다
-        place(itemId("BOOKEND"), "\"SHELF_TOP_1\"").andExpect(status().isOk());
+        place(itemId("BOOKEND"), top(-0.6, 2.05, -2.15, 0)).andExpect(status().isOk());
+        // 한 면에 여러 물건을 놓을 수 있다(겹치는지는 프론트가 막는다)
+        place(itemId("RUG"), floor(0.5, 0, 0)).andExpect(status().isOk());
+        place(itemId("CAT_FIGURE"), top(0.4, 2.05, -2.15, 90)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/shelves/me").header("Authorization", token))
+                .andExpect(jsonPath("$.decor.placedItems[*].code")
+                        .value(org.hamcrest.Matchers.contains("BOOKEND", "RUG", "CAT_FIGURE")));
     }
 
     @Test
     void 놓기_오류() throws Exception {
         setMaxReadCount(12);
         long mug = itemId("MUG");
-        long lamp = itemId("DESK_LAMP");
-        long bookend = itemId("BOOKEND");
 
-        place(itemId("WALL_CLOCK"), "\"WALL_1\"")
+        place(itemId("WALL_CLOCK"), wall(0, 2, -2.4))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ITEM_LOCKED"));
-        place(itemId("WALL_CLOCK"), "null")
+        place(itemId("WALL_CLOCK"), "{\"surface\":null}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ITEM_LOCKED"));
-        place(mug, "\"WALL_1\"") // 종류가 다른 자리
+        place(mug, wall(0, 2, -2.4)) // 아이템 종류와 맞지 않는 면
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SLOT_NOT_ALLOWED"));
-        place(bookend, "\"SHELF_TOP_3\"") // 도서관 단계의 자리
+        place(mug, "{\"surface\":\"NOWHERE\",\"x\":0,\"y\":0,\"z\":0}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SLOT_NOT_ALLOWED"));
-        place(mug, "\"NOWHERE\"")
+        place(mug, "{\"surface\":\"FURNITURE_TOP\",\"x\":0}") // 좌표 빠짐
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SLOT_NOT_ALLOWED"));
-        place(mug, "\"DESK_LEFT\"").andExpect(status().isOk());
-        place(lamp, "\"DESK_LEFT\"") // 이미 찬 자리
+        place(mug, top(4.5, 0.8, 0, 0)) // 방 밖
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SLOT_NOT_ALLOWED"));
-        place(999_999_999L, "\"DESK_LEFT\"")
+        place(mug, top(0, 0.8, 0, 30)) // 45도 단위가 아님
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SLOT_NOT_ALLOWED"));
+        place(itemId("POSTCARD_FRAME"), "{\"surface\":\"WALL\",\"x\":0,\"y\":2,\"z\":-2.4,\"rotation\":45}") // 벽은 회전 없음
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SLOT_NOT_ALLOWED"));
+        place(itemId("POSTCARD_FRAME"), wall(-1.5, 2.2, -2.48)).andExpect(status().isOk());
+        place(itemId("WINDOW_PLANT"), "{\"surface\":\"WINDOW\",\"x\":-3.85,\"y\":1.35,\"z\":-0.4}").andExpect(status().isOk());
+        place(999_999_999L, top(0, 0.8, 0, 0))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
 
         mockMvc.perform(get("/api/shelves/me/items").header("Authorization", token))
-                .andExpect(jsonPath("$[?(@.code == 'DESK_LAMP')].slot").value(org.hamcrest.Matchers.contains((Object) null)));
+                .andExpect(jsonPath("$[?(@.code == 'DESK_LAMP')].placement").value(org.hamcrest.Matchers.contains((Object) null)));
+        mockMvc.perform(get("/api/shelves/me/items").header("Authorization", token))
+                .andExpect(jsonPath("$[?(@.code == 'MUG')].placement").value(org.hamcrest.Matchers.contains((Object) null)));
     }
 
     @Test
     void 다른_사람_서재에도_놓인_아이템이_보인다() throws Exception {
         setMaxReadCount(3);
-        place(itemId("DESK_LAMP"), "\"DESK_RIGHT\"").andExpect(status().isOk());
+        place(itemId("DESK_LAMP"), top(0.6, 0.8, -2.0, 0)).andExpect(status().isOk());
         jdbc.update("UPDATE bookshelf SET is_public = TRUE WHERE member_id = ?", memberId);
         String visitor = bearer(newMember().getId());
 
@@ -289,16 +302,29 @@ class ShelfDecorControllerTest {
                 .andExpect(jsonPath("$.mine").value(false))
                 .andExpect(jsonPath("$.decor.stage").value("DESK"))
                 .andExpect(jsonPath("$.decor.placedItems[0].code").value("DESK_LAMP"))
-                .andExpect(jsonPath("$.decor.placedItems[0].slot").value("DESK_RIGHT"));
+                .andExpect(jsonPath("$.decor.placedItems[0].placement.surface").value("FURNITURE_TOP"))
+                .andExpect(jsonPath("$.decor.placedItems[0].placement.x").value(0.6));
         mockMvc.perform(get("/api/shelves/" + shelfId()))
                 .andExpect(jsonPath("$.decor.placedItems.length()").value(1));
     }
 
     // ---------- 도우미 ----------
 
-    private ResultActions place(long itemId, String slotJson) throws Exception {
-        return mockMvc.perform(json(put("/api/shelves/me/items/" + itemId + "/slot"), "{\"slot\":" + slotJson + "}")
+    private ResultActions place(long itemId, String body) throws Exception {
+        return mockMvc.perform(json(put("/api/shelves/me/items/" + itemId + "/placement"), body)
                 .header("Authorization", token));
+    }
+
+    private static String top(double x, double y, double z, int rotation) {
+        return "{\"surface\":\"FURNITURE_TOP\",\"x\":" + x + ",\"y\":" + y + ",\"z\":" + z + ",\"rotation\":" + rotation + "}";
+    }
+
+    private static String floor(double x, double y, double z) {
+        return "{\"surface\":\"FLOOR\",\"x\":" + x + ",\"y\":" + y + ",\"z\":" + z + "}";
+    }
+
+    private static String wall(double x, double y, double z) {
+        return "{\"surface\":\"WALL\",\"x\":" + x + ",\"y\":" + y + ",\"z\":" + z + "}";
     }
 
     private long itemId(String code) {

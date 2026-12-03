@@ -13,7 +13,7 @@ function withCoverUrl(book) {
 
 // 내 서재 API (api-spec.md 5.1). 모두 회원 전용이다.
 
-/** 내 서재 정보 → { shelfId, nickname, isPublic, theme, stats, decor: { stage, maxReadCount, nextStage, slots, placedItems } } */
+/** 내 서재 정보 → { shelfId, nickname, isPublic, theme, stats, decor: { stage, maxReadCount, nextStage, placedItems: [{ itemId, code, name, slotType, placement }] } } */
 export async function fetchMyShelf({ signal } = {}) {
   const { data } = await api.get('/api/shelves/me', { signal })
   return data
@@ -28,6 +28,20 @@ export async function fetchMyShelfBooks({ signal } = {}) {
 /** 책 담기 → 서재 책 한 권. coverSource: KAKAO·NONE, readStatus: BEFORE·READING·DONE */
 export async function addShelfBook({ isbn13, coverSource, readStatus }) {
   const { data } = await api.post('/api/shelves/me/books', { isbn13, coverSource, readStatus })
+  return withCoverUrl(data)
+}
+
+/**
+ * 사진으로 책 등록(multipart: file, title, author, readStatus) → 서재 책 한 권 (shelf-3d.md 5.2, api-spec.md 5.1).
+ * 응답의 book.isbn13은 null(그 회원만 쓰는 책)이고 표지는 올린 사진(UPLOAD)이다.
+ */
+export async function addPhotoShelfBook({ file, title, author, readStatus }) {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('title', title)
+  if (author) form.append('author', author)
+  form.append('readStatus', readStatus)
+  const { data } = await api.post('/api/shelves/me/books/photo', form, { timeout: 30000 })
   return withCoverUrl(data)
 }
 
@@ -75,16 +89,20 @@ export async function updateMyShelf({ isPublic }) {
 
 /**
  * 아이템 전부(잠긴 것 포함, 해금 순서)
- * → [{ itemId, code, name, slotType, minStage, unlockType, unlockValue, unlocked, slot }]
+ * → [{ itemId, code, name, slotType, minStage, unlockType, unlockValue, unlocked, placement }]
+ * placement: 놓은 곳 { surface, x, y, z, rotation }(미터·도, shelf-3d.md 6.2), 보관함에 있거나 잠겼으면 null
  */
 export async function fetchMyShelfItems({ signal } = {}) {
   const { data } = await api.get('/api/shelves/me/items', { signal })
   return data
 }
 
-/** 아이템 놓기·옮기기(slot 이름), 보관함으로(null) → 바뀐 아이템 한 개. 400 ITEM_LOCKED·SLOT_NOT_ALLOWED */
-export async function placeShelfItem(itemId, slot) {
-  const { data } = await api.put(`/api/shelves/me/items/${itemId}/slot`, { slot })
+/**
+ * 아이템 놓기·옮기기 placement = { surface, x, y, z, rotation }, 보관함으로 placement = null → 바뀐 아이템 한 개.
+ * 400 ITEM_LOCKED·SLOT_NOT_ALLOWED(면이 맞지 않음·방 밖·45도 단위 아님)
+ */
+export async function placeShelfItem(itemId, placement) {
+  const { data } = await api.put(`/api/shelves/me/items/${itemId}/placement`, placement ?? { surface: null })
   return data
 }
 

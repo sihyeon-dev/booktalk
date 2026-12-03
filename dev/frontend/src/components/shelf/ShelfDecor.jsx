@@ -1,29 +1,41 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useToast } from '../toastContext'
 import { itemGlyph, lockHint, SLOT_TYPE_LABELS, withObjectParticle } from './decorView'
 import { ShelfRoom } from './ShelfRoom'
+import { findFreeSpot, settlePlacements, SURFACE_OF } from '../shelf3d/placement'
+import { furnitureSpec } from '../shelf3d/roomSpec'
 import { StageProgress } from './StageProgress'
 
 /**
- * 내 서재 꾸미기(W-11): 단계·방 그림·보관함. 보관함이나 방에서 아이템을 고르면 놓을 수 있는 자리가 밝아지고,
- * 자리를 누르면 놓거나 옮긴다. 고른 아이템이 놓여 있으면 "보관함으로"로 뺀다. 놓기·빼기는 서재 주인만 한다(prd.md 4.4).
+ * 내 서재 꾸미기(W-11)의 2D 대체 화면: 단계·방 그림·보관함. 위치를 정해 놓기(자유 배치, shelf-3d.md 6.2)는 3D 화면에서 하고,
+ * 여기서는 보관함이나 방에서 아이템을 고른 뒤 "빈 곳에 놓기"(그 면의 빈 곳을 3D와 같은 계산으로 찾음)와
+ * "보관함으로"만 한다. 놓기·빼기는 서재 주인만 한다(prd.md 4.4).
  * 아이템 목록은 부모(useShelfItems)가 갖고, 여기서는 고르기 상태만 갖는다.
  */
-export function ShelfDecor({ decor, shelfItems }) {
+export function ShelfDecor({ decor, shelfItems, bookCount = 0 }) {
   const { showToast } = useToast()
   const [pickedId, setPickedId] = useState(null)
   const [busy, setBusy] = useState(false)
   const { items, placedItems } = shelfItems
   const picked = items.find((i) => i.itemId === pickedId && i.unlocked) ?? null
-  const stored = items.filter((i) => i.unlocked && !i.slot)
+  const stored = items.filter((i) => i.unlocked && !i.placement)
   const locked = items.filter((i) => !i.unlocked)
+  const spec = useMemo(() => furnitureSpec(decor.stage, bookCount), [decor.stage, bookCount])
+  const shown = shelfItems.loaded ? placedItems : decor.placedItems
+  const settled = useMemo(() => settlePlacements(shown, spec), [shown, spec])
+  const spot = picked
+    ? findFreeSpot({ surface: SURFACE_OF[picked.slotType], code: picked.code }, spec, settled.filter((i) => i.itemId !== picked.itemId))
+    : null
 
-  async function placeTo(slot) {
+  async function placeTo(target) {
     if (!picked) return
     setBusy(true)
     try {
-      await shelfItems.place(picked.itemId, slot)
-      showToast(slot ? `${withObjectParticle(picked.name)} 놓았습니다.` : `${withObjectParticle(picked.name)} 보관함에 넣었습니다.`)
+      await shelfItems.place(
+        picked.itemId,
+        target ? { surface: SURFACE_OF[picked.slotType], x: target.x, y: target.y, z: target.z, rotation: target.rotation } : null,
+      )
+      showToast(target ? `${withObjectParticle(picked.name)} 놓았습니다.` : `${withObjectParticle(picked.name)} 보관함에 넣었습니다.`)
       setPickedId(null)
     } catch (e) {
       if (e.status !== 401) showToast(e.message, 'error')
@@ -39,24 +51,21 @@ export function ShelfDecor({ decor, shelfItems }) {
   return (
     <section className="shelf-decor" aria-label="서재 꾸미기">
       <StageProgress decor={decor} />
-      <ShelfRoom
-        decor={decor}
-        placedItems={shelfItems.loaded ? placedItems : decor.placedItems}
-        editable={shelfItems.loaded}
-        picked={picked}
-        busy={busy}
-        onSlot={placeTo}
-        onPick={toggle}
-      />
+      <ShelfRoom decor={decor} placedItems={settled} editable={shelfItems.loaded} pickedId={pickedId} busy={busy} onPick={toggle} />
 
       {picked && (
         <div className="shelf-decor-picking" role="status">
           <span>
-            {withObjectParticle(picked.name)} {picked.slot ? '옮길' : '놓을'} <b>{SLOT_TYPE_LABELS[picked.slotType]}</b>{' '}
-            자리를 고르세요.
+            {picked.name}: <b>{SLOT_TYPE_LABELS[picked.slotType]}</b>에 놓는 물건입니다.{' '}
+            {spot ? '그 면의 빈 곳을 찾아 놓습니다.' : '지금 놓을 빈 곳이 없습니다.'}
           </span>
           <span className="bt-row">
-            {picked.slot && (
+            {spot && (
+              <button type="button" className="bt-btn bt-btn-primary bt-btn-sm" disabled={busy} onClick={() => placeTo(spot)}>
+                {picked.placement ? '다른 빈 곳으로' : '빈 곳에 놓기'}
+              </button>
+            )}
+            {picked.placement && (
               <button type="button" className="bt-btn bt-btn-sm" disabled={busy} onClick={() => placeTo(null)}>
                 보관함으로
               </button>

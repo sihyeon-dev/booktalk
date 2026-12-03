@@ -4,6 +4,8 @@ import com.booktalk.book.client.BookInfo;
 import com.booktalk.common.entity.BaseCreatedEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -20,6 +22,7 @@ import lombok.NoArgsConstructor;
 /**
  * edition 테이블 (db-design.md 4장). ISBN13 하나 = 판본 하나. 서재에는 판본을 담는다.
  * 책을 고른 시점(대화방 개설·서재 담기·추천글)에 카카오 값으로 한 번 저장하고 이후 바꾸지 않는다.
+ * 사진으로 등록한 책(source = PHOTO)은 ISBN13이 없고, 회원이 쓴 제목·저자만 있다(shelf-3d.md 5.2).
  */
 @Getter
 @Entity
@@ -37,8 +40,13 @@ public class Edition extends BaseCreatedEntity {
     @JoinColumn(name = "work_id", nullable = false)
     private Work work;
 
-    @Column(nullable = false, length = 13, columnDefinition = "CHAR(13)")
+    /** 사진으로 등록한 책은 null */
+    @Column(length = 13, columnDefinition = "CHAR(13)")
     private String isbn13;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private EditionSource source;
 
     @Column(nullable = false)
     private String title;
@@ -68,6 +76,7 @@ public class Edition extends BaseCreatedEntity {
     private Edition(Work work, BookInfo info) {
         this.work = work;
         this.isbn13 = info.isbn13();
+        this.source = EditionSource.KAKAO;
         this.title = cut(info.title(), 255);
         this.authors = cut(join(info.authors()), 500);
         this.translators = cut(join(info.translators()), 500);
@@ -86,7 +95,27 @@ public class Edition extends BaseCreatedEntity {
         return new Edition(work, info);
     }
 
+    private Edition(Work work, String title, String author) {
+        this.work = work;
+        this.source = EditionSource.PHOTO;
+        this.title = cut(title, 255);
+        this.authors = cut(author, 500);
+    }
+
+    /** 사진으로 등록한 책의 판본. 제목·저자는 회원이 쓴 값이고 표지는 서재 책의 업로드 표지다. */
+    public static Edition photo(Work work, String title, String author) {
+        return new Edition(work, title, author);
+    }
+
+    public boolean isPhoto() {
+        return source == EditionSource.PHOTO;
+    }
+
+    /** 사진 책의 저자는 회원이 쓴 글 그대로 한 명으로 본다(쉼표로 나누지 않음) */
     public List<String> authorList() {
+        if (isPhoto()) {
+            return authors == null || authors.isEmpty() ? List.of() : List.of(authors);
+        }
         return split(authors);
     }
 
