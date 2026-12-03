@@ -109,6 +109,7 @@ class PostControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].postId").value(postId))
                 .andExpect(jsonPath("$.items[0].nickname").isString())
+                .andExpect(jsonPath("$.items[0].writerId").isNumber())
                 .andExpect(jsonPath("$.items[0].commentCount").value(1))
                 .andExpect(jsonPath("$.items[0].content").doesNotExist())
                 .andExpect(jsonPath("$.totalElements").value(1))
