@@ -200,15 +200,15 @@
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | BIGINT | PK | |
-| code | VARCHAR(50) | NOT NULL, UNIQUE | 프론트가 그림·3D 모델을 찾는 키(예: `DESK_LAMP`) |
-| name | VARCHAR(50) | NOT NULL | 화면 이름(예: "독서등") |
+| code | VARCHAR(50) | NOT NULL, UNIQUE | 프론트가 그림·3D 모델을 찾는 키(예: `FLOOR_LAMP`) |
+| name | VARCHAR(50) | NOT NULL | 화면 이름(예: "스탠드") |
 | slot_type | VARCHAR(20) | NOT NULL | 놓을 수 있는 자리 종류 `DESK` / `WINDOW` / `WALL` / `SHELF_TOP` / `FLOOR` / `CEILING`(초안, prd 4.4) |
 | unlock_type | VARCHAR(20) | NOT NULL, 기본 `READ_COUNT` | 해금 조건 종류. 1차는 `READ_COUNT`만 |
 | unlock_value | INT | NOT NULL | 해금 기준값(읽은 권수) |
 | min_stage | VARCHAR(20) | NOT NULL, 기본 `DESK` | 쓸 수 있는 최소 단계 `DESK` / `SMALL_SHELF` / `LIBRARY` |
 | sort_order | INT | NOT NULL | 보관함 표시 순서 |
 
-아이템 정의는 Flyway 시드(`V2__seed_items.sql`)로 넣고 관리 화면은 두지 않습니다(제안). 목록과 기준값은 (미확정).
+아이템 정의는 Flyway 시드(`V2__seed_items.sql`)로 넣고 관리 화면은 두지 않습니다(제안). 2026-12-03 `V5__blender_items_only.sql`로 Blender 모델이 있는 5개(`POSTCARD_FRAME`·`FLOOR_LAMP`·`VASE`·`SIDE_TABLE`·`ARMCHAIR`)만 남기고 나머지 13개는 `shelf_item` 기록과 함께 지웠습니다. 목록과 기준값은 prd 4.4.
 
 ### shelf_item (서재가 얻은 아이템, 후순위)
 
@@ -433,6 +433,7 @@ erDiagram
 
 ## 변경 이력
 
+- 2026-12-03(hyunbin PC, 3): `V5__blender_items_only.sql` — 아이템을 Blender로 만든 5개로 줄임(13개 삭제와 그 `shelf_item` 삭제, 스탠드·꽃병·협탁 추가, 엽서 액자·안락의자 기준값 변경). 테이블 변경 없음.
 - 2026-12-03(hyunbin PC, 2): 사진으로 책 등록(shelf-3d.md 5.2 B-2) — `V4__photo_books.sql`로 `work.owner_member_id`, `edition.isbn13` NULL 허용, `edition.source` 추가. 사진 책의 작품·판본은 서재에서 빼도 남는다(독서 노트가 작품에 붙어 있음).
 - 2026-12-03(hyunbin PC): `V3__free_item_placement.sql`로 `shelf_item`을 자유 배치로 바꿈(shelf-3d.md 6.2). `slot`과 자리 유니크 키를 지우고 `surface`·`pos_x`·`pos_y`·`pos_z`·`rotation` 추가. 기존 배치는 보관함으로.
 - 2026-12-01(sihyeon PC): `reread_guide.content` 저장 형식을 JSON으로 정함(테이블 변경 없음). 8장 미확정 줄 정리는 합친 뒤.
