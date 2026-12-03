@@ -125,7 +125,6 @@ export default function OtherShelf3D({ shelf, books, onLikeChange, onContextLost
           onIntroDone={noop}
           landingId={null}
           placedItems={placed}
-          shelfName={`${shelf.nickname}의 서재`}
           growSeq={0}
           onContextLost={onContextLost}
         />

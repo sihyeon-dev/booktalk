@@ -6,10 +6,7 @@ import { halfSize, surfaceAreas } from './placement'
 
 const RAY = new THREE.Raycaster()
 /** 미리보기 상자 높이(미터). 높은 가구 위는 눈높이보다 위라 바닥 판이 안 보여서, 물건을 감싸는 옅은 상자로도 알린다 */
-const HEIGHT = {
-  MUG: 0.11, WINDOW_PLANT: 0.32, DESK_LAMP: 0.45, BOOKEND: 0.23, RUG: 0.04, CAT_FIGURE: 0.27, ARMCHAIR: 1.0, GLOBE: 0.32,
-  LIBRARY_LADDER: 2.2, CHANDELIER: 0.62, READING_TABLE: 0.82, STAINED_WINDOW: 0.62,
-}
+const HEIGHT = { POSTCARD_FRAME: 0.46, FLOOR_LAMP: 1.74, VASE: 1.05, SIDE_TABLE: 0.7, ARMCHAIR: 0.96 }
 const NDC = new THREE.Vector2()
 const HIT = new THREE.Vector3()
 
@@ -40,7 +37,7 @@ function pickPoint(event, el, camera, areas) {
  *
  * @param placing { itemId, code, surface, fit: { x, y, z, rotation, valid } | null, onPoint(point, { area, commit }) }
  */
-export function PlacementLayer({ placing, spec, night, shelfName }) {
+export function PlacementLayer({ placing, spec, night }) {
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
   const areas = useMemo(() => surfaceAreas(placing.surface, spec), [placing.surface, spec])
@@ -111,7 +108,7 @@ export function PlacementLayer({ placing, spec, night, shelfName }) {
         </mesh>
       )}
       <group position={[fit.x, fit.y, fit.z]} rotation={[0, (-fit.rotation * Math.PI) / 180, 0]}>
-        <ItemShape code={placing.code} night={night} shelfName={shelfName} />
+        <ItemShape code={placing.code} night={night} />
       </group>
     </group>
   )

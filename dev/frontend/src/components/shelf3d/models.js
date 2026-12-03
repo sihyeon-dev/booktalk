@@ -1,11 +1,13 @@
 // 3D 모델과 방 질감 (shelf-3d.md 7장 "모델").
 // 시안 「북톡 3D 서재」와 같은 파일을 dev/frontend/public/shelf3d/ 에 두고 불러온다(2026-12-03 사용자가 저장소에 올리기로 함).
 // - models/*.model.json: glb를 "숫자 목록 JSON(모양) + JPG(질감)"로 풀어 둔 파일. 바닥 가운데 원점, 앞면 +z, 미터 단위
+// - models/*.glb: Blender로 직접 만든 소품(스탠드·안락의자·꽃병·협탁·액자, 2026-12-03 사용자가 이 소품만 남기기로 함). GLTFLoader로 읽는다
 // - textures/*.jpg: 바닥·판벽·회벽 실사 질감(color·normal·roughness·AO)
 // 못 불러오면(파일 없음, 네트워크 오류) 코드로 만든 기본 도형과 캔버스 무늬를 그대로 쓴다.
 
 import { useEffect, useState } from 'react'
 import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 const BASE = `${import.meta.env.BASE_URL}shelf3d/`
 
@@ -16,8 +18,24 @@ export const MODEL_FILES = {
   smallShelf: 'models/bookshelf-small.model.json',
   library: 'models/bookshelf-large.model.json',
   book: 'models/book.model.json',
-  armchair: 'models/armchair.model.json',
-  frame: 'models/picture-frame.model.json',
+  // 꾸미기 아이템(Blender 소품, 바닥 가운데 원점·액자는 뒷면 가운데 원점, 앞면 +z)
+  armchair: 'models/armchair.glb',
+  frame: 'models/picture-frame.glb',
+  floorLamp: 'models/floor-lamp.glb',
+  vase: 'models/vase.glb',
+  sideTable: 'models/side-table.glb',
+}
+
+/** Blender에서 내보낸 glb. 메시마다 그림자를 켠다 */
+async function loadGlb(url) {
+  const gltf = await new GLTFLoader().loadAsync(url)
+  gltf.scene.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true
+      o.receiveShadow = true
+    }
+  })
+  return gltf.scene
 }
 
 const ATTR_NAME = { POSITION: ['position', 3], NORMAL: ['normal', 3], TEXCOORD_0: ['uv', 2], TEXCOORD_1: ['uv1', 2] }
@@ -121,7 +139,8 @@ const loading = new Map()
 export function loadModel(key) {
   if (!loading.has(key)) {
     const file = MODEL_FILES[key]
-    loading.set(key, file ? buildModel(BASE + file).catch(() => null) : Promise.resolve(null))
+    const load = file?.endsWith('.glb') ? loadGlb : buildModel
+    loading.set(key, file ? load(BASE + file).catch(() => null) : Promise.resolve(null))
   }
   return loading.get(key)
 }
