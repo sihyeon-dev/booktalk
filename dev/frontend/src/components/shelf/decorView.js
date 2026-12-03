@@ -52,30 +52,20 @@ export function placementToPercent(placement, stage) {
 
 /** 아이템 그림(지금은 그림 문자). 코드에 없는 아이템은 기본 그림 */
 const ITEM_GLYPHS = {
-  MUG: '☕',
-  WINDOW_PLANT: '🪴',
-  DESK_LAMP: '💡',
   POSTCARD_FRAME: '🖼️',
-  BOOKEND: '📚',
-  RUG: '🧶',
-  CAT_FIGURE: '🐈',
-  WALL_CLOCK: '🕰️',
+  FLOOR_LAMP: '💡',
+  VASE: '💐',
+  SIDE_TABLE: '☕',
   ARMCHAIR: '🛋️',
-  GLOBE: '🌍',
-  LIBRARY_LADDER: '🪜',
-  CHANDELIER: '🕯️',
-  READING_TABLE: '🪑',
-  STAINED_WINDOW: '🪟',
-  NAME_PLATE: '🏷️',
 }
 
 export function itemGlyph(code) {
   return ITEM_GLYPHS[code] ?? '✨'
 }
 
-/** 독서등을 놓으면 서재가 밤 조명으로 바뀐다(prd.md 4.4 아이템 초안) */
+/** 스탠드를 놓으면 서재가 밤 조명으로 바뀐다(prd.md 4.4) */
 export function isNightLight(placedItems) {
-  return placedItems.some((item) => item.code === 'DESK_LAMP')
+  return placedItems.some((item) => item.code === 'FLOOR_LAMP')
 }
 
 /** 다음 단계까지 남은 권수. 마지막 단계면 null */

@@ -36,24 +36,14 @@ export function isRotatable(surface) {
  * 그림(Items3D)의 크기에 맞춘 값이다.
  */
 const HALF_SIZE = {
-  MUG: [0.06, 0.05],
-  WINDOW_PLANT: [0.08, 0.08],
-  DESK_LAMP: [0.12, 0.1],
   POSTCARD_FRAME: [0.31, 0.23],
-  BOOKEND: [0.15, 0.08],
-  RUG: [1.0, 1.0],
-  CAT_FIGURE: [0.08, 0.07],
-  WALL_CLOCK: [0.25, 0.25],
-  ARMCHAIR: [0.48, 0.45],
-  GLOBE: [0.1, 0.1],
-  LIBRARY_LADDER: [0.25, 0.3],
-  CHANDELIER: [0.32, 0.32],
-  READING_TABLE: [0.62, 0.37],
-  STAINED_WINDOW: [0.22, 0.06],
-  NAME_PLATE: [0.46, 0.12],
+  FLOOR_LAMP: [0.31, 0.31],
+  VASE: [0.23, 0.23],
+  SIDE_TABLE: [0.3, 0.3],
+  ARMCHAIR: [0.49, 0.44],
 }
-/** 납작해서 다른 물건과 겹쳐도 되는 것(러그) */
-const FLAT = new Set(['RUG'])
+/** 납작해서 다른 물건과 겹쳐도 되는 것(지금은 없음) */
+const FLAT = new Set()
 
 /** 회전을 반영한 반크기 [a, b]. 90·270도면 가로·세로가 바뀌고, 45도 단위면 대각선 상자로 넉넉히 잡는다 */
 export function halfSize(code, rotation = 0) {
@@ -80,7 +70,6 @@ export function surfaceAreas(surface, spec) {
   switch (surface) {
     case 'FLOOR': {
       const blocks = [[-spec.w / 2 - 0.05, spec.w / 2 + 0.05, fz - spec.d / 2 - 0.1, fz + spec.d / 2 + 0.05]]
-      if (spec.sideTable != null) blocks.push([spec.sideTable - 0.28, spec.sideTable + 0.28, fz + 0.12 - 0.28, fz + 0.12 + 0.28])
       return [{ key: 'floor', plane: 'h', y: 0, u: [-HALF_X + 0.2, HALF_X - 0.2], v: [BACK_Z + 0.12, 1.8], blocks }]
     }
     case 'WALL':
@@ -101,10 +90,9 @@ export function surfaceAreas(surface, spec) {
       return [{ key: 'ceiling', plane: 'h', y: ROOM.height, u: [-HALF_X + 0.5, HALF_X - 0.5], v: [BACK_Z + 0.5, 0.9], blocks: [] }]
     case 'FURNITURE_TOP': {
       if (top) {
-        // 책상 윗면. 눕혀 쌓은 책 더미·세워 꽂은 줄·스탠드 자리는 비운다
+        // 책상 윗면. 눕혀 쌓은 책 더미·세워 꽂은 줄은 비운다
         const blocks = spec.stacks.map((s) => [s.x - 0.2, s.x + 0.2, fz + s.z - 0.18, fz + s.z + 0.18])
         spec.rows.forEach((r) => blocks.push([r.x0 - 0.02, r.x1 + 0.02, fz + r.z - 0.36, fz + r.z + 0.02]))
-        if (spec.lamp) blocks.push([spec.lamp.x - 0.1, spec.lamp.x + 0.22, fz + spec.lamp.z - 0.1, fz + spec.lamp.z + 0.12])
         return [
           {
             key: 'desk',
@@ -122,17 +110,9 @@ export function surfaceAreas(surface, spec) {
         y: spec.height + 0.06,
         u: [-spec.w / 2 + 0.02, spec.w / 2 - 0.02],
         v: [fz - spec.d / 2 + 0.02, fz + spec.d / 2 + 0.02],
-        blocks: spec.lamp ? [[spec.lamp.x - 0.1, spec.lamp.x + 0.22, fz - 0.12, fz + 0.12]] : [],
-      }
-      const table = {
-        key: 'sideTable',
-        plane: 'h',
-        y: 0.62,
-        u: [spec.sideTable - 0.22, spec.sideTable + 0.22],
-        v: [fz + 0.12 - 0.22, fz + 0.12 + 0.22],
         blocks: [],
       }
-      return [table, shelfTop]
+      return [shelfTop]
     }
     default:
       return []

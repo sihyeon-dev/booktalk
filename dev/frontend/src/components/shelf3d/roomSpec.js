@@ -55,7 +55,7 @@ export function bookSize(item) {
  * 성장 단계별 가구(shelf-3d.md 6.1). 단계는 서버(decor.stage)가 읽은 권수로 정하고 내려가지 않는다.
  * 책상 단계 안에서는 담은 책이 7권 이상이면 넓은 책상으로 바꾼다(같은 단계 안의 모양 변화, 제안).
  * 반환: kind, w·d(바닥에서 차지하는 크기), height(가구 높이), topY(책상 윗면, 책장은 0), stacks(눕혀 쌓는 자리),
- * rows(세워 꽂는 단: y 단 윗면, x0~x1, z 앞쪽 끝), lamp(스탠드 자리), sideTable(책장 단계의 협탁 x)
+ * rows(세워 꽂는 단: y 단 윗면, x0~x1, z 앞쪽 끝)
  */
 export function furnitureSpec(stage, bookCount) {
   if (stage === 'SMALL_SHELF' || stage === 'LIBRARY') {
@@ -89,8 +89,6 @@ export function furnitureSpec(stage, bookCount) {
       stacks: [],
       stackCap: 0,
       rows,
-      lamp: big ? null : { x: 0.72, y: H + 0.06, z: 0 },
-      sideTable: -(W / 2 + 0.45),
     }
   }
   const big = bookCount > 6
@@ -113,8 +111,6 @@ export function furnitureSpec(stage, bookCount) {
         ],
     stackCap: big ? 5 : 4,
     rows: big ? [{ y: 0.8, x0: 0.26, x1: 1.27, z: -0.08 }] : [],
-    lamp: { x: -w / 2 + 0.2, y: 0.8, z: -d / 2 + 0.16 },
-    sideTable: null,
   }
 }
 

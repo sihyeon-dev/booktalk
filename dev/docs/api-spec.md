@@ -445,8 +445,8 @@
   "decor": {
     "stage": "SMALL_SHELF", "maxReadCount": 12,
     "nextStage": { "stage": "LIBRARY", "readCountNeeded": 21 },
-    "placedItems": [{ "itemId": 3, "code": "DESK_LAMP", "name": "독서등", "slotType": "DESK",
-                      "placement": { "surface": "FURNITURE_TOP", "x": 0.6, "y": 0.8, "z": -2.0, "rotation": 0 } }]
+    "placedItems": [{ "itemId": 16, "code": "FLOOR_LAMP", "name": "스탠드", "slotType": "FLOOR",
+                      "placement": { "surface": "FLOOR", "x": 3.25, "y": 0, "z": -1.75, "rotation": 0 } }]
   }
 }
 ```
@@ -463,15 +463,15 @@
 
 ```json
 [
-  { "itemId": 4, "code": "DESK_LAMP", "name": "독서등", "slotType": "DESK", "minStage": "DESK",
+  { "itemId": 16, "code": "FLOOR_LAMP", "name": "스탠드", "slotType": "FLOOR", "minStage": "DESK",
     "unlockType": "READ_COUNT", "unlockValue": 3, "unlocked": true,
-    "placement": { "surface": "FURNITURE_TOP", "x": 0.6, "y": 0.8, "z": -2.0, "rotation": 0 } },
+    "placement": { "surface": "FLOOR", "x": 3.25, "y": 0, "z": -1.75, "rotation": 0 } },
   { "itemId": 7, "code": "ARMCHAIR", "name": "안락의자", "slotType": "FLOOR", "minStage": "SMALL_SHELF",
     "unlockType": "READ_COUNT", "unlockValue": 16, "unlocked": false, "placement": null }
 ]
 ```
 
-- 잠긴 아이템도 보여 줘서 "몇 권 더 읽으면 열린다"를 알 수 있게 합니다. 아이템 코드·이름·기준값은 prd.md 4.4 초안을 따릅니다(확정 전).
+- 잠긴 아이템도 보여 줘서 "몇 권 더 읽으면 열린다"를 알 수 있게 합니다. 아이템 코드·이름·기준값은 prd.md 4.4를 따릅니다(2026-12-03부터 5개, `V5`).
 - 아이템 놓기는 얻지 않았으면 `400 ITEM_LOCKED`, 면이 맞지 않거나 좌표·회전이 범위 밖이면 `400 SLOT_NOT_ALLOWED`. 응답은 바뀐 아이템 한 개.
 
 **완독 처리** `POST /api/shelves/me/books/{shelfBookId}/finish` → `200`
@@ -963,6 +963,7 @@ file: (표지 사진 한 개)   title: 바다의 책   author: (선택)   readSt
 
 ## 변경 이력
 
+- 2026-12-03(hyunbin PC, 3): 5.1 아이템 예시를 스탠드(`FLOOR_LAMP`)로 바꿈(아이템 5개로 줄임, `V5`).
 - 2026-12-03(hyunbin PC, 2): 5.1 사진으로 책 등록 `POST /api/shelves/me/books/photo` 추가(`book.isbn13` null = 사진 책), 3장 많이 완독한 책에서 사진 책 제외.
 - 2026-12-03(hyunbin PC): 5.1 아이템 자유 배치(shelf-3d.md 6.2). `PUT .../items/{itemId}/slot`을 `.../placement`(면·좌표·회전)로 바꾸고, 아이템 목록·`decor.placedItems`의 `slot`을 `placement` 객체로, `decor.slots` 없앰. DB는 V3.
 - 2026-12-01(12, ⑧ 통계): 5.1 `GET /api/shelves/me/stats`, 5.2 `GET /api/shelves/{shelfId}/stats` 추가(그 해 월별 완독 수 12개·완독 수·완독한 책 수·재독 수·많이 읽은 저자 3명·고를 연도, 한국 날짜 기준, 재독은 이력마다, `year` 2000~올해). 스키마 변경 없음.
