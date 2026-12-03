@@ -718,6 +718,8 @@ erDiagram
 - **`report`에 FK를 걸지 않은 이유**: 대상이 방·글·댓글 세 가지입니다. 대상마다 신고 테이블을 나누면 처리 대기 목록을 한 번에 못 보고, 대상 칼럼을 셋 두면 항상 둘이 비게 됩니다. 신고는 "종류 + id"로 가리키고 존재 검사는 서비스가 맡는 쪽을 골랐습니다(데이터가 작아 정합성 위험이 작음).
 - **`post_like`·`bookshelf_like`를 연결 테이블로 둔 이유**: "누가 눌렀는지"를 남겨 1인 1회를 DB 유니크 키로 막기 위해서입니다. 개수는 `like_count` 집계 칼럼에 같은 트랜잭션으로 함께 씁니다(1장).
 
+**그림 파일(PNG)**: 위 Mermaid 그림 5장을 이미지로 내보낸 것이 [erd/](erd/) 폴더에 있습니다(`00-overview` 전체 관계도, `01-member-book-note`, `02-chatroom`, `03-bookshelf`, `04-community-admin`). 5장 그림을 바꾸면 다시 내보냅니다.
+
 컬럼까지 보이는 ERD 그림은 [db/02_erd_for_da.sql](../db/02_erd_for_da.sql)을 DA#에서 DDL 스크립트로 역공학해 그립니다(칼럼 COMMENT가 논리명). 이 파일은 V1 스키마에 V3·V4 변경을 반영하고 인덱스를 빼고 FK를 ALTER로 모은 것이라, 테이블을 바꾸면 함께 다시 만듭니다.
 
 ## 6. 기능별 조회 방법 (화면 → 쿼리 대응)
@@ -780,7 +782,7 @@ erDiagram
 
 ## 변경 이력
 
-- 2026-12-04: 5장 ERD를 논리 설계로 다시 그림(영역별 속성 ERD, 관계 명세표, 설계 판단). 빠져 있던 관계 추가(`work.owner_member_id`, 방장 `owner_id`, 신고 `processed_by`, `report`의 논리 참조 3개). `db/02_erd_for_da.sql`에 V3·V4 반영(`shelf_item` 자유 배치, `work.owner_member_id`, `edition.source`·`isbn13` NULL). 테이블 변경 없음.
+- 2026-12-04: 5장 ERD를 논리 설계로 다시 그림(영역별 속성 ERD, 관계 명세표, 설계 판단). 빠져 있던 관계 추가(`work.owner_member_id`, 방장 `owner_id`, 신고 `processed_by`, `report`의 논리 참조 3개). `db/02_erd_for_da.sql`에 V3·V4 반영(`shelf_item` 자유 배치, `work.owner_member_id`, `edition.source`·`isbn13` NULL). 테이블 변경 없음. 그림 5장을 PNG로 내보내 `docs/erd/`에 둠.
 - 2026-12-03(hyunbin PC): `shelf_book.spine_color` 설명에 올린 표지 이미지의 대표 색 규칙 추가(테이블 변경 없음).
 - 2026-12-03(hyunbin PC, 3): `V5__blender_items_only.sql` — 아이템을 Blender로 만든 5개로 줄임(13개 삭제와 그 `shelf_item` 삭제, 스탠드·꽃병·협탁 추가, 엽서 액자·안락의자 기준값 변경). 테이블 변경 없음.
 - 2026-12-03(hyunbin PC, 2): 사진으로 책 등록(shelf-3d.md 5.2 B-2) — `V4__photo_books.sql`로 `work.owner_member_id`, `edition.isbn13` NULL 허용, `edition.source` 추가. 사진 책의 작품·판본은 서재에서 빼도 남는다(독서 노트가 작품에 붙어 있음).
