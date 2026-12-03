@@ -13,7 +13,7 @@
 | DB | Flyway로 전환 완료(V1 스키마, V2 아이템). 이 PC에 적용 확인: 테이블 21개 + `flyway_schema_history`, FK 35개, 아이템 15개 |
 | 백엔드·프론트 프로젝트 | 백엔드 `dev/backend` 공통 뼈대 + ② 회원 API + ③ 책 API + ④ 대화방 REST 9개(api-spec 4.1)·STOMP 실시간 채팅(4.2)·작품별 대화방 목록 + ⑤ 내 서재 API + ⑥ 커뮤니티 API 완료(`./gradlew test` 183개 중 182개 통과, 1개는 실제 카카오 수동 테스트라 평소 건너뜀), 프론트 `dev/frontend` 공통 뼈대 + ② 회원가입 W-02·로그인 연결 + ③ 책 검색 W-03·상세 W-04 + ④ 홈 W-01·W-19·개설 W-05·채팅 W-06 + ⑤ 내 서재 W-11·책 추가 W-12·책 상세 담기 + ⑥ 커뮤니티 W-08·W-09·W-10 완료(`npm run build`·`npm run lint` 통과) |
 | 진행 방식 | **역할 분담 없음(2026-11-26 결정).** 기능을 나눠 맡지 않고 아래 순서대로 한 흐름으로 진행. 사용 한도가 차면 다른 계정에서 이어서 함(5장) |
-| 지금 하던 일 | 없음 (3D 서재 9장 5·6·8번 결정 반영과 표지 이미지 대표 색 책등 끝남, 브랜치 `hyunbin/feat-be-spine-color-from-cover` 리뷰 대기. 결정 기록은 PR #15로 먼저 merge됨. 합친 뒤 할 일은 PR #14로 merge됨. hyunbin PC DB에 확인용 회원 `fe-admin-24n9o`(관리자)·`fe-writer-24n9o`·`fe-spine-2nqn8@booktalk.dev`가 남아 있음) |
+| 지금 하던 일 | **W-11 3D판 와이어프레임 그림·문서 진행 중(2026-12-03, hyunbin PC, 브랜치 `hyunbin/docs-design-wireframe-w11-3d`).** [shelf-3d.md](shelf-3d.md) 8.1의 7. 원본 캔버스는 이 계정에서 열리지 않아 건드리지 않고 3D판 그림을 따로 그려 wireframe.md에 연결 |
 | 다음 할 일 | ⑧ 서재 꾸미기(3D) 마지막: [shelf-3d.md](shelf-3d.md) 8.1의 7(wireframe W-11 그림). 9장 결정은 모두 끝남(순서 바꾸기 안 함, 단계 네 모양까지, 책등은 표지 색). 다음 Flyway는 `V6`. 이어서 5단계(2장): 시연 데이터, 전체 시나리오 점검, wireframe 5장 대조, 버그 수정, 문서 최종 반영 |
 
 ## 1. 작업 순서와 의존 관계 (제안)
