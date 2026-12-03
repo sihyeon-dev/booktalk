@@ -519,7 +519,7 @@
 
 - `coverSource`: `KAKAO`(카카오 표지, 기본) / `NONE`(기본 표지). 판본에 카카오 표지가 없으면 `NONE`이 됩니다. `UPLOAD`는 `400 INVALID_INPUT`이며 담은 뒤 표지 업로드 API로 바꿉니다.
 - `readStatus`: `BEFORE`(기본) / `READING` / `DONE`. `DONE`으로 담으면 완독 1회로 기록합니다.
-- 새 책은 책장 맨 끝(`sortOrder` 최댓값 + 1)에 꽂힙니다. `spineColor`는 서버가 ISBN13으로 정합니다(design-system.md 4장).
+- 새 책은 책장 맨 끝(`sortOrder` 최댓값 + 1)에 꽂힙니다. `spineColor`는 서버가 ISBN13으로 정합니다(design-system.md 4장). 사진 등록·표지 업로드로 표지가 올린 이미지(`UPLOAD`)가 되면 그 이미지의 대표 색이 되고, 카카오·기본 표지로 되돌리면 ISBN13 규칙 색으로 돌아갑니다(2026-12-03, shelf-3d.md 5.2).
 - 오류: 같은 판본이면 `409 ALREADY_IN_LIBRARY`, ISBN13이 없으면 `400 ISBN13_REQUIRED`, 나머지 ISBN13 오류는 1.5와 같습니다.
 
 **서재 책 한 권**
@@ -551,7 +551,7 @@
 - **데이터와 화면 표현 분리**: API는 단계·놓은 곳(면·좌표·회전)·아이템 코드만 내려 줍니다. 3D 방은 `components/shelf3d/`, 2D 대체 화면은 `components/shelf/decorView.js`(좌표 → 정면 그림의 대략 위치)와 `ShelfRoom.jsx`가 같은 데이터를 그립니다.
 - 다른 사람 서재(`GET /api/shelves/{shelfId}`)의 `decor`도 같은 값(놓인 아이템 포함)이며 화면은 읽기 전용입니다. 아이템 API는 `/api/shelves/me/**`라 주인만 부를 수 있습니다.
 
-**표지 업로드**: jpg·png·webp, 2MB 이하(prd.md 4.4 가정). 응답은 바뀐 서재 책 한 권. 업로드 파일은 `/files/covers/...` 주소로 보여 줍니다.
+**표지 업로드**: jpg·png·webp, 2MB 이하(prd.md 4.4 가정). 응답은 바뀐 서재 책 한 권. 업로드 파일은 `/files/covers/...` 주소로 보여 줍니다. 응답의 `spineColor`는 올린 이미지의 대표 색으로 바뀝니다(이미지를 읽지 못하면 ISBN13 규칙 색).
 
 **표지 업로드 구현 (2026-12-01, ⑧)** `POST /api/shelves/me/books/{shelfBookId}/cover` → `200`: 서재 책 한 권
 
@@ -582,6 +582,7 @@ file: (표지 사진 한 개)   title: 바다의 책   author: (선택)   readSt
 - **검사**: 사진은 표지 업로드와 같다(형식 세 가지 일치, 2MB, `INVALID_FILE_TYPE`·`FILE_TOO_LARGE`). `file`이 없거나 제목이 비었거나 200자를 넘으면, 저자가 100자를 넘으면 `400 INVALID_INPUT`. 프론트는 사진을 표지 비율(5:7, 750×1050)로 잘라 JPEG로 줄여 올린다.
 - 사진 책은 "회원들이 많이 완독한 책"(3장)에 나오지 않는다. 대화방 개설·책추천 글은 ISBN13으로만 받으므로 이어지지 않는다.
 - 서재에서 빼면 사진 파일은 지우지만 작품·판본 행은 남는다(독서 노트가 작품에 붙어 있음).
+- 응답의 `spineColor`는 올린 사진의 대표 색 `#RRGGBB`입니다(2026-12-03, shelf-3d.md 5.2). 사진을 읽지 못하면 8가지 팔레트 중 작품 키로 고른 색입니다.
 
 **독서 통계 (2026-12-01, ⑧)** `GET /api/shelves/me/stats?year=2026` → `200`
 
@@ -964,6 +965,7 @@ file: (표지 사진 한 개)   title: 바다의 책   author: (선택)   readSt
 
 ## 변경 이력
 
+- 2026-12-03(hyunbin PC, 3): 5.1 사진 등록·표지 업로드의 `spineColor`가 올린 이미지의 대표 색이 됨, 카카오·기본 표지로 되돌리면 ISBN13 규칙 색.
 - 2026-12-03(hyunbin PC, 3): 5.1 아이템 예시를 스탠드(`FLOOR_LAMP`)로 바꿈(아이템 5개로 줄임, `V5`).
 - 2026-12-03(hyunbin PC, 2): 5.1 사진으로 책 등록 `POST /api/shelves/me/books/photo` 추가(`book.isbn13` null = 사진 책), 3장 많이 완독한 책에서 사진 책 제외.
 - 2026-12-03(hyunbin PC): 5.1 아이템 자유 배치(shelf-3d.md 6.2). `PUT .../items/{itemId}/slot`을 `.../placement`(면·좌표·회전)로 바꾸고, 아이템 목록·`decor.placedItems`의 `slot`을 `placement` 객체로, `decor.slots` 없앰. DB는 V3.
