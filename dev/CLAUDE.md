@@ -10,6 +10,7 @@ Word·노션·녹취록·제출 규칙은 여기서 다루지 않습니다(필�
 | `frontend/` | React 19 + Vite. `npm run dev`(5173)·`npm run build`·`npm run lint`. 라이브러리·폴더 구조는 `docs/dev-setup.md` 5장 |
 | `backend/` | Spring Boot 4.2 + Gradle Wrapper. 테이블은 Flyway 마이그레이션(`src/main/resources/db/migration/V*.sql`)이 앱 시작 시 만듦 |
 | `docs/` | 개발 설계 문서. `docs/erd/`는 db-design.md 5장 ERD를 내보낸 PNG 5장, `docs/erd/da/`는 DA# 논리 모델 영역별 다이어그램 캡처 4장 |
+| `deploy/` | 배포 구성: `docker-compose.yml`(mysql·backend·frontend·proxy·cloudflared), `nginx/default.conf`(앞단 프록시), `.env.example`(키 이름 목록, 실제 `.env`는 커밋 금지). 컨테이너 이미지 정의는 `backend/Dockerfile`·`frontend/Dockerfile`. 설명은 `docs/deploy.md` |
 | `db/` | DB SQL: `00_init_db_and_user.sql`(DB·계정, root 1회), `01_drop_all_tables.sql`(테이블 전부 삭제, DB를 처음 상태로 되돌릴 때만), `02_erd_for_da.sql`(DA# 역공학용 ERD 스크립트, 실행용 아님. V1에서 생성, 테이블이 바뀌면 다시 만듦), `03_make_admin.sql`(가입한 회원을 관리자로), `make_da_model.ps1`(DA#을 켜 둔 채 실행하면 `02_erd_for_da.sql`로 DA# 논리 모델을 만들어 저장), `booktalk_logical.damx`(그 결과인 DA# 논리 모델 파일: 엔터티 21개, 관계 36개, 주제영역 5개) |
 | `.env.local` | 비밀 값(`KAKAO_REST_API_KEY`, `NL_API_KEY`, `DB_PASSWORD`, `JWT_SECRET`, `GEMINI_API_KEY`). 값은 출력·커밋 금지. 키 이름 목록은 `.env.example` |
 
@@ -28,6 +29,7 @@ Word·노션·녹취록·제출 규칙은 여기서 다루지 않습니다(필�
 | (종료, 기록용) 나눠 하기 기간에 sihyeon PC가 맡았던 ⑦·⑧ 진척과 합친 뒤 할 일(5장)을 볼 때 | [docs/plan-sihyeon.md](docs/plan-sihyeon.md) |
 | (종료, 기록용) 나눠 하기 기간에 hyunbin PC가 맡았던 ⑦·⑧ 진척과 합친 뒤 할 일(5장)을 볼 때 | [docs/plan-hyunbin.md](docs/plan-hyunbin.md) |
 | 버전, 프로젝트 생성값, `application.yml`, `.env.local` 읽는 방법, DB 스키마·시드 실행, 엔티티 매핑 주의, 실행 명령을 확인할 때 | [docs/dev-setup.md](docs/dev-setup.md) |
+| 배포(docker compose 구성, 실행 방법, 한 주소로 묶은 이유, Cloudflare Tunnel, 배포에서 겪은 문제와 해결)를 확인하거나 배포 파일을 고칠 때 | [docs/deploy.md](docs/deploy.md) |
 | 백엔드 공통 구조 규칙(3계층 세부, 필터·인터셉터, 예외 처리, 트랜잭션, 로그, CORS, JWT)과 그 근거를 볼 때 | [docs/개발_적용_가이드.md](docs/개발_적용_가이드.md) |
 | 설계·고민·기술 선택·막힘과 해결 과정을 남기거나, 이전 개발 과정을 확인할 때 | [../school/개발기록/README.md](../school/개발기록/README.md) (기록 규칙·템플릿·목록) |
 

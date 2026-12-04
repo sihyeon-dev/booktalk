@@ -1,9 +1,17 @@
 import axios from 'axios'
 import { getToken } from './tokenStorage'
 
-// 백엔드 주소. 비밀 값이 아니므로 .env 없이 코드 기본값으로 둔다(dev-setup.md 5장).
-// 서버 CORS가 http://localhost:5173을 허용하므로 Vite 프록시는 쓰지 않는다.
-export const API_BASE_URL = 'http://localhost:8080'
+// 백엔드 주소. 비밀 값이 아니므로 .env 없이 코드로 정한다(dev-setup.md 5장).
+// 개발(npm run dev): 화면은 5173, 백엔드는 8080이라 오리진이 달라 서버 CORS가 5173을 허용한다. Vite 프록시는 쓰지 않는다.
+// 배포(npm run build): 프록시(nginx)가 화면과 /api·/ws·/files를 한 주소로 묶어 주므로 같은 주소를 쓴다(빈 문자열).
+export const API_BASE_URL = import.meta.env.DEV ? 'http://localhost:8080' : ''
+
+/** 대화방 WebSocket 주소. 개발은 8080으로 직접, 배포는 접속한 주소(https면 wss)를 따른다. */
+export function getWebSocketUrl() {
+  if (API_BASE_URL) return `${API_BASE_URL.replace(/^http/, 'ws')}/ws`
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${protocol}//${window.location.host}/ws`
+}
 
 /**
  * 모든 API 오류를 api-spec.md 1.4 모양 { status, code, message, errors }로 맞춘 오류.

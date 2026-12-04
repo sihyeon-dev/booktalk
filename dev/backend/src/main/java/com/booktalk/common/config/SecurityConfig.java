@@ -79,7 +79,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource(CorsProperties corsProperties) {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(corsProperties.allowedOrigins());
+        // 패턴으로 등록해 WebSocket(WebSocketConfig)과 같은 목록·같은 규칙을 쓴다. 정확한 주소도 그대로 패턴으로 통한다.
+        config.setAllowedOriginPatterns(corsProperties.allowedOrigins());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         // 쿠키를 쓰지 않으므로 자격 증명(쿠키) 전송은 허용하지 않는다.
