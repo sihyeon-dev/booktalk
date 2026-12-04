@@ -427,10 +427,13 @@ a.book-item:focus-visible {
 }
 
 /* ── 대화방 목록 (W-01·W-19, 책 상세) ── */
+.app-main:has(> .rooms-home-head) { padding-block-start: var(--space-3); }
+.rooms-home-head { margin-bottom: var(--space-2); }
+
 .popular-rooms {
   container-type: inline-size;
   min-width: 0;
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-2);
   padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -499,6 +502,11 @@ a.book-item:focus-visible {
 }
 
 @media (max-width: 720px) {
+  .popular-rooms { padding: var(--space-3); }
+  .popular-rooms-head { margin-bottom: var(--space-2); }
+  .popular-rooms-track .bt-room > .bt-mat { min-height: 104px; }
+  .popular-rooms-track .bt-cover { width: 53px; height: 76px; }
+
   .app-body:has(.rooms-home-head) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 34dvh);
@@ -536,7 +544,7 @@ a.book-item:focus-visible {
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
 .bt-room .bt-cover {
