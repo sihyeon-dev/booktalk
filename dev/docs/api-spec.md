@@ -105,7 +105,7 @@
 
 | 메서드 | 경로 | 권한 | 설명 | 우선순위 |
 |---|---|---|---|---|
-| GET | `/api/auth/check-email?email=` | 누구나 | 이메일 중복 확인 → `{ "available": true }` | 핵심 |
+| GET | `/api/auth/check-email?email=` | 누구나 | 아이디 중복 확인 → `{ "available": true }` | 핵심 |
 | GET | `/api/auth/check-nickname?nickname=` | 누구나 | 닉네임 중복 확인 | 핵심 |
 | POST | `/api/auth/signup` | 누구나 | 회원가입. 서재도 함께 생성 | 핵심 |
 | POST | `/api/auth/login` | 누구나 | 로그인, 토큰 발급 | 핵심 |
@@ -124,20 +124,20 @@
 
 ```json
 // 요청
-{ "email": "reader@example.com", "nickname": "책벌레", "password": "********", "passwordConfirm": "********" }
+{ "email": "reader", "nickname": "책 벌레!", "password": "1" }
 // 응답
-{ "memberId": 1, "email": "reader@example.com", "nickname": "책벌레" }
+{ "memberId": 1, "email": "reader", "nickname": "책 벌레!" }
 ```
 
 - 가입해도 토큰을 주지 않습니다. 프론트는 홈으로 이동해 "로그인해 주세요" 안내를 띄웁니다(prd.md 5장).
-- 비밀번호 확인이 다르면 `errors`에 `{ "field": "passwordConfirm", "message": "비밀번호가 일치하지 않습니다." }`가 들어갑니다. 이미 있는 이메일·닉네임이면 `409 DUPLICATE_EMAIL`·`DUPLICATE_NICKNAME`(동시에 같은 값으로 가입해 DB 유니크 키에 걸린 경우도 같음).
-- **입력 규칙(2026-11-26, 제안)**: 이메일은 이메일 형식·100자 이하. 비밀번호는 8~20자, 영문과 숫자를 각각 1자 이상 포함(특수문자는 허용, 필수 아님). 닉네임은 2~12자, 한글·영문·숫자만(공백·특수문자 불가). 어기면 `400 INVALID_INPUT`과 `errors`. 닉네임 12자는 대화방 말풍선·카드에서 한 줄에 들어가는 길이로 잡았습니다(DB 칼럼은 20자로 여유). 실제 정규식(2026-11-30 구현, `SignupRules`): 닉네임 `^[가-힣A-Za-z0-9]{2,12}$`(완성형 한글만, `ㄱ`·`ㅏ` 같은 자모 단독은 불가), 비밀번호 `^(?=.*[A-Za-z])(?=.*\d)\S{8,20}$`(공백 불가). 프론트 입력 검증도 이 규칙과 맞춥니다.
+- 가입 요청에서 아이디와 닉네임 중복을 확인합니다. 이미 있으면 `409 DUPLICATE_EMAIL`·`DUPLICATE_NICKNAME`을 반환합니다. 기존 호출자가 `passwordConfirm`을 보내면 일치 여부도 검증합니다.
+- 아이디, 닉네임, 비밀번호는 모두 필수입니다. 아이디는 이메일 주소를 포함한 일반 문자열로 최대 100자이고, 닉네임은 최대 20자입니다. 비밀번호에는 문자 조합 조건 없이 BCrypt의 UTF-8 72바이트 한도만 적용합니다. 입력 오류는 `400 INVALID_INPUT`과 `errors`를 반환합니다. API의 아이디 필드 이름은 `email`입니다.
 
 **로그인** `POST /api/auth/login` → `200`
 
 ```json
 // 요청
-{ "email": "reader@example.com", "password": "********" }
+{ "email": "reader", "password": "1" }
 // 응답
 { "accessToken": "eyJhbGciOi...", "tokenType": "Bearer", "expiresIn": 43200,
   "member": { "memberId": 1, "nickname": "책벌레", "role": "USER" } }
@@ -159,7 +159,7 @@
 ```
 
 **닉네임 변경** `PATCH /api/members/me` → `200`: 요청 `{ "nickname": "새닉네임" }`, 응답은 내 정보와 같은 `{ "memberId", "nickname", "role" }`(프론트가 저장된 닉네임을 바로 맞춤).
-- 규칙은 가입과 같습니다(2~12자, 한글·영문·숫자). 틀리면 `400 INVALID_INPUT`(`errors[].field = "nickname"`).
+- 규칙은 가입과 같습니다(필수, 최대 20자). 틀리면 `400 INVALID_INPUT`(`errors[].field = "nickname"`).
 - **지금 닉네임과 같으면 `200`으로 그대로 돌려줍니다**(내 닉네임을 중복으로 보지 않음). 다른 회원이 쓰고 있으면 `409 DUPLICATE_NICKNAME`(동시에 같은 값으로 바꿔 유니크 키에 걸린 경우도 같음).
 - 중복 확인 API(`check-nickname`)를 따로 부르지 않아도 됩니다. 변경 요청에서 서버가 다시 보므로, 화면은 "닉네임 변경" 버튼 하나로 처리합니다.
 - 토큰에는 닉네임이 없어 다시 로그인하지 않아도 됩니다.
