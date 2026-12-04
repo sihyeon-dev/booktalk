@@ -8,6 +8,8 @@
 
 시연용 W-02 회원가입 간소화를 완료했습니다(2026-12-04, sihyeon PC). 아이디 로그인과 짧은 비밀번호를 지원합니다.
 
+W-01 인기 대화방 영역을 추가했습니다(2026-12-04, sihyeon PC, PRD 4.3).
+
 | 항목 | 상태 |
 |---|---|
 | 현재 단계 | 4단계(12/4~6) 진행 중. ①~⑧ 완료(2026-12-03). 12/6 끝에 기능 동결(4장), 12/7부터 5단계 |
@@ -89,6 +91,7 @@ flowchart LR
 - [x] [BE] WebSocket·STOMP 설정, `ChannelInterceptor`(CONNECT·SUBSCRIBE), 메시지 전송, `@MessageExceptionHandler`, 커밋 후 발행 (api-spec 4.2, architecture.md 3.2)
 - [x] [BE] `GET /api/works/{workId}/rooms`
 - [x] [FE] 홈 W-01·W-19, 대화방 개설 팝업 W-05, 채팅 화면 W-06(STOMP 연결·해제, 오류 구독)
+- [x] [FE] 홈 W-01 인기 대화방 순환 영역(PRD 4.3)
 
 **⑤ 서재 핵심** (중요)
 - [x] [BE] 내 서재 정보, 책장 목록, 책 담기, 읽기 상태·한줄평 변경, 완독, 순서 저장, 빼기 (api-spec 5.1)
