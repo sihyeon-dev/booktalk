@@ -30,6 +30,7 @@ Word·노션·녹취록·제출 규칙은 여기서 다루지 않습니다(필�
 | (종료, 기록용) 나눠 하기 기간에 hyunbin PC가 맡았던 ⑦·⑧ 진척과 합친 뒤 할 일(5장)을 볼 때 | [docs/plan-hyunbin.md](docs/plan-hyunbin.md) |
 | 버전, 프로젝트 생성값, `application.yml`, `.env.local` 읽는 방법, DB 스키마·시드 실행, 엔티티 매핑 주의, 실행 명령을 확인할 때 | [docs/dev-setup.md](docs/dev-setup.md) |
 | 배포(docker compose 구성, 실행 방법, 한 주소로 묶은 이유, Cloudflare Tunnel, 배포에서 겪은 문제와 해결)를 확인하거나 배포 파일을 고칠 때 | [docs/deploy.md](docs/deploy.md) |
+| Docker가 없는 새 Windows PC에서 배포를 처음 띄울 때(WSL2·Docker Desktop 설치, 가상 머신 플랫폼·재부팅 문제, 공개 주소 열기, 다시 띄우기) | [docs/deploy-windows.md](docs/deploy-windows.md) |
 | 백엔드 공통 구조 규칙(3계층 세부, 필터·인터셉터, 예외 처리, 트랜잭션, 로그, CORS, JWT)과 그 근거를 볼 때 | [docs/개발_적용_가이드.md](docs/개발_적용_가이드.md) |
 | 설계·고민·기술 선택·막힘과 해결 과정을 남기거나, 이전 개발 과정을 확인할 때 | [../school/개발기록/README.md](../school/개발기록/README.md) (기록 규칙·템플릿·목록) |
 
