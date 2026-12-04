@@ -1,29 +1,26 @@
 package com.booktalk.auth.dto;
 
+import com.booktalk.auth.validation.BCryptPasswordLength;
 import com.booktalk.auth.validation.PasswordConfirmable;
 import com.booktalk.auth.validation.PasswordConfirmed;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /** 회원가입 요청 (api-spec.md 2장). 규칙은 SignupRules. */
 @PasswordConfirmed
 public record SignupRequest(
         @NotBlank(message = SignupRules.REQUIRED_MESSAGE)
-        @Email(message = SignupRules.EMAIL_FORMAT_MESSAGE)
         @Size(max = SignupRules.EMAIL_MAX, message = SignupRules.EMAIL_SIZE_MESSAGE)
         String email,
 
         @NotBlank(message = SignupRules.REQUIRED_MESSAGE)
-        @Pattern(regexp = SignupRules.NICKNAME_PATTERN, message = SignupRules.NICKNAME_MESSAGE)
+        @Size(max = SignupRules.NICKNAME_MAX, message = SignupRules.NICKNAME_SIZE_MESSAGE)
         String nickname,
 
         @NotBlank(message = SignupRules.REQUIRED_MESSAGE)
-        @Pattern(regexp = SignupRules.PASSWORD_PATTERN, message = SignupRules.PASSWORD_MESSAGE)
+        @BCryptPasswordLength
         String password,
 
-        @NotBlank(message = SignupRules.REQUIRED_MESSAGE)
         String passwordConfirm
 ) implements PasswordConfirmable {
 

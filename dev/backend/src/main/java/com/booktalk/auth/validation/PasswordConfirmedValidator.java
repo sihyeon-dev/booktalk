@@ -15,7 +15,7 @@ public class PasswordConfirmedValidator implements ConstraintValidator<PasswordC
 
     @Override
     public boolean isValid(PasswordConfirmable value, ConstraintValidatorContext context) {
-        // 비어 있으면 각 칸의 @NotBlank가 알린다. 둘 다 있을 때만 비교한다.
+        // 확인값이 필요한 요청은 @NotBlank로 검증한다. 여기서는 두 값이 있을 때 일치 여부만 본다.
         if (value == null || value.password() == null || value.passwordConfirm() == null) {
             return true;
         }

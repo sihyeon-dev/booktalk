@@ -1,10 +1,10 @@
 package com.booktalk.member.dto;
 
 import com.booktalk.auth.dto.SignupRules;
+import com.booktalk.auth.validation.BCryptPasswordLength;
 import com.booktalk.auth.validation.PasswordConfirmable;
 import com.booktalk.auth.validation.PasswordConfirmed;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 
 /**
  * 비밀번호 변경 PATCH /api/members/me/password (api-spec.md 2장). 새 비밀번호 규칙은 가입과 같다.
@@ -13,10 +13,11 @@ import jakarta.validation.constraints.Pattern;
 @PasswordConfirmed(field = "newPasswordConfirm")
 public record PasswordChangeRequest(
         @NotBlank(message = SignupRules.REQUIRED_MESSAGE)
+        @BCryptPasswordLength
         String currentPassword,
 
         @NotBlank(message = SignupRules.REQUIRED_MESSAGE)
-        @Pattern(regexp = SignupRules.PASSWORD_PATTERN, message = SignupRules.PASSWORD_MESSAGE)
+        @BCryptPasswordLength
         String newPassword,
 
         @NotBlank(message = SignupRules.REQUIRED_MESSAGE)

@@ -119,8 +119,8 @@ class MyPageControllerTest {
     }
 
     @Test
-    void 닉네임_형식이_틀리면_400과_nickname_칸() throws Exception {
-        patchNickname("a b")
+    void 닉네임이_저장_한도를_넘으면_400과_nickname_칸() throws Exception {
+        patchNickname("책".repeat(21))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
                 .andExpect(jsonPath("$.errors[0].field").value("nickname"));
@@ -130,10 +130,10 @@ class MyPageControllerTest {
 
     @Test
     void 비밀번호를_바꾸면_204이고_새_비밀번호로_로그인된다() throws Exception {
-        patchPassword(PASSWORD, "newpass456", "newpass456").andExpect(status().isNoContent());
+        patchPassword(PASSWORD, "1", "1").andExpect(status().isNoContent());
 
         String email = "me" + suffix + "@test.booktalk";
-        login(email, "newpass456").andExpect(status().isOk());
+        login(email, "1").andExpect(status().isOk());
         login(email, PASSWORD)
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("LOGIN_FAILED"));
@@ -158,7 +158,8 @@ class MyPageControllerTest {
 
     @Test
     void 새_비밀번호_규칙을_어기면_newPassword_칸으로_알린다() throws Exception {
-        patchPassword(PASSWORD, "short", "short")
+        String longPassword = "책".repeat(25);
+        patchPassword(PASSWORD, longPassword, longPassword)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("newPassword"));
     }

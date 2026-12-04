@@ -8,7 +8,7 @@ import '../styles/mypage.css'
 
 /**
  * 마이페이지 W-17 (prd.md 4.1, 회원 전용 — router.jsx의 RequireMember).
- * 위: 내 정보 수정(이메일 변경 불가, 닉네임, 비밀번호). 아래: 활동 내역 탭(내가 쓴 글 / 내 댓글 / 참여한 대화방).
+ * 위: 내 정보 수정(아이디 변경 불가, 닉네임, 비밀번호). 아래: 활동 내역 탭(내가 쓴 글 / 내 댓글 / 참여한 대화방).
  * 활동 내역 탭과 페이지는 주소(?tab=&page=)에 둔다. 글을 보고 뒤로 와도 같은 목록이 열린다.
  */
 export function MyPage() {
@@ -51,10 +51,10 @@ export function MyPage() {
               <h3 className="bt-panel-title">계정</h3>
               <dl className="mypage-account">
                 <div>
-                  <dt>이메일</dt>
+                  <dt>아이디</dt>
                   <dd>
                     {profile.email}
-                    <span className="bt-muted mypage-note">이메일은 바꿀 수 없습니다</span>
+                    <span className="bt-muted mypage-note">아이디는 바꿀 수 없습니다</span>
                   </dd>
                 </div>
                 <div>

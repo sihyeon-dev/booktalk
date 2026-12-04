@@ -4,7 +4,7 @@ import { AdminListStatus, AdminPagination, AdminSearch } from './adminParts'
 import { formatDateTime } from './adminFormat'
 import { useAdminList } from './useAdminList'
 
-/** 회원 탭 (prd.md 4.8): 닉네임·이메일 검색, 조회만(정지·삭제 없음) */
+/** 회원 탭 (prd.md 4.8): 닉네임·아이디 검색과 조회 */
 export function AdminMembersTab() {
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(0)
@@ -16,7 +16,7 @@ export function AdminMembersTab() {
     <section className="admin-section" aria-label="회원">
       <div className="admin-toolbar">
         <AdminSearch
-          placeholder="닉네임 또는 이메일"
+          placeholder="닉네임 또는 아이디"
           onSearch={(value) => {
             setKeyword(value)
             setPage(0)
@@ -33,7 +33,7 @@ export function AdminMembersTab() {
                   번호
                 </th>
                 <th scope="col">닉네임</th>
-                <th scope="col">이메일</th>
+                <th scope="col">아이디</th>
                 <th scope="col">권한</th>
                 <th scope="col">가입일</th>
               </tr>

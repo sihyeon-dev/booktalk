@@ -71,7 +71,7 @@ export function NicknameForm({ nickname, onChanged }) {
             {submitting ? '바꾸는 중' : '닉네임 변경'}
           </button>
         </div>
-        <FieldHelp id={helpId} error={error} ok={done} hint="2~12자, 한글·영문·숫자. 다른 회원이 쓰는 닉네임은 쓸 수 없습니다." />
+        <FieldHelp id={helpId} error={error} ok={done} hint="20자 이내로 입력해 주세요." />
       </div>
     </form>
   )
