@@ -11,7 +11,7 @@ Word·노션·녹취록·제출 규칙은 여기서 다루지 않습니다(필�
 | `backend/` | Spring Boot 4.2 + Gradle Wrapper. 테이블은 Flyway 마이그레이션(`src/main/resources/db/migration/V*.sql`)이 앱 시작 시 만듦 |
 | `docs/` | 개발 설계 문서. `docs/erd/`는 db-design.md 5장 ERD를 내보낸 PNG 5장, `docs/erd/da/`는 DA# 논리 모델 영역별 다이어그램 캡처 4장 |
 | `deploy/` | 배포 구성: `docker-compose.yml`(mysql·backend·frontend·proxy·cloudflared), `nginx/default.conf`(앞단 프록시), `.env.example`(키 이름 목록, 실제 `.env`는 커밋 금지). 컨테이너 이미지 정의는 `backend/Dockerfile`·`frontend/Dockerfile`. 설명은 `docs/deploy.md` |
-| `db/` | DB SQL: `00_init_db_and_user.sql`(DB·계정, root 1회), `01_drop_all_tables.sql`(테이블 전부 삭제, DB를 처음 상태로 되돌릴 때만), `02_erd_for_da.sql`(DA# 역공학용 ERD 스크립트, 실행용 아님. V1에서 생성, 테이블이 바뀌면 다시 만듦), `03_make_admin.sql`(가입한 회원을 관리자로), `make_da_model.ps1`(DA#을 켜 둔 채 실행하면 `02_erd_for_da.sql`로 DA# 논리 모델을 만들어 저장), `booktalk_logical.damx`(그 결과인 DA# 논리 모델 파일: 엔터티 21개, 관계 36개, 주제영역 5개) |
+| `db/` | DB SQL: `00_init_db_and_user.sql`(DB·계정, root 1회), `01_drop_all_tables.sql`(테이블 전부 삭제, DB를 처음 상태로 되돌릴 때만), `02_erd_for_da.sql`(DA# 역공학용 ERD 스크립트, 실행용 아님. V1에서 생성, 테이블이 바뀌면 다시 만듦), `03_make_admin.sql`(가입한 회원을 관리자로), `make_da_model.ps1`(DA#을 켜 둔 채 실행하면 `02_erd_for_da.sql`로 DA# 논리 모델을 만들어 저장), `booktalk_logical.damx`(그 결과인 DA# 논리 모델 파일: 엔터티 21개, 관계 36개, 주제영역 5개), 시연용 데모 데이터 `run_demo_seed.ps1`(배포 DB 백업 후 실행)·`04_demo_seed.sql`(생성물)·`make_demo_seed.py`(생성 스크립트)·`demo_books.json`(카카오 책 34권). 설명은 `docs/deploy.md` 6장 |
 | `.env.local` | 비밀 값(`KAKAO_REST_API_KEY`, `NL_API_KEY`, `DB_PASSWORD`, `JWT_SECRET`, `GEMINI_API_KEY`). 값은 출력·커밋 금지. 키 이름 목록은 `.env.example` |
 
 ## 문서 라우팅
