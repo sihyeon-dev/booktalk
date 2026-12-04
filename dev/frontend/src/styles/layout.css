@@ -115,6 +115,9 @@ body {
   margin-bottom: var(--space-5);
 }
 
+.app-main:has(> .compact-list-head) { padding-block-start: var(--space-3); }
+.compact-list-head { gap: var(--space-2); margin-bottom: var(--space-2); }
+
 /* ── 로그인 영역 ── */
 .login-form {
   margin: 0;
@@ -194,7 +197,7 @@ body {
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
 .book-results-query {
@@ -427,9 +430,6 @@ a.book-item:focus-visible {
 }
 
 /* ── 대화방 목록 (W-01·W-19, 책 상세) ── */
-.app-main:has(> .rooms-home-head) { padding-block-start: var(--space-3); }
-.rooms-home-head { margin-bottom: var(--space-2); }
-
 .popular-rooms {
   container-type: inline-size;
   min-width: 0;
@@ -507,26 +507,26 @@ a.book-item:focus-visible {
   .popular-rooms-track .bt-room > .bt-mat { min-height: 104px; }
   .popular-rooms-track .bt-cover { width: 53px; height: 76px; }
 
-  .app-body:has(.rooms-home-head) {
+  .app-body:has(.compact-list-head) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 34dvh);
     gap: var(--space-2);
     padding-inline: var(--space-3);
   }
 
-  .app-body:has(.rooms-home-head) .app-aside {
+  .app-body:has(.compact-list-head) .app-aside {
     display: block;
     overflow-y: auto;
     padding-block: var(--space-2);
     border-top: 1px solid var(--line);
   }
 
-  .app-body:has(.rooms-home-head) .app-aside > .bt-panel {
+  .app-body:has(.compact-list-head) .app-aside > .bt-panel {
     width: auto;
     margin-bottom: var(--space-3);
   }
 
-  .app:has(.rooms-home-head) .bt-header {
+  .app:has(.compact-list-head) .bt-header {
     height: auto;
     min-height: var(--header-height);
     flex-wrap: wrap;
@@ -534,8 +534,8 @@ a.book-item:focus-visible {
     padding: var(--space-2) var(--space-3);
   }
 
-  .app:has(.rooms-home-head) .bt-nav { flex-wrap: wrap; }
-  .app:has(.rooms-home-head) .bt-nav a { padding-inline: var(--space-2); }
+  .app:has(.compact-list-head) .bt-nav { flex-wrap: wrap; }
+  .app:has(.compact-list-head) .bt-nav a { padding-inline: var(--space-2); }
 }
 
 .room-list-head {

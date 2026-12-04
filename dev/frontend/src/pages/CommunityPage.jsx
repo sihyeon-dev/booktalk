@@ -40,7 +40,7 @@ export function CommunityPage() {
 
   return (
     <>
-      <div className="page-head">
+      <div className="page-head compact-list-head">
         <div className="community-title-row">
           <h1 className="bt-h1">커뮤니티</h1>
           {writeButton}
