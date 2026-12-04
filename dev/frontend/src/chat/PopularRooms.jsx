@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { listRooms } from '../api/rooms'
 import { RoomCard } from './RoomCard'
@@ -28,7 +28,7 @@ export function PopularRooms() {
 function PopularRoomCarousel({ rooms }) {
   const [start, setStart] = useState(0)
   const [columns, setColumns] = useState(3)
-  const [playing, setPlaying] = useState(() => !window.matchMedia(REDUCED_MOTION).matches)
+  const [reduceMotion, setReduceMotion] = useState(() => window.matchMedia(REDUCED_MOTION).matches)
   const viewportRef = useRef(null)
   const trackRef = useRef(null)
   const animationRef = useRef(null)
@@ -56,7 +56,7 @@ function PopularRoomCarousel({ rooms }) {
   useEffect(() => {
     const preference = window.matchMedia(REDUCED_MOTION)
     function handleChange(event) {
-      if (event.matches) setPlaying(false)
+      setReduceMotion(event.matches)
     }
     preference.addEventListener('change', handleChange)
     return () => {
@@ -86,12 +86,12 @@ function PopularRoomCarousel({ rooms }) {
   }, [canRotate, rooms.length])
 
   useEffect(() => {
-    if (!canRotate || !playing) return
+    if (!canRotate || reduceMotion) return
     const timer = window.setInterval(() => {
       if (!document.hidden && !viewportRef.current.matches(':hover, :focus-within')) move(1)
     }, ROTATION_INTERVAL_MS)
     return () => window.clearInterval(timer)
-  }, [canRotate, move, playing, start])
+  }, [canRotate, move, reduceMotion, start])
 
   const firstIndex = canRotate ? (start + rooms.length - 1) % rooms.length : 0
   const orderedRooms = [...rooms.slice(firstIndex), ...rooms.slice(0, firstIndex)]
@@ -112,15 +112,6 @@ function PopularRoomCarousel({ rooms }) {
             <button type="button" className="bt-btn" aria-label="다음 대화방" aria-controls="popular-rooms-track" onClick={() => move(1)}>
               <ChevronRight className="bt-icon" aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              className="bt-btn"
-              aria-label={playing ? '자동 넘김 일시 정지' : '자동 넘김 재생'}
-              aria-controls="popular-rooms-track"
-              onClick={() => setPlaying((current) => !current)}
-            >
-              {playing ? <Pause className="bt-icon" aria-hidden="true" /> : <Play className="bt-icon" aria-hidden="true" />}
-            </button>
           </div>
         )}
       </div>
@@ -130,7 +121,7 @@ function PopularRoomCarousel({ rooms }) {
           className={canRotate ? 'popular-rooms-track is-rotating' : 'popular-rooms-track'}
           style={{ '--popular-visible': visibleCount }}
           ref={trackRef}
-          aria-live={playing && canRotate ? 'off' : 'polite'}
+          aria-live={canRotate && !reduceMotion ? 'off' : 'polite'}
         >
           {orderedRooms.map((room, index) => (
             <li key={room.roomId} inert={index < firstVisible || index >= firstVisible + visibleCount}>

@@ -69,7 +69,6 @@ export function HomePage() {
   return (
     <>
       <div className="page-head rooms-home-head">
-        <h1 className="bt-h1">대화방</h1>
         <div className="bt-switch" role="group" aria-label="대화방 범위">
           <button type="button" aria-pressed={scope === 'EXPLORE'} onClick={() => update({ scope: 'EXPLORE' })}>
             대화방 탐색
