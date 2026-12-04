@@ -125,7 +125,6 @@ export function PasswordForm() {
           <FieldHelp
             id={`${id}-${name}-help`}
             error={errors[name]}
-            hint={name === 'newPassword' ? '8~20자, 영문과 숫자를 모두 포함' : ''}
           />
         </div>
       ))}

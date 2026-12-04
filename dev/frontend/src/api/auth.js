@@ -6,7 +6,7 @@ export async function login({ email, password }) {
   return data
 }
 
-/** 이메일 중복 확인 (api-spec.md 2장) → { available }. 형식이 틀리면 400 INVALID_INPUT(errors의 field는 email). */
+/** 아이디 중복 확인 (api-spec.md 2장) → { available }. 오류 필드 이름은 email이다. */
 export async function checkEmail(email) {
   const { data } = await api.get('/api/auth/check-email', { params: { email } })
   return data

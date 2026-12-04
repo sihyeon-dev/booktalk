@@ -20,7 +20,7 @@ function GuestPanel() {
   // 강조는 안내를 띄운 화면에서만 보인다(다른 메뉴로 옮기면 사라짐).
   const highlight = loginPrompt && loginPrompt.path === pathname ? loginPrompt : null
 
-  // 가입 직후에는 회원가입 화면에서 넘어오며 이 패널이 새로 그려지므로, 첫 값으로 가입한 이메일을 채운다.
+  // 가입 직후에는 이 패널이 새로 그려지므로 가입한 아이디를 미리 채운다.
   const [email, setEmail] = useState(() => highlight?.email ?? '')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -30,7 +30,7 @@ function GuestPanel() {
   const id = useId()
   const errorId = `${id}-error`
 
-  // 안내가 뜰 때마다 포커스를 준다. 이메일이 미리 채워졌으면 비밀번호 칸으로.
+  // 안내가 뜰 때마다 포커스를 준다. 아이디가 미리 채워졌으면 비밀번호 칸으로.
   const highlightId = highlight?.id
   const prefilled = Boolean(highlight?.email)
   useEffect(() => {
@@ -42,7 +42,7 @@ function GuestPanel() {
     event.preventDefault()
     if (submitting) return
     if (!email.trim() || !password) {
-      setError('이메일과 비밀번호를 입력해 주세요.')
+      setError('아이디와 비밀번호를 입력해 주세요.')
       return
     }
     setSubmitting(true)
@@ -51,7 +51,7 @@ function GuestPanel() {
       await login(email.trim(), password)
       // 성공하면 로그인 상태가 바뀌어 이 패널은 내 정보로 바뀌고, 메인 영역은 회원 기준으로 다시 불러온다.
     } catch (e) {
-      setError(e.code === 'LOGIN_FAILED' ? '이메일 또는 비밀번호가 맞지 않습니다.' : e.message)
+      setError(e.code === 'LOGIN_FAILED' ? '아이디 또는 비밀번호가 맞지 않습니다.' : e.message)
       setSubmitting(false)
     }
   }
@@ -72,15 +72,15 @@ function GuestPanel() {
       )}
       <div className="bt-field">
         <label className="bt-label" htmlFor={`${id}-email`}>
-          이메일
+          아이디
         </label>
         <input
           ref={emailRef}
           className="bt-input"
           id={`${id}-email`}
-          type="email"
+          type="text"
           autoComplete="username"
-          placeholder="you@example.com"
+          autoCapitalize="none"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           aria-invalid={error ? 'true' : undefined}
