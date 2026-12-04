@@ -2,11 +2,10 @@
  * 값은 tokens.css 변수만 쓴다(design-system.md 4장). */
 
 /* ── 목록 W-08 ── */
-.community-title-row {
-  display: flex;
+.page-head.community-list-head {
+  flex-direction: row;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-3);
   flex-wrap: wrap;
 }
 

@@ -60,7 +60,6 @@ export function BooksPage() {
   return (
     <>
       <div className="page-head compact-list-head">
-        <h1 className="bt-h1">책</h1>
         {/* 주소의 검색어가 바뀌면(예시 검색어, 뒤로 가기) 입력칸도 그 값으로 다시 채운다 */}
         <SearchForm key={`${query}|${target}`} query={query} target={target} onSearch={search} />
       </div>
