@@ -427,6 +427,109 @@ a.book-item:focus-visible {
 }
 
 /* ── 대화방 목록 (W-01·W-19, 책 상세) ── */
+.popular-rooms {
+  container-type: inline-size;
+  min-width: 0;
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.popular-rooms-head,
+.popular-rooms-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.popular-rooms-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+.popular-rooms-head p { margin: 2px 0 0; font-size: 13px; }
+.popular-rooms-controls .bt-btn { min-width: 38px; min-height: 38px; padding: 0; }
+.popular-rooms-viewport { overflow: hidden; }
+
+.popular-rooms-track {
+  --popular-columns: 3;
+  --popular-gap: var(--space-3);
+  --popular-step: calc((100% + var(--popular-gap)) / var(--popular-visible));
+  display: flex;
+  gap: var(--popular-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.popular-rooms-track.is-rotating { transform: translateX(calc(-1 * var(--popular-step))); }
+.popular-rooms-track > li { flex: 0 0 calc(var(--popular-step) - var(--popular-gap)); min-width: 0; }
+.popular-rooms-track .bt-room { height: 100%; flex-direction: column; }
+.popular-rooms-track .bt-room:focus-visible { outline-offset: -3px; }
+.popular-rooms-track .bt-room > .bt-mat { width: 100%; min-height: 124px; }
+.popular-rooms-track .bt-room-body { padding: var(--space-3); }
+.popular-rooms-track .bt-room-top .bt-tag { display: none; }
+.popular-rooms-track .bt-room-top:not(:has(.bt-badge)) { display: none; }
+.popular-rooms-track .bt-room-title { white-space: normal; overflow-wrap: anywhere; }
+.popular-rooms-track .bt-room-last {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+.popular-rooms-track .bt-room-meta { margin-top: auto; flex-wrap: wrap; gap: 4px var(--space-2); }
+
+@container (max-width: 580px) {
+  .popular-rooms-track { --popular-columns: 2; }
+}
+
+@container (max-width: 360px) {
+  .popular-rooms-track { --popular-columns: 1; }
+}
+
+@media (pointer: coarse) {
+  .popular-rooms-controls .bt-btn { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 720px) {
+  .app-body:has(.rooms-home-head) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 34dvh);
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .app-body:has(.rooms-home-head) .app-aside {
+    display: block;
+    overflow-y: auto;
+    padding-block: var(--space-2);
+    border-top: 1px solid var(--line);
+  }
+
+  .app-body:has(.rooms-home-head) .app-aside > .bt-panel {
+    width: auto;
+    margin-bottom: var(--space-3);
+  }
+
+  .app:has(.rooms-home-head) .bt-header {
+    height: auto;
+    min-height: var(--header-height);
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .app:has(.rooms-home-head) .bt-nav { flex-wrap: wrap; }
+  .app:has(.rooms-home-head) .bt-nav a { padding-inline: var(--space-2); }
+}
+
 .room-list-head {
   display: flex;
   justify-content: space-between;
