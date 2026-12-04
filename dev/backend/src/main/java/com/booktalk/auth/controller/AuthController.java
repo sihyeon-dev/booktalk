@@ -8,9 +8,7 @@ import com.booktalk.auth.dto.SignupResponse;
 import com.booktalk.auth.dto.SignupRules;
 import com.booktalk.auth.service.AuthService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -37,7 +35,6 @@ public class AuthController {
     public ResponseEntity<AvailabilityResponse> checkEmail(
             @RequestParam
             @NotBlank(message = SignupRules.REQUIRED_MESSAGE)
-            @Email(message = SignupRules.EMAIL_FORMAT_MESSAGE)
             @Size(max = SignupRules.EMAIL_MAX, message = SignupRules.EMAIL_SIZE_MESSAGE)
             String email) {
         return ResponseEntity.ok(authService.checkEmail(email));
@@ -47,7 +44,7 @@ public class AuthController {
     public ResponseEntity<AvailabilityResponse> checkNickname(
             @RequestParam
             @NotBlank(message = SignupRules.REQUIRED_MESSAGE)
-            @Pattern(regexp = SignupRules.NICKNAME_PATTERN, message = SignupRules.NICKNAME_MESSAGE)
+            @Size(max = SignupRules.NICKNAME_MAX, message = SignupRules.NICKNAME_SIZE_MESSAGE)
             String nickname) {
         return ResponseEntity.ok(authService.checkNickname(nickname));
     }

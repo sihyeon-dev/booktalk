@@ -20,7 +20,7 @@ public enum ErrorCode {
 
     // 401
     LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."),
-    LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다."),
+    LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다."),
 
     // 403
     FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없습니다."),
@@ -34,7 +34,7 @@ public enum ErrorCode {
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 요청 방식입니다."),
 
     // 409
-    DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 가입된 이메일입니다."),
+    DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 사용 중인 아이디입니다."),
     DUPLICATE_NICKNAME(HttpStatus.CONFLICT, "이미 사용 중인 닉네임입니다."),
     ROOM_FULL(HttpStatus.CONFLICT, "정원이 가득 찬 대화방입니다."),
     ROOM_CLOSED(HttpStatus.CONFLICT, "종료된 대화방입니다."),
