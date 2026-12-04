@@ -40,11 +40,7 @@ export function CommunityPage() {
 
   return (
     <>
-      <div className="page-head">
-        <div className="community-title-row">
-          <h1 className="bt-h1">커뮤니티</h1>
-          {writeButton}
-        </div>
+      <div className="page-head compact-list-head community-list-head">
         <div className="bt-switch" role="group" aria-label="목록 전환">
           {VIEWS.map((v) => (
             <button
@@ -57,6 +53,7 @@ export function CommunityPage() {
             </button>
           ))}
         </div>
+        {writeButton}
       </div>
 
       {notice ? (

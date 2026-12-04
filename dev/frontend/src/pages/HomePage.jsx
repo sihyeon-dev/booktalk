@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { leaveRoom, listRooms } from '../api/rooms'
 import { useAuth } from '../auth/authContext'
+import { PopularRooms } from '../chat/PopularRooms'
 import { RoomCard } from '../chat/RoomCard'
 import { KEYWORD_MAX } from '../chat/roomRules'
 import { useBottomSentinel, useSliceList } from '../chat/useSliceList'
@@ -67,8 +68,7 @@ export function HomePage() {
 
   return (
     <>
-      <div className="page-head">
-        <h1 className="bt-h1">대화방</h1>
+      <div className="page-head compact-list-head">
         <div className="bt-switch" role="group" aria-label="대화방 범위">
           <button type="button" aria-pressed={scope === 'EXPLORE'} onClick={() => update({ scope: 'EXPLORE' })}>
             대화방 탐색
@@ -78,6 +78,7 @@ export function HomePage() {
           </button>
         </div>
       </div>
+      {scope === 'EXPLORE' && !keyword && <PopularRooms key={isMember ? 'member' : 'guest'} />}
       <div className="room-list-head">
         <div className="bt-sort" role="group" aria-label="정렬">
           {SORTS[scope].map((s) => (
