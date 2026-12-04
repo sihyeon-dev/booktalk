@@ -19,7 +19,7 @@ backendPrd/
 ├─ README.md          GitHub 첫 화면용 프로젝트 소개 (기능, 기술 스택, 실행 방법, 문서 링크)
 ├─ COMMIT_CONVENTION.md  커밋·브랜치·PR·CI 규칙 (.gitmessage는 커밋 템플릿)
 ├─ .github/           PR 설명 틀(pull_request_template.md), CI(workflows/ci.yml)
-├─ dev/               개발 전용: backend/(Spring Boot), frontend/(React + Vite), db/(DB 준비 SQL), docs/(prd·설계 문서·plan), .env.local
+├─ dev/               개발 전용: backend/(Spring Boot), frontend/(React + Vite), db/(DB 준비 SQL), deploy/(Docker 배포 구성), docs/(prd·설계 문서·plan), .env.local
 └─ school/            학교 전용: 요건/, 개발기록/, 노션/, 녹음본/, 발표/, 제출물/<N>주차/, 샘플양식/
 ```
 
