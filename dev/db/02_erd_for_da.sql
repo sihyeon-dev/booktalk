@@ -1,5 +1,5 @@
 -- 북톡 ERD용 DDL (DA# 역공학 전용, 실제 DB에 실행하는 파일이 아님)
--- 원본: dev/backend/src/main/resources/db/migration/V1__init_schema.sql 에서 자동 생성
+-- 원본: dev/backend/src/main/resources/db/migration/V1__init_schema.sql 에서 생성, V3(shelf_item 자유 배치)·V4(사진 책) 반영
 -- COMMENT = DA# 논리명. 인덱스·엔진 옵션은 ERD에 필요 없어 뺐고, FK는 맨 아래 ALTER로 모았습니다.
 
 CREATE TABLE member (
@@ -18,6 +18,7 @@ CREATE TABLE work (
   work_key    VARCHAR(300) NOT NULL COMMENT '작품구분키',
   title       VARCHAR(255) NOT NULL COMMENT '대표제목',
   author      VARCHAR(255) NULL COMMENT '대표저자',
+  owner_member_id BIGINT   NULL COMMENT '사진등록회원ID',
   created_at  DATETIME(6)  NOT NULL COMMENT '생성일시',
   PRIMARY KEY (id)
 ) COMMENT = '작품';
@@ -25,7 +26,8 @@ CREATE TABLE work (
 CREATE TABLE edition (
   id              BIGINT        NOT NULL AUTO_INCREMENT COMMENT 'ID',
   work_id         BIGINT        NOT NULL COMMENT '작품ID',
-  isbn13          CHAR(13)      NOT NULL COMMENT 'ISBN13',
+  isbn13          CHAR(13)      NULL COMMENT 'ISBN13',
+  source          VARCHAR(10)   NOT NULL DEFAULT 'KAKAO' COMMENT '등록출처',
   title           VARCHAR(255)  NOT NULL COMMENT '제목',
   authors         VARCHAR(500)  NULL COMMENT '저자',
   translators     VARCHAR(500)  NULL COMMENT '역자',
@@ -135,7 +137,11 @@ CREATE TABLE shelf_item (
   id            BIGINT      NOT NULL AUTO_INCREMENT COMMENT 'ID',
   bookshelf_id  BIGINT      NOT NULL COMMENT '서재ID',
   item_id       BIGINT      NOT NULL COMMENT '아이템ID',
-  slot          VARCHAR(30) NULL COMMENT '놓은자리',
+  surface       VARCHAR(20)  NULL COMMENT '놓은면',
+  pos_x         DECIMAL(5,2) NULL COMMENT '놓은x좌표',
+  pos_y         DECIMAL(5,2) NULL COMMENT '놓은y좌표',
+  pos_z         DECIMAL(5,2) NULL COMMENT '놓은z좌표',
+  rotation      SMALLINT     NULL COMMENT '회전각',
   acquired_at   DATETIME(6) NOT NULL COMMENT '획득일시',
   PRIMARY KEY (id)
 ) COMMENT = '서재아이템';
@@ -275,3 +281,4 @@ ALTER TABLE post_like ADD CONSTRAINT fk_post_like_member FOREIGN KEY (member_id)
 ALTER TABLE notice ADD CONSTRAINT fk_notice_admin FOREIGN KEY (admin_id) REFERENCES member (id);
 ALTER TABLE report ADD CONSTRAINT fk_report_reporter FOREIGN KEY (reporter_id) REFERENCES member (id);
 ALTER TABLE report ADD CONSTRAINT fk_report_processor FOREIGN KEY (processed_by) REFERENCES member (id);
+ALTER TABLE work ADD CONSTRAINT fk_work_owner FOREIGN KEY (owner_member_id) REFERENCES member (id);
