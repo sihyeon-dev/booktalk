@@ -3,6 +3,7 @@ import { Outlet } from 'react-router'
 import { useAuth } from '../auth/authContext'
 import { Header } from '../components/Header'
 import { LoginPanel } from '../components/LoginPanel'
+import { useMobileAside } from './useMobileAside'
 
 /**
  * 공통 레이아웃: 헤더 + 왼쪽 메인(여기만 스크롤) + 오른쪽 고정 영역(로그인 영역 → 화면별 부가 정보) (prd.md 5장).
@@ -12,17 +13,19 @@ import { LoginPanel } from '../components/LoginPanel'
  * 오른쪽 로그인 영역은 key 밖에 두어 입력값·포커스가 날아가지 않게 한다.
  */
 export function CommonLayout() {
-  const { authVersion } = useAuth()
+  const { authVersion, isMember, loginPrompt } = useAuth()
   const [asideEl, setAsideEl] = useState(null)
+  const mobileAside = useMobileAside(loginPrompt, authVersion)
+  const asideLabel = isMember ? '내 정보 · 더보기' : '로그인 · 더보기'
 
   return (
     <div className="app">
-      <Header />
-      <div className="app-body">
+      <Header mobileAside={mobileAside} asideLabel={asideLabel} />
+      <div className="app-body" data-mobile-aside-open={mobileAside.open}>
         <main className="app-main">
-          <Outlet key={authVersion} context={{ asideEl }} />
+          <Outlet key={authVersion} context={{ asideEl, setAsideOpen: mobileAside.setOpen }} />
         </main>
-        <aside className="app-aside" aria-label="로그인과 부가 정보">
+        <aside id={mobileAside.id} className="app-aside" tabIndex={-1} aria-label="로그인과 부가 정보">
           <LoginPanel />
           <div className="app-aside-extra" ref={setAsideEl} />
         </aside>

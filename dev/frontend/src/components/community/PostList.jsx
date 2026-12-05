@@ -119,6 +119,12 @@ export function PostList({ params, basePath = '/community', currentPostId, empty
                         </span>
                       )}
                     </Link>
+                    <div className="post-mobile-meta">
+                      <span>{CATEGORY_LABELS[post.category]}</span>
+                      <MemberLink memberId={post.writerId} nickname={post.nickname} />
+                      <span>{formatListDate(post.createdAt)}</span>
+                      <span>조회 {post.viewCount} · 추천 {post.likeCount}</span>
+                    </div>
                   </td>
                   <td className="post-cell-writer">
                     <MemberLink memberId={post.writerId} nickname={post.nickname} />

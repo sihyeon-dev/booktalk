@@ -137,6 +137,11 @@ function NoticeRow({ notice, onOpen }) {
         <button type="button" className="post-notice-open" onClick={() => onOpen(notice.noticeId)}>
           <span className="post-title-text">{notice.title}</span>
         </button>
+        <div className="post-mobile-meta">
+          <span>공지</span>
+          <span>관리자</span>
+          <span>{formatListDate(notice.createdAt)}</span>
+        </div>
       </td>
       <td className="post-cell-writer">관리자</td>
       {/* 표 날짜는 글 목록과 같은 짧은 형식(오늘이면 시각, 올해면 월.일) */}
