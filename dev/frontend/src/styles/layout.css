@@ -33,6 +33,11 @@ body {
   border-bottom: 0;
 }
 
+.app-aside-toggle,
+.shelf-hint-mobile {
+  display: none;
+}
+
 /* ── 공통·내 서재 레이아웃: 왼쪽 메인(스크롤) + 오른쪽 고정 영역 ── */
 .app-body {
   flex: 1;
@@ -506,36 +511,6 @@ a.book-item:focus-visible {
   .popular-rooms-head { margin-bottom: var(--space-2); }
   .popular-rooms-track .bt-room > .bt-mat { min-height: 104px; }
   .popular-rooms-track .bt-cover { width: 53px; height: 76px; }
-
-  .app-body:has(.compact-list-head) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 34dvh);
-    gap: var(--space-2);
-    padding-inline: var(--space-3);
-  }
-
-  .app-body:has(.compact-list-head) .app-aside {
-    display: block;
-    overflow-y: auto;
-    padding-block: var(--space-2);
-    border-top: 1px solid var(--line);
-  }
-
-  .app-body:has(.compact-list-head) .app-aside > .bt-panel {
-    width: auto;
-    margin-bottom: var(--space-3);
-  }
-
-  .app:has(.compact-list-head) .bt-header {
-    height: auto;
-    min-height: var(--header-height);
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-    padding: var(--space-2) var(--space-3);
-  }
-
-  .app:has(.compact-list-head) .bt-nav { flex-wrap: wrap; }
-  .app:has(.compact-list-head) .bt-nav a { padding-inline: var(--space-2); }
 }
 
 .room-list-head {
@@ -787,4 +762,133 @@ a.bt-room {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .app { height: 100dvh; }
+
+  .app-header .bt-header {
+    height: auto;
+    gap: var(--space-2) var(--space-3);
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .app-aside-toggle {
+    display: inline-flex;
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .bt-nav {
+    flex: 1 0 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .bt-nav a {
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: var(--space-1);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .app-body {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0;
+    padding-inline: var(--space-3);
+  }
+
+  .app-main,
+  .app-single {
+    padding-block: var(--space-3) max(var(--space-4), env(safe-area-inset-bottom));
+    overflow-wrap: anywhere;
+  }
+
+  .app-single { padding-inline: var(--space-3); }
+  .app-aside { display: none; }
+
+  /* 본문을 같은 위치에 유지해 부가 영역에서 돌아왔을 때 스크롤이 이어진다. */
+  body:not(.shelf3d-mode) .app-body[data-mobile-aside-open='true'] > .app-main {
+    visibility: hidden;
+  }
+
+  body:not(.shelf3d-mode) .app-body[data-mobile-aside-open='true'] > .app-aside {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    overflow: auto;
+    padding: var(--space-3) var(--space-3) max(var(--space-4), env(safe-area-inset-bottom));
+    overscroll-behavior-y: contain;
+    overflow-wrap: anywhere;
+  }
+
+  .app-aside > *,
+  .app-aside-extra > * { flex: none; }
+  .app-aside > .bt-panel { width: auto; }
+  .app-aside-extra { overflow: visible; }
+  .shelf-hint-desktop { display: none; }
+  .shelf-hint-mobile { display: inline; }
+
+  .app-modal {
+    padding: var(--space-3);
+    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+    overscroll-behavior-y: contain;
+  }
+
+  .app-modal .bt-modal-foot { flex-wrap: wrap; }
+  .app-toast { width: max-content; max-width: calc(100% - 2 * var(--space-3)); }
+
+  .app .bt-input,
+  .app-modal .bt-input { font-size: 16px; }
+
+  .chat-page { min-height: 310px; }
+  .chat-scroll { overscroll-behavior-y: contain; }
+}
+
+@media (max-width: 600px) {
+  .book-item-mat { width: 78px; }
+  .book-item-body { padding: var(--space-3); }
+  .book-head { flex-direction: column; }
+  .book-head-mat { width: auto; padding: var(--space-4) 0; }
+  .book-head-body { padding: var(--space-4); }
+  .book-facts { gap: var(--space-2); }
+  .book-search-target { width: 88px; }
+  .book-search .bt-btn { padding-inline: var(--space-3); }
+
+  .bt-room-mat { gap: 0; }
+  .bt-room-mat > .bt-mat { padding-inline: var(--space-2); }
+  .bt-room-mat > .bt-mat .bt-cover { width: 48px; height: 70px; }
+  .bt-room-mat .bt-room-body { padding: var(--space-3); }
+  .bt-room-meta,
+  .bt-room-actions { flex-wrap: wrap; }
+  .bt-room-actions .bt-btn { padding-inline: var(--space-2); }
+
+  .chat-page { gap: var(--space-2); }
+  .chat-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+  .chat-head-mat .bt-cover { width: 35px; height: 50px; }
+  .chat-head-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chat-head-actions .bt-btn { padding-inline: var(--space-2); }
+  .chat-scroll,
+  .chat-composer { padding: var(--space-2); }
+  .chat-scroll .bt-msg { max-width: 94%; }
+
+  .bt-pages { justify-content: center; flex-wrap: wrap; }
+  .bt-pages a,
+  .bt-pages span { min-width: 30px; min-height: 40px; padding-inline: var(--space-1); }
 }

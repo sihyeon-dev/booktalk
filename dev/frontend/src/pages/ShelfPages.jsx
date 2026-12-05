@@ -1,6 +1,6 @@
 import { ArrowLeft, Lock, Plus } from 'lucide-react'
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useOutletContext, useParams, useSearchParams } from 'react-router'
 import { fetchShelf, fetchShelfBooks, fetchShelves } from '../api/shelves'
 import { useBottomSentinel, useSliceList } from '../chat/useSliceList'
 import { AsideExtra } from '../components/AsideExtra'
@@ -169,6 +169,7 @@ function LoadingStatus() {
  * 아래에는 방명록, 머리에는 좋아요(본인 서재 제외). 좋아요를 누르면 통계의 "받은 좋아요"도 함께 바뀐다.
  */
 export function OtherShelfPage() {
+  const { setAsideOpen } = useOutletContext()
   const { shelfId } = useParams()
   const [reloadSeq, setReloadSeq] = useState(0)
   const requestKey = `${shelfId}#${reloadSeq}`
@@ -311,8 +312,20 @@ export function OtherShelfPage() {
         </div>
       ) : (
         <section aria-label="책장">
-          <p className="shelf-hint">책을 누르면 오른쪽에 책 정보가 나옵니다.</p>
-          <Bookcase books={books} selectedId={selectedId} onSelect={setSelectedId} onMove={() => {}} moveDisabled />
+          <p className="shelf-hint">
+            <span className="shelf-hint-desktop">책을 누르면 오른쪽에 책 정보가 나옵니다.</span>
+            <span className="shelf-hint-mobile">책을 누르면 책 정보가 나옵니다.</span>
+          </p>
+          <Bookcase
+            books={books}
+            selectedId={selectedId}
+            onSelect={(id) => {
+              setSelectedId(id)
+              setAsideOpen(true)
+            }}
+            onMove={() => {}}
+            moveDisabled
+          />
         </section>
       )}
       <Guestbook shelfId={shelf.shelfId} />
@@ -322,7 +335,10 @@ export function OtherShelfPage() {
             key={selected.shelfBookId}
             item={selected}
             mine={shelf.mine}
-            onClose={() => setSelectedId(null)}
+            onClose={() => {
+              setSelectedId(null)
+              setAsideOpen(false)
+            }}
           />
         </AsideExtra>
       )}
@@ -335,6 +351,7 @@ export function OtherShelfPage() {
  * 통계 아래에 꾸미기(성장 단계·방 그림·보관함), 완독으로 단계가 오르거나 아이템을 얻으면 알림 팝업.
  */
 export function MyShelfPage() {
+  const { setAsideOpen } = useOutletContext()
   const shelf = useMyShelf()
   const shelfItems = useShelfItems(shelf.decorSeq)
   const { showToast } = useToast()
@@ -347,6 +364,11 @@ export function MyShelfPage() {
   const position = shelf.books.findIndex((b) => b.shelfBookId === selectedId)
   const selected = position < 0 ? null : shelf.books[position]
   const ready = !shelf.loading && !shelf.error
+
+  function selectBook(id) {
+    setSelectedId(id)
+    setAsideOpen(id != null)
+  }
 
   // 3D는 앱 헤더를 숨기고 화면 전체를 방으로 쓴다. 레이아웃의 오른쪽 책 패널 자리를 접는다
   const fullRoom = use3D && ready
@@ -432,11 +454,14 @@ export function MyShelfPage() {
             </div>
           ) : (
             <section aria-label="책장">
-              <p className="shelf-hint">책을 누르면 오른쪽에 책 패널이 열립니다. 끌어다 놓으면 순서가 바뀝니다.</p>
+              <p className="shelf-hint">
+                <span className="shelf-hint-desktop">책을 누르면 오른쪽에 책 패널이 열립니다. 끌어다 놓으면 순서가 바뀝니다.</span>
+                <span className="shelf-hint-mobile">책을 누르면 책 패널이 열립니다. 패널에서 책 순서를 바꿀 수 있습니다.</span>
+              </p>
               <Bookcase
                 books={shelf.books}
                 selectedId={selectedId}
-                onSelect={setSelectedId}
+                onSelect={selectBook}
                 onMove={shelf.reorder}
                 moveDisabled={shelf.savingOrder}
               />
@@ -454,7 +479,7 @@ export function MyShelfPage() {
           onAdded={(book) => {
             setAdding(false)
             shelf.appendBook(book)
-            setSelectedId(book.shelfBookId)
+            selectBook(book.shelfBookId)
             showToast('표지를 입혀 서재에 넣었습니다.')
           }}
         />
@@ -469,7 +494,7 @@ export function MyShelfPage() {
               position={position}
               total={shelf.books.length}
               moveDisabled={shelf.savingOrder}
-              onClose={() => setSelectedId(null)}
+              onClose={() => selectBook(null)}
               onUpdate={shelf.updateBook}
               onFinish={shelf.finishBook}
               onRemove={shelf.removeBook}
