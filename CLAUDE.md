@@ -8,7 +8,7 @@
 | 이럴 때 | 들어갈 폴더 | 따를 규칙 |
 |---|---|---|
 | Spring·React 코드 작성, 실행, 빌드, 버그 수정, 개발 설계(3계층, 필터·인터셉터, JWT 등 적용) | [dev/](dev/) | [dev/CLAUDE.md](dev/CLAUDE.md) |
-| 기획서·결과보고서(Word), 제출 요건·마감, 노션 정리, 회의록, 녹취록·강의자료 확인 | [school/](school/) | [school/CLAUDE.md](school/CLAUDE.md) |
+| 학교 문서 작성과 개발 과정 정리 | [school/](school/) | [school/CLAUDE.md](school/CLAUDE.md) |
 | git 커밋 메시지 작성, 브랜치 만들기, Pull Request, CI 실패 확인 | 루트 | [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md) |
 
 ## 폴더 구조
@@ -20,7 +20,7 @@ backendPrd/
 ├─ COMMIT_CONVENTION.md  커밋·브랜치·PR·CI 규칙 (.gitmessage는 커밋 템플릿)
 ├─ .github/           PR 설명 틀(pull_request_template.md), CI(workflows/ci.yml)
 ├─ dev/               개발 전용: backend/(Spring Boot), frontend/(React + Vite), db/(DB 준비 SQL), deploy/(Docker 배포 구성), docs/(prd·설계 문서·plan), .env.local
-└─ school/            학교 전용: 요건/, 개발기록/, 노션/, 녹음본/, 발표/, 제출물/<N>주차/, 샘플양식/
+└─ school/            학교 문서와 개발 과정 기록(개발기록/)
 ```
 
 ## 공통 규칙
