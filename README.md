@@ -26,7 +26,7 @@
 
 ```
 booktalk/
-├─ dev/
+├─ dev/           북톡 프로젝트 개발 폴더
 │  ├─ backend/    Spring Boot 서버 (Gradle)
 │  ├─ frontend/   React + Vite 화면
 │  ├─ db/         DB·계정 준비 SQL
