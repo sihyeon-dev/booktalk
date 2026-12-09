@@ -31,7 +31,7 @@ booktalk/
 │  ├─ frontend/   React + Vite 화면
 │  ├─ db/         DB·계정 준비 SQL
 │  └─ docs/       기획·설계 문서
-└─ school/        개발 과정 기록(개발기록/)만 올립니다
+└─ school/        개발 과정 기록(개발기록/)
 ```
 
 ## 실행 방법

@@ -69,7 +69,6 @@ for (const top of ['dev', 'school']) {
   for (const d of subdirsOf(top)) {
     const token = `${d}/`
     if (!rootMd.includes(token)) problems.push(`루트 CLAUDE.md 폴더 구조에 \`${top}/${d}/\`가 없습니다.`)
-    // school/CLAUDE.md는 git에 올리지 않아(.gitignore) 다른 PC에는 없을 수 있다. 파일이 있을 때만 검사한다.
     if (existsSync(join(ROOT, top, 'CLAUDE.md')) && !folderMd[top].includes(token)) problems.push(`${top}/CLAUDE.md에 \`${d}/\` 폴더 설명이 없습니다.`)
   }
 }
@@ -114,7 +113,7 @@ for (const file of claudeMdFiles) {
     const target = m[1]
     if (/^[a-z]+:/i.test(target) || target.startsWith('#')) continue
     const path = decodeURIComponent(target.split('#')[0])
-    // school/의 녹취록·요건 등은 git에 올리지 않아(.gitignore) 다른 PC에는 없다. 무시 대상 경로는 검사하지 않는다.
+    // Git 무시 규칙에 해당하는 링크는 검사에서 건너뛴다.
     if (path && !existsSync(join(ROOT, base, path)) && !isGitIgnored(join(base, path))) {
       problems.push(`${file}의 링크 \`${target}\`가 가리키는 파일이 없습니다.`)
     }

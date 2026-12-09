@@ -8,7 +8,7 @@
 | 이럴 때 | 들어갈 폴더 | 따를 규칙 |
 |---|---|---|
 | Spring·React 코드 작성, 실행, 빌드, 버그 수정, 개발 설계(3계층, 필터·인터셉터, JWT 등 적용) | [dev/](dev/) | [dev/CLAUDE.md](dev/CLAUDE.md) |
-| 기획서·결과보고서(Word), 제출 요건·마감, 노션 정리, 회의록, 녹취록·강의자료 확인 | [school/](school/) | [school/CLAUDE.md](school/CLAUDE.md) |
+| 학교 문서 작성과 개발 과정 정리 | [school/](school/) | [school/CLAUDE.md](school/CLAUDE.md) |
 | git 커밋 메시지 작성, 브랜치 만들기, Pull Request, CI 실패 확인 | 루트 | [COMMIT_CONVENTION.md](COMMIT_CONVENTION.md) |
 
 ## 폴더 구조
@@ -20,13 +20,12 @@ backendPrd/
 ├─ COMMIT_CONVENTION.md  커밋·브랜치·PR·CI 규칙 (.gitmessage는 커밋 템플릿)
 ├─ .github/           PR 설명 틀(pull_request_template.md), CI(workflows/ci.yml)
 ├─ dev/               개발 전용: backend/(Spring Boot), frontend/(React + Vite), db/(DB 준비 SQL), deploy/(Docker 배포 구성), docs/(prd·설계 문서·plan), .env.local
-└─ school/            학교 전용: 요건/, 개발기록/, 노션/, 녹음본/, 발표/, 제출물/<N>주차/, 샘플양식/
+└─ school/            학교 문서와 개발 과정 기록(개발기록/)
 ```
 
 ## 공통 규칙
 
 - 사용자에게 보이는 출력은 한국어로 작성합니다.
-- **`school/`에서는 `개발기록/`만 git에 올립니다**(2026-12-03, `.gitignore`). 녹취록·강의자료·교수님 배포 샘플·제출물·발표·노션 기록·요건 정리는 이 PC에만 있고 커밋·PR·push 대상이 아닙니다. 새 파일을 `school/` 안에 만들어도 `개발기록/` 밖이면 자동으로 무시됩니다. 다른 PC(현빈)에서는 이 파일들이 없을 수 있으므로 `school/CLAUDE.md` 같은 경로를 읽는 작업은 없으면 사용자에게 알립니다.
 - **한 작업은 한 폴더에서 합니다.** 개발 작업 중에 노션·Word를 건드리지 않고, 학교 작업 중에 코드를 고치지 않습니다.
 - **연결은 dev → school 한 방향**입니다. school 작업에 개발 상황이 필요하면 `dev/`의 코드와 git log를 **읽기만** 합니다. 개발 중 설계·고민·기술 선택은 **`school/개발기록/`에 직접 기록**하고(이 폴더만 dev 세션이 쓰는 예외), school이 그것을 읽어 노션·보고서로 가공합니다.
 - 제품 정의(기능, 권한, 화면, 데이터 모델)의 기준 문서는 `dev/docs/prd.md`입니다. school 쪽 문서는 이를 경로로 참조하고 복사하지 않습니다.
